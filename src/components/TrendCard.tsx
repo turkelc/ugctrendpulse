@@ -79,18 +79,26 @@ export function TrendCard({ trend, index }: TrendCardProps) {
           <div className="space-y-2">
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <Sparkles className="h-3.5 w-3.5" />
-              <span>Trending Posts</span>
+              <span>Viral Post Examples</span>
             </div>
             <div className="space-y-2">
               {trend.examplePosts.slice(0, 3).map((post, i) => (
-                <div key={i} className="bg-muted/30 rounded-lg p-2.5 space-y-1">
-                  <p className="text-xs text-foreground/90">{post.description}</p>
-                  <div className="flex items-center gap-2 text-xs">
-                    <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-5">
-                      {post.platform}
-                    </Badge>
-                    <span className="text-accent font-medium">{post.engagement}</span>
+                <div key={i} className="bg-muted/30 rounded-lg p-3 space-y-2 border border-border/30">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-primary">{post.creator}</span>
+                    <div className="flex items-center gap-2">
+                      <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-5">
+                        {post.platform}
+                      </Badge>
+                      <span className="text-[10px] text-accent font-medium">{post.engagement}</span>
+                    </div>
                   </div>
+                  {post.videoHook && (
+                    <p className="text-xs italic text-foreground/70 border-l-2 border-primary/50 pl-2">
+                      "{post.videoHook}"
+                    </p>
+                  )}
+                  <p className="text-xs text-muted-foreground">{post.description}</p>
                 </div>
               ))}
             </div>

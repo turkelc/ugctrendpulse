@@ -1,9 +1,11 @@
 export type TrendMomentum = "hot" | "rising" | "stable" | "fading";
 
 export interface ExamplePost {
+  creator: string;
   description: string;
   engagement: string;
   platform: string;
+  videoHook: string;
 }
 
 export interface PartnerCompany {
@@ -59,6 +61,8 @@ export const LOCATIONS = [
   "India",
   "Japan",
   "South Korea",
+  "Turkey",
+  "Israel",
 ] as const;
 
 export const AGE_GROUPS = [
