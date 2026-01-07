@@ -1,5 +1,17 @@
 export type TrendMomentum = "hot" | "rising" | "stable" | "fading";
 
+export interface ExamplePost {
+  description: string;
+  engagement: string;
+  platform: string;
+}
+
+export interface PartnerCompany {
+  name: string;
+  industry: string;
+  reason: string;
+}
+
 export interface Trend {
   title: string;
   description: string;
@@ -8,6 +20,8 @@ export interface Trend {
   hashtags: string[];
   contentIdeas: string[];
   estimatedReach: string;
+  examplePosts: ExamplePost[];
+  potentialPartners: PartnerCompany[];
 }
 
 export interface TrendFilters {
