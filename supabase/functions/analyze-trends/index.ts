@@ -95,12 +95,20 @@ Return ONLY a valid JSON object with a "trends" array. No markdown, no explanati
     // Parse the JSON response
     let trends;
     try {
-      // Try to extract JSON from the response (in case there's extra text)
-      const jsonMatch = content.match(/\{[\s\S]*\}/);
-      if (jsonMatch) {
-        trends = JSON.parse(jsonMatch[0]);
+      // Remove markdown code blocks if present
+      let cleanContent = content.trim();
+      if (cleanContent.startsWith("```")) {
+        cleanContent = cleanContent.replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, "");
+      }
+      
+      // Try to parse the cleaned content
+      const parsed = JSON.parse(cleanContent);
+      
+      // Handle both array format and object with trends key
+      if (Array.isArray(parsed)) {
+        trends = { trends: parsed };
       } else {
-        trends = JSON.parse(content);
+        trends = parsed;
       }
     } catch (parseError) {
       console.error("Failed to parse AI response:", parseError);
