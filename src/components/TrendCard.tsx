@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Flame, TrendingUp, Minus, TrendingDown, Hash, Lightbulb, Users, Sparkles, Building2 } from "lucide-react";
 import type { Trend, TrendMomentum } from "@/types/trends";
 import { cn } from "@/lib/utils";
+import { ExamplePostCarousel } from "./ExamplePostCarousel";
 
 interface TrendCardProps {
   trend: Trend;
@@ -74,34 +75,14 @@ export function TrendCard({ trend, index }: TrendCardProps) {
           </div>
         </div>
 
-        {/* Example Trending Posts */}
+        {/* Example Trending Posts Carousel */}
         {trend.examplePosts && trend.examplePosts.length > 0 && (
-          <div className="space-y-2">
+          <div className="space-y-3">
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <Sparkles className="h-3.5 w-3.5" />
               <span>Viral Post Examples</span>
             </div>
-            <div className="space-y-2">
-              {trend.examplePosts.slice(0, 3).map((post, i) => (
-                <div key={i} className="bg-muted/30 rounded-lg p-3 space-y-2 border border-border/30">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-primary">{post.creator}</span>
-                    <div className="flex items-center gap-2">
-                      <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-5">
-                        {post.platform}
-                      </Badge>
-                      <span className="text-[10px] text-accent font-medium">{post.engagement}</span>
-                    </div>
-                  </div>
-                  {post.videoHook && (
-                    <p className="text-xs italic text-foreground/70 border-l-2 border-primary/50 pl-2">
-                      "{post.videoHook}"
-                    </p>
-                  )}
-                  <p className="text-xs text-muted-foreground">{post.description}</p>
-                </div>
-              ))}
-            </div>
+            <ExamplePostCarousel posts={trend.examplePosts} />
           </div>
         )}
 
