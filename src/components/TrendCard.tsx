@@ -1,6 +1,6 @@
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Flame, TrendingUp, Minus, TrendingDown, Hash, Lightbulb, Users } from "lucide-react";
+import { Flame, TrendingUp, Minus, TrendingDown, Hash, Lightbulb, Users, Sparkles, Building2 } from "lucide-react";
 import type { Trend, TrendMomentum } from "@/types/trends";
 import { cn } from "@/lib/utils";
 
@@ -74,6 +74,29 @@ export function TrendCard({ trend, index }: TrendCardProps) {
           </div>
         </div>
 
+        {/* Example Trending Posts */}
+        {trend.examplePosts && trend.examplePosts.length > 0 && (
+          <div className="space-y-2">
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>Trending Posts</span>
+            </div>
+            <div className="space-y-2">
+              {trend.examplePosts.slice(0, 3).map((post, i) => (
+                <div key={i} className="bg-muted/30 rounded-lg p-2.5 space-y-1">
+                  <p className="text-xs text-foreground/90">{post.description}</p>
+                  <div className="flex items-center gap-2 text-xs">
+                    <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-5">
+                      {post.platform}
+                    </Badge>
+                    <span className="text-accent font-medium">{post.engagement}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Content Ideas */}
         <div className="space-y-2">
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -88,6 +111,31 @@ export function TrendCard({ trend, index }: TrendCardProps) {
             ))}
           </ul>
         </div>
+
+        {/* Potential Partners */}
+        {trend.potentialPartners && trend.potentialPartners.length > 0 && (
+          <div className="space-y-2">
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <Building2 className="h-3.5 w-3.5" />
+              <span>Potential Brand Partners</span>
+            </div>
+            <div className="space-y-2">
+              {trend.potentialPartners.slice(0, 3).map((partner, i) => (
+                <div key={i} className="flex items-start gap-2 p-2 rounded-lg bg-primary/5 border border-primary/10">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-semibold text-foreground">{partner.name}</span>
+                      <Badge variant="secondary" className="text-[10px] px-1.5 py-0 h-4">
+                        {partner.industry}
+                      </Badge>
+                    </div>
+                    <p className="text-[11px] text-muted-foreground mt-0.5 line-clamp-2">{partner.reason}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Estimated Reach */}
         <div className="flex items-center gap-2 pt-2 border-t border-border/50">

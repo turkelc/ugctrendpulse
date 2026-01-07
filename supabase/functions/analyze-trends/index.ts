@@ -39,6 +39,8 @@ Always respond with a JSON object containing an array of trends. Each trend shou
 - hashtags: Array of related hashtags
 - contentIdeas: Array of 2-3 content ideas for UGC creators
 - estimatedReach: Approximate potential reach (e.g., "1M-5M", "500K-1M")
+- examplePosts: Array of 2-3 example viral/trending posts with: description (what the post was about), engagement (e.g., "2.5M views", "500K likes"), platform (where it went viral)
+- potentialPartners: Array of 2-3 companies/brands that would be interested in sponsoring this type of content with: name (company name), industry (their sector), reason (why they'd want to partner)
 
 Focus on actionable trends that UGC creators can actually use for their content.`;
 
