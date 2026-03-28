@@ -63,6 +63,23 @@ export function TrendFilters({ filters, onFiltersChange }: TrendFiltersProps) {
           </SelectContent>
         </Select>
       </div>
+
+      {/* New Only Toggle */}
+      <div className="space-y-2">
+        <label className="text-sm font-medium text-muted-foreground">Filter</label>
+        <button
+          type="button"
+          onClick={() => onFiltersChange({ ...filters, onlyNew: !filters.onlyNew })}
+          className={`flex items-center gap-2 h-10 px-4 rounded-md text-sm font-medium transition-colors border ${
+            filters.onlyNew
+              ? "bg-primary text-primary-foreground border-primary"
+              : "bg-secondary text-muted-foreground border-border hover:text-foreground"
+          }`}
+        >
+          <Flame className="h-4 w-4" />
+          New Only
+        </button>
+      </div>
     </div>
   );
 }

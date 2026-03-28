@@ -31,6 +31,7 @@ export interface TrendFilters {
   country: string;
   period: string;
   industry: string;
+  onlyNew?: boolean;
 }
 
 export const COUNTRIES = [
