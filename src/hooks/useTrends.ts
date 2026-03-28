@@ -82,6 +82,17 @@ export function useTrends() {
               profileUrl: c.profileUrl ?? "",
             }))
           : [],
+        topVideos: Array.isArray(row.top_videos)
+          ? (row.top_videos as any[]).map((v) => ({
+              id: v.id ?? "",
+              url: v.url ?? "",
+              desc: v.desc ?? "",
+              cover: v.cover ?? "",
+              author: v.author ?? "",
+              plays: v.plays ?? 0,
+              likes: v.likes ?? 0,
+            }))
+          : [],
       }));
   };
 

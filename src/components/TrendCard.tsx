@@ -1,8 +1,9 @@
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Hash, Eye, Film, ExternalLink, Sparkles, Play } from "lucide-react";
+import { Hash, Eye, Film, ExternalLink, Sparkles, Play, Heart } from "lucide-react";
 import type { TikTokTrend } from "@/types/trends";
+import { useEffect, useRef } from "react";
 
 interface TrendCardProps {
   trend: TikTokTrend;
@@ -44,6 +45,37 @@ function SparkLine({ data }: { data: number[] }) {
         strokeLinejoin="round"
       />
     </svg>
+  );
+}
+
+function TikTokEmbed({ videoId }: { videoId: string }) {
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    // Load TikTok embed script if not already loaded
+    if (!document.getElementById("tiktok-embed-script")) {
+      const script = document.createElement("script");
+      script.id = "tiktok-embed-script";
+      script.src = "https://www.tiktok.com/embed.js";
+      script.async = true;
+      document.body.appendChild(script);
+    } else {
+      // Re-init embeds if script already loaded
+      (window as any).tiktokEmbed?.lib?.render?.();
+    }
+  }, [videoId]);
+
+  return (
+    <div ref={containerRef} className="rounded-lg overflow-hidden bg-secondary/30">
+      <iframe
+        src={`https://www.tiktok.com/player/v1/${videoId}?music_info=0&description=0&rel=0`}
+        className="w-full rounded-lg"
+        style={{ height: 400 }}
+        allowFullScreen
+        allow="encrypted-media"
+        loading="lazy"
+      />
+    </div>
   );
 }
 
@@ -101,6 +133,21 @@ export function TrendCard({ trend }: TrendCardProps) {
           </div>
         )}
 
+        {/* Top Videos */}
+        {trend.topVideos.length > 0 && (
+          <div className="pt-2 border-t border-border/50 space-y-3">
+            <p className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+              <Play className="h-3.5 w-3.5" />
+              Popüler Videolar
+            </p>
+            <div className="space-y-2">
+              {trend.topVideos.slice(0, 3).map((video) => (
+                <TikTokEmbed key={video.id} videoId={video.id} />
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Related Creators */}
         {trend.relatedCreators.length > 0 && (
           <div className="pt-2 border-t border-border/50">
@@ -129,7 +176,7 @@ export function TrendCard({ trend }: TrendCardProps) {
           </div>
         )}
 
-        {/* View Popular Videos on TikTok */}
+        {/* View on TikTok */}
         <a
           href={tiktokTagUrl}
           target="_blank"
