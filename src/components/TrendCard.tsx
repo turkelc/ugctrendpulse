@@ -123,7 +123,7 @@ export function TrendCard({ trend }: TrendCardProps) {
               <Play className="h-3.5 w-3.5" />
               Popüler Videolar
             </p>
-            <div className="space-y-2">
+            <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-thin">
               {trend.topVideos.slice(0, 3).map((video) => (
                 <TikTokEmbed key={video.id} videoId={video.id} />
               ))}
