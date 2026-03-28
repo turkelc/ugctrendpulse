@@ -15,19 +15,54 @@ export function useTrends() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const mapRows = (rows: any[]) =>
-    rows.map((row) => ({
-      rank: row.rank ?? 0,
-      hashtag: row.hashtag,
-      industryName: row.industry_name ?? "General",
-      videoCount: row.video_count ?? 0,
-      viewCount: Number(row.view_count ?? 0),
-      isNew: row.is_new ?? false,
-      trendLink: row.tiktok_url ?? "",
-      trendingHistogram: Array.isArray(row.trending_histogram)
-        ? (row.trending_histogram as number[])
-        : [],
-    }));
+  const normalizeTrendingHistogram = (histogram: unknown): number[] => {
+    if (!Array.isArray(histogram)) return [];
+
+    return histogram
+      .map((item) => {
+        if (typeof item === "number") return item;
+        if (
+          item &&
+          typeof item === "object" &&
+          "value" in item &&
+          typeof (item as { value: unknown }).value === "number"
+        ) {
+          return (item as { value: number }).value;
+        }
+        return null;
+      })
+      .filter((value): value is number => value !== null);
+  };
+
+  const mapRows = (rows: any[]) => {
+    const uniqueRows = new Map<string, any>();
+    const sortedRows = [...rows].sort((a, b) => {
+      const rankDiff = (a.rank ?? Number.MAX_SAFE_INTEGER) - (b.rank ?? Number.MAX_SAFE_INTEGER);
+      if (rankDiff !== 0) return rankDiff;
+
+      return new Date(b.fetched_at ?? 0).getTime() - new Date(a.fetched_at ?? 0).getTime();
+    });
+
+    for (const row of sortedRows) {
+      const key = row.rank != null ? `rank:${row.rank}` : `id:${row.id}`;
+      if (!uniqueRows.has(key)) {
+        uniqueRows.set(key, row);
+      }
+    }
+
+    return Array.from(uniqueRows.values())
+      .slice(0, 50)
+      .map((row) => ({
+        rank: row.rank ?? 0,
+        hashtag: row.hashtag,
+        industryName: row.industry_name ?? "General",
+        videoCount: row.video_count ?? 0,
+        viewCount: Number(row.view_count ?? 0),
+        isNew: row.is_new ?? false,
+        trendLink: row.tiktok_url ?? "",
+        trendingHistogram: normalizeTrendingHistogram(row.trending_histogram),
+      }));
+  };
 
   const analyzeTrends = async (filters: TrendFilters) => {
     setIsLoading(true);
@@ -46,12 +81,11 @@ export function useTrends() {
         .eq("period", period)
         .eq("fetch_date", today)
         .order("rank", { ascending: true })
-        .limit(50);
+        .limit(200);
 
       if (filters.industry && filters.industry !== "All Industries") {
         query = query.eq("industry_name", filters.industry);
       } else {
-        // "All Industries" = general ranking rows (null/empty industry_name)
         query = query.or("industry_name.is.null,industry_name.eq.");
       }
 
@@ -60,7 +94,6 @@ export function useTrends() {
       if (dbError) throw new Error(dbError.message);
 
       if (!data || data.length === 0) {
-        // Fallback: try most recent fetch_date if no data for today
         let fallbackQuery = supabase
           .from("tiktok_trends")
           .select("*")
@@ -68,7 +101,7 @@ export function useTrends() {
           .eq("period", period)
           .order("fetch_date", { ascending: false })
           .order("rank", { ascending: true })
-          .limit(50);
+          .limit(200);
 
         if (filters.industry && filters.industry !== "All Industries") {
           fallbackQuery = fallbackQuery.eq("industry_name", filters.industry);
