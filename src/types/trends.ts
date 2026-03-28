@@ -1,3 +1,9 @@
+export interface RelatedCreator {
+  avatar: string;
+  nickName: string;
+  profileUrl: string;
+}
+
 export interface TikTokTrend {
   rank: number;
   hashtag: string;
@@ -7,6 +13,7 @@ export interface TikTokTrend {
   isNew: boolean;
   trendLink: string;
   trendingHistogram: number[];
+  relatedCreators: RelatedCreator[];
 }
 
 export interface TrendFilters {
