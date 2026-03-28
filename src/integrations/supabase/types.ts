@@ -29,6 +29,7 @@ export type Database = {
           rank_diff: number | null
           related_creators: Json | null
           tiktok_url: string | null
+          top_videos: Json | null
           trending_histogram: Json | null
           video_count: number | null
           view_count: number | null
@@ -47,6 +48,7 @@ export type Database = {
           rank_diff?: number | null
           related_creators?: Json | null
           tiktok_url?: string | null
+          top_videos?: Json | null
           trending_histogram?: Json | null
           video_count?: number | null
           view_count?: number | null
@@ -65,6 +67,7 @@ export type Database = {
           rank_diff?: number | null
           related_creators?: Json | null
           tiktok_url?: string | null
+          top_videos?: Json | null
           trending_histogram?: Json | null
           video_count?: number | null
           view_count?: number | null
