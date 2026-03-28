@@ -70,7 +70,7 @@ export function useTrends() {
     return new Date(fetchedAt).toISOString().slice(0, 16);
   };
 
-  const mapRows = (rows: any[], countryCode: string) => {
+  const mapRows = (rows: any[], countryCode: string, onlyNew = false) => {
     const sortedByFetchTime = [...rows].sort(
       (a, b) => new Date(b.fetched_at ?? 0).getTime() - new Date(a.fetched_at ?? 0).getTime()
     );
@@ -96,6 +96,7 @@ export function useTrends() {
 
     return Array.from(uniqueRows.values())
       .filter((row) => isHashtagAllowed(row.hashtag, countryCode))
+      .filter((row) => !onlyNew || row.is_new === true)
       .slice(0, 50)
       .map((row, index) => ({
         rank: index + 1,
@@ -183,11 +184,11 @@ export function useTrends() {
         const latestDate = fallbackData[0].fetch_date;
         const latestData = fallbackData.filter((d) => d.fetch_date === latestDate);
 
-        setTrends(mapRows(latestData, countryCode));
+        setTrends(mapRows(latestData, countryCode, !!filters.onlyNew));
         return;
       }
 
-      setTrends(mapRows(data, countryCode));
+      setTrends(mapRows(data, countryCode, !!filters.onlyNew));
     } catch (err) {
       console.error("Error fetching trends:", err);
       setError(err instanceof Error ? err.message : "Failed to fetch trends");
