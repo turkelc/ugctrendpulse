@@ -61,7 +61,7 @@ export function useTrends() {
 
       if (!data || data.length === 0) {
         // Fallback: try most recent fetch_date if no data for today
-        const fallbackQuery = supabase
+        let fallbackQuery = supabase
           .from("tiktok_trends")
           .select("*")
           .eq("country_code", countryCode)
