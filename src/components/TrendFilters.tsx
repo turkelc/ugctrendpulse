@@ -9,7 +9,7 @@ interface TrendFiltersProps {
 
 export function TrendFilters({ filters, onFiltersChange }: TrendFiltersProps) {
   return (
-    <div className="grid gap-4 sm:grid-cols-3">
+    <div className="grid gap-4 sm:grid-cols-4 items-end">
       {/* Country */}
       <div className="space-y-2">
         <label className="text-sm font-medium text-muted-foreground">Country</label>
