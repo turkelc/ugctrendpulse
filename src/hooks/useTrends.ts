@@ -70,7 +70,7 @@ export function useTrends() {
     return new Date(fetchedAt).toISOString().slice(0, 16);
   };
 
-  const mapRows = (rows: any[], countryCode: string) => {
+  const mapRows = (rows: any[], countryCode: string, onlyNew = false) => {
     const sortedByFetchTime = [...rows].sort(
       (a, b) => new Date(b.fetched_at ?? 0).getTime() - new Date(a.fetched_at ?? 0).getTime()
     );
