@@ -1,10 +1,10 @@
 import { TrendCard } from "./TrendCard";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertCircle, Sparkles } from "lucide-react";
-import type { Trend } from "@/types/trends";
+import type { TikTokTrend } from "@/types/trends";
 
 interface TrendGridProps {
-  trends: Trend[];
+  trends: TikTokTrend[];
   isLoading: boolean;
   error: string | null;
   hasSearched: boolean;
@@ -20,23 +20,10 @@ function TrendCardSkeleton() {
         </div>
         <Skeleton className="h-6 w-16 rounded-full" />
       </div>
-      <Skeleton className="h-12 w-full" />
-      <div className="flex gap-2">
-        <Skeleton className="h-5 w-16 rounded-full" />
-        <Skeleton className="h-5 w-20 rounded-full" />
-      </div>
-      <div className="space-y-2">
-        <Skeleton className="h-4 w-24" />
-        <div className="flex gap-2">
-          <Skeleton className="h-4 w-16" />
-          <Skeleton className="h-4 w-20" />
-          <Skeleton className="h-4 w-14" />
-        </div>
-      </div>
-      <div className="space-y-2">
-        <Skeleton className="h-4 w-28" />
-        <Skeleton className="h-3 w-full" />
-        <Skeleton className="h-3 w-4/5" />
+      <Skeleton className="h-6 w-20 rounded-full" />
+      <div className="grid grid-cols-2 gap-3">
+        <Skeleton className="h-16 w-full rounded-lg" />
+        <Skeleton className="h-16 w-full rounded-lg" />
       </div>
     </div>
   );
@@ -73,7 +60,7 @@ export function TrendGrid({ trends, isLoading, error, hasSearched }: TrendGridPr
         </div>
         <h3 className="text-xl font-display font-semibold mb-2">Discover What's Trending</h3>
         <p className="text-muted-foreground max-w-md">
-          Set your filters above and click "Analyze Trends" to discover the hottest topics for your next viral content.
+          Set your filters above and click "Analyze Trends" to discover real TikTok trending hashtags.
         </p>
       </div>
     );
@@ -95,8 +82,8 @@ export function TrendGrid({ trends, isLoading, error, hasSearched }: TrendGridPr
 
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {trends.map((trend, index) => (
-        <TrendCard key={`${trend.title}-${index}`} trend={trend} index={index} />
+      {trends.map((trend) => (
+        <TrendCard key={`${trend.hashtag}-${trend.rank}`} trend={trend} />
       ))}
     </div>
   );
