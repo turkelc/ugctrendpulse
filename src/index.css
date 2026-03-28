@@ -49,7 +49,7 @@
     --gradient-border: linear-gradient(135deg, hsl(280 100% 70% / 0.6), hsl(320 100% 60% / 0.6));
 
     /* Shadows */
-    --shadow-glow: 0 0 40px -10px hsl(342 100% 50% / 0.35);
+    --shadow-glow: 0 0 40px -10px hsl(280 100% 70% / 0.35);
     --shadow-card: 0 4px 24px -4px hsl(0 0% 0% / 0.5);
 
     --sidebar-background: 240 10% 5%;
