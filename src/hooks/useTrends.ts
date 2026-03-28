@@ -188,7 +188,7 @@ export function useTrends() {
         return;
       }
 
-      setTrends(mapRows(data, countryCode));
+      setTrends(mapRows(data, countryCode, !!filters.onlyNew));
     } catch (err) {
       console.error("Error fetching trends:", err);
       setError(err instanceof Error ? err.message : "Failed to fetch trends");
