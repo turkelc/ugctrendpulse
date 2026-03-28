@@ -1,9 +1,8 @@
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Hash, Eye, Film, ExternalLink, Sparkles, Play, Heart } from "lucide-react";
+import { Hash, Eye, Film, ExternalLink, Sparkles, Play } from "lucide-react";
 import type { TikTokTrend } from "@/types/trends";
-import { useEffect, useRef } from "react";
 
 interface TrendCardProps {
   trend: TikTokTrend;
@@ -49,28 +48,12 @@ function SparkLine({ data }: { data: number[] }) {
 }
 
 function TikTokEmbed({ videoId }: { videoId: string }) {
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    // Load TikTok embed script if not already loaded
-    if (!document.getElementById("tiktok-embed-script")) {
-      const script = document.createElement("script");
-      script.id = "tiktok-embed-script";
-      script.src = "https://www.tiktok.com/embed.js";
-      script.async = true;
-      document.body.appendChild(script);
-    } else {
-      // Re-init embeds if script already loaded
-      (window as any).tiktokEmbed?.lib?.render?.();
-    }
-  }, [videoId]);
-
   return (
-    <div ref={containerRef} className="rounded-lg overflow-hidden bg-secondary/30">
+    <div className="flex-shrink-0 w-[100px] rounded-lg overflow-hidden bg-secondary/30">
       <iframe
-        src={`https://www.tiktok.com/player/v1/${videoId}?music_info=0&description=0&rel=0`}
+        src={`https://www.tiktok.com/player/v1/${videoId}?music_info=0&description=0&rel=0&autoplay=0`}
         className="w-full rounded-lg"
-        style={{ height: 400 }}
+        style={{ height: 178, border: "none" }}
         allowFullScreen
         allow="encrypted-media"
         loading="lazy"
@@ -140,7 +123,7 @@ export function TrendCard({ trend }: TrendCardProps) {
               <Play className="h-3.5 w-3.5" />
               Popüler Videolar
             </p>
-            <div className="space-y-2">
+            <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-thin">
               {trend.topVideos.slice(0, 3).map((video) => (
                 <TikTokEmbed key={video.id} videoId={video.id} />
               ))}
