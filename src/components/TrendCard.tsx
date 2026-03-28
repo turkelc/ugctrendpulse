@@ -91,7 +91,7 @@ export function TrendCard({ trend }: TrendCardProps) {
           </div>
         </div>
 
-        {trend.trendingHistogram.length > 0 && (
+        {trend.trendingHistogram && trend.trendingHistogram.length > 0 && (
           <div className="pt-1">
             <p className="text-xs text-muted-foreground mb-1">Trend</p>
             <SparkLine data={trend.trendingHistogram} />
