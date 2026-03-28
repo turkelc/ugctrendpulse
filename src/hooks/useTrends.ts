@@ -50,6 +50,9 @@ export function useTrends() {
 
       if (filters.industry && filters.industry !== "All Industries") {
         query = query.eq("industry_name", filters.industry);
+      } else {
+        // "All Industries" = general ranking rows (null/empty industry_name)
+        query = query.or("industry_name.is.null,industry_name.eq.");
       }
 
       const { data, error: dbError } = await query;
