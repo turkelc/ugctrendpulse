@@ -14,7 +14,63 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      tiktok_trends: {
+        Row: {
+          country_code: string
+          fetch_date: string
+          fetched_at: string
+          hashtag: string
+          id: string
+          industry_name: string | null
+          is_new: boolean | null
+          is_promoted: boolean | null
+          period: number
+          rank: number | null
+          rank_diff: number | null
+          related_creators: Json | null
+          tiktok_url: string | null
+          trending_histogram: Json | null
+          video_count: number | null
+          view_count: number | null
+        }
+        Insert: {
+          country_code: string
+          fetch_date?: string
+          fetched_at?: string
+          hashtag: string
+          id?: string
+          industry_name?: string | null
+          is_new?: boolean | null
+          is_promoted?: boolean | null
+          period: number
+          rank?: number | null
+          rank_diff?: number | null
+          related_creators?: Json | null
+          tiktok_url?: string | null
+          trending_histogram?: Json | null
+          video_count?: number | null
+          view_count?: number | null
+        }
+        Update: {
+          country_code?: string
+          fetch_date?: string
+          fetched_at?: string
+          hashtag?: string
+          id?: string
+          industry_name?: string | null
+          is_new?: boolean | null
+          is_promoted?: boolean | null
+          period?: number
+          rank?: number | null
+          rank_diff?: number | null
+          related_creators?: Json | null
+          tiktok_url?: string | null
+          trending_histogram?: Json | null
+          video_count?: number | null
+          view_count?: number | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
