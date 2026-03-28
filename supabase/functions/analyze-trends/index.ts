@@ -53,6 +53,9 @@ serve(async (req) => {
     const actorInput: Record<string, unknown> = {
       country: countryCode,
       adsHashtagsCountryCode: countryCode,
+      adsScrapeHashtags: true,
+      adsTimeRange: periodDays,
+      resultsPerPage: 50,
       period: periodDays,
       maxCostPerRunUsd: 0.25,
     };
