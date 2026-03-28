@@ -4,6 +4,16 @@ export interface RelatedCreator {
   profileUrl: string;
 }
 
+export interface TrendVideo {
+  id: string;
+  url: string;
+  desc: string;
+  cover: string;
+  author: string;
+  plays: number;
+  likes: number;
+}
+
 export interface TikTokTrend {
   rank: number;
   hashtag: string;
@@ -14,6 +24,7 @@ export interface TikTokTrend {
   trendLink: string;
   trendingHistogram: number[];
   relatedCreators: RelatedCreator[];
+  topVideos: TrendVideo[];
 }
 
 export interface TrendFilters {
