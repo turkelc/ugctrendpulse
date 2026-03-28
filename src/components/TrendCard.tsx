@@ -2,6 +2,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Hash, Eye, Film, ExternalLink, Sparkles, Play } from "lucide-react";
+import { useI18n } from "@/i18n/I18nContext";
 import type { TikTokTrend } from "@/types/trends";
 
 interface TrendCardProps {
@@ -63,6 +64,7 @@ function TikTokEmbed({ videoId }: { videoId: string }) {
 }
 
 export function TrendCard({ trend }: TrendCardProps) {
+  const { t } = useI18n();
   const tiktokTagUrl = `https://www.tiktok.com/tag/${encodeURIComponent(trend.hashtag)}`;
 
   return (
@@ -96,14 +98,14 @@ export function TrendCard({ trend }: TrendCardProps) {
           <div className="flex items-center gap-2 rounded-lg bg-secondary/50 p-3">
             <Film className="h-4 w-4 text-primary" />
             <div>
-              <p className="text-xs text-muted-foreground">Videos</p>
+              <p className="text-xs text-muted-foreground">{t("card.videos")}</p>
               <p className="text-sm font-semibold text-foreground">{formatNumber(trend.videoCount)}</p>
             </div>
           </div>
           <div className="flex items-center gap-2 rounded-lg bg-secondary/50 p-3">
             <Eye className="h-4 w-4 text-accent" />
             <div>
-              <p className="text-xs text-muted-foreground">Views</p>
+              <p className="text-xs text-muted-foreground">{t("card.views")}</p>
               <p className="text-sm font-semibold text-foreground">{formatNumber(trend.viewCount)}</p>
             </div>
           </div>
@@ -111,7 +113,7 @@ export function TrendCard({ trend }: TrendCardProps) {
 
         {trend.trendingHistogram && trend.trendingHistogram.length > 0 && (
           <div className="pt-1">
-            <p className="text-xs text-muted-foreground mb-1">Trend</p>
+            <p className="text-xs text-muted-foreground mb-1">{t("card.trend")}</p>
             <SparkLine data={trend.trendingHistogram} />
           </div>
         )}
@@ -121,7 +123,7 @@ export function TrendCard({ trend }: TrendCardProps) {
           <div className="pt-2 border-t border-border/50 space-y-3">
             <p className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
               <Play className="h-3.5 w-3.5" />
-              Popüler Videolar
+              {t("card.popularVideos")}
             </p>
             <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-thin">
               {trend.topVideos.slice(0, 3).map((video) => (
@@ -134,7 +136,7 @@ export function TrendCard({ trend }: TrendCardProps) {
         {/* Related Creators */}
         {trend.relatedCreators.length > 0 && (
           <div className="pt-2 border-t border-border/50">
-            <p className="text-xs text-muted-foreground mb-2">Top Creators</p>
+            <p className="text-xs text-muted-foreground mb-2">{t("card.topCreators")}</p>
             <div className="flex flex-wrap gap-2">
               {trend.relatedCreators.slice(0, 4).map((creator, idx) => (
                 <a
@@ -167,8 +169,8 @@ export function TrendCard({ trend }: TrendCardProps) {
           className="flex items-center gap-1.5 text-xs font-medium text-primary hover:text-primary/80 transition-colors pt-2 border-t border-border/50"
         >
           <Play className="h-3.5 w-3.5" />
-          Popüler Videoları Gör
-          <ExternalLink className="h-3 w-3 ml-auto" />
+          {t("card.viewOnTiktok")}
+          <ExternalLink className="h-3 w-3 ms-auto" />
         </a>
       </CardContent>
     </Card>

@@ -2,7 +2,9 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { TrendFilters } from "@/components/TrendFilters";
 import { TrendGrid } from "@/components/TrendGrid";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { useTrends } from "@/hooks/useTrends";
+import { useI18n } from "@/i18n/I18nContext";
 import type { TrendFilters as TrendFiltersType } from "@/types/trends";
 import { Sparkles, Zap } from "lucide-react";
 
@@ -16,6 +18,7 @@ export default function Index() {
   const [filters, setFilters] = useState<TrendFiltersType>(defaultFilters);
   const [hasSearched, setHasSearched] = useState(false);
   const { trends, isLoading, error, analyzeTrends } = useTrends();
+  const { t } = useI18n();
 
   const handleAnalyze = async () => {
     setHasSearched(true);
@@ -30,20 +33,21 @@ export default function Index() {
             <div className="rounded-lg gradient-primary p-2">
               <Zap className="h-5 w-5 text-primary-foreground" />
             </div>
-            <span className="font-display text-xl font-bold text-gradient">TrendPulse</span>
+            <span className="font-display text-xl font-bold text-gradient">{t("header.title")}</span>
           </div>
+          <LanguageSwitcher />
         </div>
       </header>
 
       <main className="container py-8 space-y-8">
         <section className="text-center space-y-4 py-8">
           <h1 className="font-display text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl">
-            <span className="text-foreground">Catch the </span>
-            <span className="text-gradient">Wave</span>
-            <span className="text-foreground"> Before It Peaks</span>
+            <span className="text-foreground">{t("hero.prefix")}</span>
+            <span className="text-gradient">{t("hero.highlight")}</span>
+            <span className="text-foreground">{t("hero.suffix")}</span>
           </h1>
           <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-            Real-time TikTok trend data for UGC creators. See what's actually trending with real hashtag stats.
+            {t("hero.subtitle")}
           </p>
         </section>
 
@@ -59,12 +63,12 @@ export default function Index() {
               {isLoading ? (
                 <>
                   <Sparkles className="mr-2 h-5 w-5 animate-pulse" />
-                  Fetching Trends...
+                  {t("button.analyzing")}
                 </>
               ) : (
                 <>
                   <Sparkles className="mr-2 h-5 w-5" />
-                  Analyze Trends
+                  {t("button.analyze")}
                 </>
               )}
             </Button>
@@ -83,7 +87,7 @@ export default function Index() {
 
       <footer className="border-t border-border/50 py-6 mt-12">
         <div className="container text-center text-sm text-muted-foreground">
-          <p>Real TikTok Data via Apify • Built for UGC Creators</p>
+          <p>{t("footer.text")}</p>
         </div>
       </footer>
     </div>

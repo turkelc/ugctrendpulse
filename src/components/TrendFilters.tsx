@@ -1,5 +1,6 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { COUNTRIES, PERIODS, INDUSTRIES, type TrendFilters as TrendFiltersType } from "@/types/trends";
+import { useI18n } from "@/i18n/I18nContext";
 import { Flame } from "lucide-react";
 
 interface TrendFiltersProps {
@@ -8,17 +9,19 @@ interface TrendFiltersProps {
 }
 
 export function TrendFilters({ filters, onFiltersChange }: TrendFiltersProps) {
+  const { t } = useI18n();
+
   return (
     <div className="grid gap-4 sm:grid-cols-4 items-end">
       {/* Country */}
       <div className="space-y-2">
-        <label className="text-sm font-medium text-muted-foreground">Country</label>
+        <label className="text-sm font-medium text-muted-foreground">{t("filters.country")}</label>
         <Select
           value={filters.country}
           onValueChange={(value) => onFiltersChange({ ...filters, country: value })}
         >
           <SelectTrigger className="bg-secondary border-border">
-            <SelectValue placeholder="Select country" />
+            <SelectValue placeholder={t("filters.selectCountry")} />
           </SelectTrigger>
           <SelectContent>
             {COUNTRIES.map((c) => (
@@ -30,13 +33,13 @@ export function TrendFilters({ filters, onFiltersChange }: TrendFiltersProps) {
 
       {/* Time Period */}
       <div className="space-y-2">
-        <label className="text-sm font-medium text-muted-foreground">Time Period</label>
+        <label className="text-sm font-medium text-muted-foreground">{t("filters.period")}</label>
         <Select
           value={filters.period}
           onValueChange={(value) => onFiltersChange({ ...filters, period: value })}
         >
           <SelectTrigger className="bg-secondary border-border">
-            <SelectValue placeholder="Select period" />
+            <SelectValue placeholder={t("filters.selectPeriod")} />
           </SelectTrigger>
           <SelectContent>
             {PERIODS.map((p) => (
@@ -48,13 +51,13 @@ export function TrendFilters({ filters, onFiltersChange }: TrendFiltersProps) {
 
       {/* Industry */}
       <div className="space-y-2">
-        <label className="text-sm font-medium text-muted-foreground">Industry</label>
+        <label className="text-sm font-medium text-muted-foreground">{t("filters.industry")}</label>
         <Select
           value={filters.industry}
           onValueChange={(value) => onFiltersChange({ ...filters, industry: value })}
         >
           <SelectTrigger className="bg-secondary border-border">
-            <SelectValue placeholder="Select industry" />
+            <SelectValue placeholder={t("filters.selectIndustry")} />
           </SelectTrigger>
           <SelectContent>
             {INDUSTRIES.map((ind) => (
@@ -70,14 +73,20 @@ export function TrendFilters({ filters, onFiltersChange }: TrendFiltersProps) {
         <button
           type="button"
           onClick={() => onFiltersChange({ ...filters, onlyNew: !filters.onlyNew })}
-          className={`flex items-center gap-1.5 h-10 px-3 rounded-md text-sm font-medium transition-colors ${
+          className={`flex items-center gap-1.5 h-10 px-3 rounded-md text-sm font-medium transition-all ${
             filters.onlyNew
-              ? "text-primary"
+              ? "text-foreground"
               : "text-muted-foreground hover:text-foreground"
           }`}
         >
-          🔥
-          <span>New Only</span>
+          <Flame
+            className={`h-4 w-4 transition-all ${
+              filters.onlyNew
+                ? "fill-trend-hot text-trend-hot drop-shadow-[0_0_6px_hsl(var(--trend-hot)/0.6)]"
+                : "text-muted-foreground"
+            }`}
+          />
+          {t("filters.newOnly")}
         </button>
       </div>
     </div>

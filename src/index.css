@@ -141,6 +141,14 @@
     color: hsl(var(--trend-hot));
   }
 
+  .fill-trend-hot {
+    fill: hsl(var(--trend-hot));
+  }
+
+  .text-trend-hot {
+    color: hsl(var(--trend-hot));
+  }
+
   .trend-rising {
     color: hsl(var(--trend-rising));
   }
