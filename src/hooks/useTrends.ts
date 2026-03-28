@@ -75,6 +75,13 @@ export function useTrends() {
         isNew: row.is_new ?? false,
         trendLink: row.tiktok_url ?? "",
         trendingHistogram: normalizeTrendingHistogram(row.trending_histogram),
+        relatedCreators: Array.isArray(row.related_creators)
+          ? (row.related_creators as any[]).map((c) => ({
+              avatar: c.avatar ?? "",
+              nickName: c.nickName ?? "",
+              profileUrl: c.profileUrl ?? "",
+            }))
+          : [],
       }));
   };
 

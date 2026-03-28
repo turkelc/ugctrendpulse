@@ -1,6 +1,7 @@
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Hash, Eye, Film, ExternalLink, Sparkles } from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Hash, Eye, Film, ExternalLink, Sparkles, Play } from "lucide-react";
 import type { TikTokTrend } from "@/types/trends";
 
 interface TrendCardProps {
@@ -47,6 +48,8 @@ function SparkLine({ data }: { data: number[] }) {
 }
 
 export function TrendCard({ trend }: TrendCardProps) {
+  const tiktokTagUrl = `https://www.tiktok.com/tag/${encodeURIComponent(trend.hashtag)}`;
+
   return (
     <Card className="gradient-card shadow-card border-border/50 overflow-hidden transition-all duration-300 hover:shadow-glow hover:border-primary/30 group">
       <CardHeader className="pb-3">
@@ -98,17 +101,45 @@ export function TrendCard({ trend }: TrendCardProps) {
           </div>
         )}
 
-        {trend.trendLink && (
-          <a
-            href={trend.trendLink}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-1.5 text-xs text-primary hover:text-primary/80 transition-colors pt-2 border-t border-border/50"
-          >
-            <ExternalLink className="h-3.5 w-3.5" />
-            View on TikTok
-          </a>
+        {/* Related Creators */}
+        {trend.relatedCreators.length > 0 && (
+          <div className="pt-2 border-t border-border/50">
+            <p className="text-xs text-muted-foreground mb-2">Top Creators</p>
+            <div className="flex flex-wrap gap-2">
+              {trend.relatedCreators.slice(0, 4).map((creator, idx) => (
+                <a
+                  key={idx}
+                  href={creator.profileUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-1.5 rounded-full bg-secondary/50 px-2 py-1 hover:bg-secondary transition-colors"
+                >
+                  <Avatar className="h-5 w-5">
+                    <AvatarImage src={creator.avatar} alt={creator.nickName} />
+                    <AvatarFallback className="text-[8px]">
+                      {creator.nickName.charAt(0)}
+                    </AvatarFallback>
+                  </Avatar>
+                  <span className="text-xs text-foreground truncate max-w-[80px]">
+                    {creator.nickName}
+                  </span>
+                </a>
+              ))}
+            </div>
+          </div>
         )}
+
+        {/* View Popular Videos on TikTok */}
+        <a
+          href={tiktokTagUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center gap-1.5 text-xs font-medium text-primary hover:text-primary/80 transition-colors pt-2 border-t border-border/50"
+        >
+          <Play className="h-3.5 w-3.5" />
+          Popüler Videoları Gör
+          <ExternalLink className="h-3 w-3 ml-auto" />
+        </a>
       </CardContent>
     </Card>
   );
