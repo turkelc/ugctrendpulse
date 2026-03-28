@@ -7,6 +7,7 @@ const corsHeaders = {
 };
 
 const COUNTRIES = ["US", "TR", "IL", "GB", "DE"];
+const PERIODS = ["7", "30"];
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -25,58 +26,59 @@ serve(async (req) => {
     const results: Record<string, { inserted: number; errors: string[] }> = {};
 
     for (const country of COUNTRIES) {
-      console.log(`Fetching trends for ${country}...`);
-      const countryResult = { inserted: 0, errors: [] as string[] };
+      for (const periodDays of PERIODS) {
+        const key = `${country}_${periodDays}d`;
+        console.log(`Fetching trends for ${country} (${periodDays} days)...`);
+        const countryResult = { inserted: 0, errors: [] as string[] };
 
-      try {
-        const actorInput = {
-          adsCountryCode: country,
-          adsScrapeHashtags: true,
-          adsTimeRange: "7",
-          resultsPerPage: 50,
-        };
+        try {
+          const actorInput = {
+            adsCountryCode: country,
+            adsScrapeHashtags: true,
+            adsTimeRange: periodDays,
+            resultsPerPage: 50,
+          };
 
-        const apifyUrl = `https://api.apify.com/v2/acts/clockworks~tiktok-trends-scraper/run-sync-get-dataset-items?token=${APIFY_TOKEN}&timeout=300`;
+          const apifyUrl = `https://api.apify.com/v2/acts/clockworks~tiktok-trends-scraper/run-sync-get-dataset-items?token=${APIFY_TOKEN}&timeout=300`;
 
-        const response = await fetch(apifyUrl, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(actorInput),
-        });
+          const response = await fetch(apifyUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(actorInput),
+          });
 
-        if (!response.ok) {
-          const errText = await response.text();
-          countryResult.errors.push(`Apify ${response.status}: ${errText.slice(0, 200)}`);
-          results[country] = countryResult;
-          continue;
-        }
+          if (!response.ok) {
+            const errText = await response.text();
+            countryResult.errors.push(`Apify ${response.status}: ${errText.slice(0, 200)}`);
+            results[key] = countryResult;
+            continue;
+          }
 
-        const rawData = await response.json();
-        if (!Array.isArray(rawData) || rawData.length === 0) {
-          countryResult.errors.push("No data returned");
-          results[country] = countryResult;
-          continue;
-        }
+          const rawData = await response.json();
+          if (!Array.isArray(rawData) || rawData.length === 0) {
+            countryResult.errors.push("No data returned");
+            results[key] = countryResult;
+            continue;
+          }
 
-        console.log(`${country}: got ${rawData.length} items`);
+          console.log(`${key}: got ${rawData.length} items`);
 
-        const rows = rawData.map((item: Record<string, unknown>, idx: number) => ({
-          hashtag: (item.hashtag as string) || (item.name as string) || "unknown",
-          country_code: country,
-          industry_name: (item.industryName as string) || null,
-          rank: (item.rank as number) || idx + 1,
-          rank_diff: (item.rankDiff as number) || null,
-          video_count: (item.videoCount as number) || 0,
-          view_count: (item.viewCount as number) || 0,
-          is_new: (item.isNew as boolean) || (item.markedAsNew as boolean) || false,
-          is_promoted: (item.isPromoted as boolean) || false,
-          period: 7,
-          tiktok_url: (item.trendLink as string) || (item.link as string) || null,
-          trending_histogram: item.trendingHistogram || item.histogram || null,
-          related_creators: item.relatedCreators || item.creators || null,
-          fetch_date: today,
-        }));
-
+          const rows = rawData.map((item: Record<string, unknown>, idx: number) => ({
+            hashtag: (item.hashtag as string) || (item.name as string) || "unknown",
+            country_code: country,
+            industry_name: (item.industryName as string) || null,
+            rank: (item.rank as number) || idx + 1,
+            rank_diff: (item.rankDiff as number) || null,
+            video_count: (item.videoCount as number) || 0,
+            view_count: (item.viewCount as number) || 0,
+            is_new: (item.isNew as boolean) || (item.markedAsNew as boolean) || false,
+            is_promoted: (item.isPromoted as boolean) || false,
+            period: parseInt(periodDays, 10),
+            tiktok_url: (item.trendLink as string) || (item.link as string) || null,
+            trending_histogram: item.trendingHistogram || item.histogram || null,
+            related_creators: item.relatedCreators || item.creators || null,
+            fetch_date: today,
+          }));
         // Upsert in batches of 25
         for (let i = 0; i < rows.length; i += 25) {
           const batch = rows.slice(i, i + 25);
