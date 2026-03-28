@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import type { Trend, TrendFilters } from "@/types/trends";
+import type { TikTokTrend, TrendFilters } from "@/types/trends";
 
 export function useTrends() {
-  const [trends, setTrends] = useState<Trend[]>([]);
+  const [trends, setTrends] = useState<TikTokTrend[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -14,10 +14,9 @@ export function useTrends() {
     try {
       const { data, error: fnError } = await supabase.functions.invoke("analyze-trends", {
         body: {
+          country: filters.country,
+          period: filters.period,
           industry: filters.industry === "All Industries" ? "" : filters.industry,
-          location: filters.location === "Global" ? "" : filters.location,
-          ageGroup: filters.ageGroup === "All Ages" ? "" : filters.ageGroup,
-          platforms: filters.platforms.length > 0 ? filters.platforms : undefined,
         },
       });
 
@@ -36,17 +35,12 @@ export function useTrends() {
       }
     } catch (err) {
       console.error("Error fetching trends:", err);
-      setError(err instanceof Error ? err.message : "Failed to analyze trends");
+      setError(err instanceof Error ? err.message : "Failed to fetch trends");
       setTrends([]);
     } finally {
       setIsLoading(false);
     }
   };
 
-  return {
-    trends,
-    isLoading,
-    error,
-    analyzeTrends,
-  };
+  return { trends, isLoading, error, analyzeTrends };
 }

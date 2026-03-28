@@ -1,83 +1,38 @@
-export type TrendMomentum = "hot" | "rising" | "stable" | "fading";
-
-export interface ExamplePost {
-  creator: string;
-  description: string;
-  engagement: string;
-  platform: string;
-  videoHook: string;
-}
-
-export interface PartnerCompany {
-  name: string;
-  industry: string;
-  reason: string;
-}
-
-export interface Trend {
-  title: string;
-  description: string;
-  platforms: string[];
-  momentum: TrendMomentum;
-  hashtags: string[];
-  contentIdeas: string[];
-  estimatedReach: string;
-  examplePosts: ExamplePost[];
-  potentialPartners: PartnerCompany[];
+export interface TikTokTrend {
+  rank: number;
+  hashtag: string;
+  industryName: string;
+  videoCount: number;
+  viewCount: number;
+  isNew: boolean;
+  trendLink: string;
 }
 
 export interface TrendFilters {
+  country: string;
+  period: string;
   industry: string;
-  location: string;
-  ageGroup: string;
-  platforms: string[];
 }
+
+export const COUNTRIES = [
+  "United States",
+  "Turkey",
+  "Israel",
+  "United Kingdom",
+  "Germany",
+] as const;
+
+export const PERIODS = [
+  { label: "Last 7 Days", value: "7" },
+  { label: "Last 30 Days", value: "30" },
+] as const;
 
 export const INDUSTRIES = [
   "All Industries",
-  "Fashion & Beauty",
-  "Fitness & Wellness",
-  "Food & Cooking",
-  "Tech & Gaming",
-  "Travel & Adventure",
-  "Finance & Business",
-  "Entertainment",
-  "Education",
-  "Parenting & Family",
-  "Home & DIY",
-  "Pets & Animals",
-] as const;
-
-export const LOCATIONS = [
-  "Global",
-  "United States",
-  "United Kingdom",
-  "Canada",
-  "Australia",
-  "Germany",
-  "France",
-  "Spain",
-  "Brazil",
-  "India",
-  "Japan",
-  "South Korea",
-  "Turkey",
-  "Israel",
-] as const;
-
-export const AGE_GROUPS = [
-  "All Ages",
-  "13-17",
-  "18-24",
-  "25-34",
-  "35-44",
-  "45-54",
-  "55+",
-] as const;
-
-export const PLATFORMS = [
-  "TikTok",
-  "Instagram",
-  "YouTube",
-  "Twitter",
+  "Games",
+  "Food & Drink",
+  "Sports & Outdoor",
+  "News & Entertainment",
+  "Beauty & Personal Care",
+  "Fashion & Apparel",
 ] as const;
