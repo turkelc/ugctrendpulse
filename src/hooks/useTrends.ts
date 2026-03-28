@@ -15,6 +15,20 @@ export function useTrends() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const mapRows = (rows: any[]) =>
+    rows.map((row) => ({
+      rank: row.rank ?? 0,
+      hashtag: row.hashtag,
+      industryName: row.industry_name ?? "General",
+      videoCount: row.video_count ?? 0,
+      viewCount: Number(row.view_count ?? 0),
+      isNew: row.is_new ?? false,
+      trendLink: row.tiktok_url ?? "",
+      trendingHistogram: Array.isArray(row.trending_histogram)
+        ? (row.trending_histogram as number[])
+        : [],
+    }));
+
   const analyzeTrends = async (filters: TrendFilters) => {
     setIsLoading(true);
     setError(null);
