@@ -176,7 +176,8 @@ export function TrendCard({ trend }: TrendCardProps) {
           href={tiktokTagUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center gap-1.5 text-xs font-medium text-primary hover:text-primary/80 transition-colors pt-2 border-t border-border/50"
+          className="flex items-center gap-1.5 text-xs font-medium transition-colors pt-2 border-t border-border/50"
+          style={{ color: "hsl(280 100% 70%)" }}
         >
           <Play className="h-3.5 w-3.5" />
           {t("card.viewOnTiktok")}
