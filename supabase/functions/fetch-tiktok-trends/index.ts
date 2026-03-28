@@ -96,7 +96,8 @@ serve(async (req) => {
         countryResult.errors.push(err instanceof Error ? err.message : String(err));
       }
 
-      results[country] = countryResult;
+        results[key] = countryResult;
+      }
     }
 
     console.log("Fetch complete:", JSON.stringify(results));
