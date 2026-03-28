@@ -51,13 +51,10 @@ serve(async (req) => {
 
     // Build Apify actor input
     const actorInput: Record<string, unknown> = {
-      country: countryCode,
-      adsHashtagsCountryCode: countryCode,
+      adsCountryCode: countryCode,
       adsScrapeHashtags: true,
       adsTimeRange: periodDays,
       resultsPerPage: 50,
-      period: periodDays,
-      maxCostPerRunUsd: 0.25,
     };
 
     if (industryId) {
