@@ -17,17 +17,21 @@ const BLOCKED_HASHTAGS = new Set([
 
 // Allowed script patterns per country code
 const COUNTRY_SCRIPT_REGEX: Record<string, RegExp> = {
-  IL: /^[\u0020-\u007E\u0590-\u05FF\u200E\u200F0-9_]+$/,       // Latin + Hebrew
-  RU: /^[\u0020-\u007E\u0400-\u04FF0-9_]+$/,                     // Latin + Cyrillic
-  UA: /^[\u0020-\u007E\u0400-\u04FF0-9_]+$/,                     // Latin + Cyrillic
-  SA: /^[\u0020-\u007E\u0600-\u06FF\u0750-\u077F0-9_]+$/,        // Latin + Arabic
+  US: /^[\u0020-\u007E0-9_]+$/,                                   // Latin only
+  GB: /^[\u0020-\u007E0-9_]+$/,                                   // Latin only
+  DE: /^[\u0020-\u007E\u00C0-\u00FF0-9_]+$/,                      // Latin + extended (umlauts)
+  TR: /^[\u0020-\u007E\u00C0-\u017F\u011E\u011F\u0130\u0131\u015E\u015F0-9_]+$/, // Latin + Turkish chars
+  IL: /^[\u0020-\u007E\u0590-\u05FF\u200E\u200F0-9_]+$/,          // Latin + Hebrew
+  RU: /^[\u0020-\u007E\u0400-\u04FF0-9_]+$/,                      // Latin + Cyrillic
+  UA: /^[\u0020-\u007E\u0400-\u04FF0-9_]+$/,                      // Latin + Cyrillic
+  SA: /^[\u0020-\u007E\u0600-\u06FF\u0750-\u077F0-9_]+$/,         // Latin + Arabic
   AE: /^[\u0020-\u007E\u0600-\u06FF\u0750-\u077F0-9_]+$/,
   EG: /^[\u0020-\u007E\u0600-\u06FF\u0750-\u077F0-9_]+$/,
-  IR: /^[\u0020-\u007E\u0600-\u06FF\u0750-\u077F\u06A0-\u06FF0-9_]+$/, // Latin + Persian/Arabic
-  KR: /^[\u0020-\u007E\uAC00-\uD7AF\u3130-\u318F0-9_]+$/,       // Latin + Korean
+  IR: /^[\u0020-\u007E\u0600-\u06FF\u0750-\u077F0-9_]+$/,         // Latin + Persian/Arabic
+  KR: /^[\u0020-\u007E\uAC00-\uD7AF\u3130-\u318F0-9_]+$/,        // Latin + Korean
   JP: /^[\u0020-\u007E\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FFF0-9_]+$/, // Latin + Japanese
-  CN: /^[\u0020-\u007E\u4E00-\u9FFF0-9_]+$/,                     // Latin + Chinese
-  TH: /^[\u0020-\u007E\u0E00-\u0E7F0-9_]+$/,                     // Latin + Thai
+  CN: /^[\u0020-\u007E\u4E00-\u9FFF0-9_]+$/,                      // Latin + Chinese
+  TH: /^[\u0020-\u007E\u0E00-\u0E7F0-9_]+$/,                      // Latin + Thai
 };
 
 const isHashtagAllowed = (hashtag: string, countryCode: string): boolean => {
