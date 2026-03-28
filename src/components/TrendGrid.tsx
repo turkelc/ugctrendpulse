@@ -1,6 +1,7 @@
 import { TrendCard } from "./TrendCard";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertCircle, Sparkles } from "lucide-react";
+import { useI18n } from "@/i18n/I18nContext";
 import type { TikTokTrend } from "@/types/trends";
 
 interface TrendGridProps {
@@ -30,6 +31,8 @@ function TrendCardSkeleton() {
 }
 
 export function TrendGrid({ trends, isLoading, error, hasSearched }: TrendGridProps) {
+  const { t } = useI18n();
+
   if (isLoading) {
     return (
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -46,7 +49,7 @@ export function TrendGrid({ trends, isLoading, error, hasSearched }: TrendGridPr
         <div className="rounded-full bg-destructive/10 p-4 mb-4">
           <AlertCircle className="h-8 w-8 text-destructive" />
         </div>
-        <h3 className="text-lg font-semibold mb-2">Something went wrong</h3>
+        <h3 className="text-lg font-semibold mb-2">{t("grid.error")}</h3>
         <p className="text-muted-foreground max-w-md">{error}</p>
       </div>
     );
@@ -58,10 +61,8 @@ export function TrendGrid({ trends, isLoading, error, hasSearched }: TrendGridPr
         <div className="rounded-full gradient-primary p-4 mb-4 shadow-glow">
           <Sparkles className="h-8 w-8 text-primary-foreground" />
         </div>
-        <h3 className="text-xl font-display font-semibold mb-2">Discover What's Trending</h3>
-        <p className="text-muted-foreground max-w-md">
-          Set your filters above and click "Analyze Trends" to discover real TikTok trending hashtags.
-        </p>
+        <h3 className="text-xl font-display font-semibold mb-2">{t("grid.discover")}</h3>
+        <p className="text-muted-foreground max-w-md">{t("grid.discoverDesc")}</p>
       </div>
     );
   }
@@ -72,10 +73,8 @@ export function TrendGrid({ trends, isLoading, error, hasSearched }: TrendGridPr
         <div className="rounded-full bg-muted p-4 mb-4">
           <Sparkles className="h-8 w-8 text-muted-foreground" />
         </div>
-        <h3 className="text-lg font-semibold mb-2">No trends found</h3>
-        <p className="text-muted-foreground max-w-md">
-          Try adjusting your filters to discover more trends.
-        </p>
+        <h3 className="text-lg font-semibold mb-2">{t("grid.noTrends")}</h3>
+        <p className="text-muted-foreground max-w-md">{t("grid.noTrendsDesc")}</p>
       </div>
     );
   }
