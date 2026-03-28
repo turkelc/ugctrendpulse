@@ -66,7 +66,7 @@ export function useTrends() {
     return new Date(fetchedAt).toISOString().slice(0, 16);
   };
 
-  const mapRows = (rows: any[]) => {
+  const mapRows = (rows: any[], countryCode: string) => {
     const sortedByFetchTime = [...rows].sort(
       (a, b) => new Date(b.fetched_at ?? 0).getTime() - new Date(a.fetched_at ?? 0).getTime()
     );
@@ -80,7 +80,6 @@ export function useTrends() {
     const sortedRows = latestBatchRows.sort((a, b) => {
       const rankDiff = (a.rank ?? Number.MAX_SAFE_INTEGER) - (b.rank ?? Number.MAX_SAFE_INTEGER);
       if (rankDiff !== 0) return rankDiff;
-
       return new Date(b.fetched_at ?? 0).getTime() - new Date(a.fetched_at ?? 0).getTime();
     });
 
@@ -92,9 +91,10 @@ export function useTrends() {
     }
 
     return Array.from(uniqueRows.values())
+      .filter((row) => isHashtagAllowed(row.hashtag, countryCode))
       .slice(0, 50)
-      .map((row) => ({
-        rank: row.rank ?? 0,
+      .map((row, index) => ({
+        rank: index + 1,
         hashtag: row.hashtag,
         industryName: row.industry_name ?? "General",
         videoCount: row.video_count ?? 0,
