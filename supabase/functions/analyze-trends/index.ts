@@ -52,6 +52,7 @@ serve(async (req) => {
     // Build Apify actor input
     const actorInput: Record<string, unknown> = {
       country: countryCode,
+      adsHashtagsCountryCode: countryCode,
       period: periodDays,
       maxCostPerRunUsd: 0.25,
     };
@@ -62,8 +63,8 @@ serve(async (req) => {
 
     console.log("Apify actor input:", actorInput);
 
-    // Call Apify actor synchronously (wait for results)
-    const apifyUrl = `https://api.apify.com/v2/acts/clockworks~tiktok-trends-scraper/run-sync-get-dataset-items?token=${APIFY_TOKEN}`;
+    // Call Apify actor synchronously with 300s timeout (wait for ALL results)
+    const apifyUrl = `https://api.apify.com/v2/acts/clockworks~tiktok-trends-scraper/run-sync-get-dataset-items?token=${APIFY_TOKEN}&timeout=300`;
 
     const response = await fetch(apifyUrl, {
       method: "POST",
