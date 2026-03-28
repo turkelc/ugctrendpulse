@@ -1,0 +1,1 @@
+ALTER TABLE public.tiktok_trends ADD COLUMN IF NOT EXISTS top_videos jsonb DEFAULT NULL;
