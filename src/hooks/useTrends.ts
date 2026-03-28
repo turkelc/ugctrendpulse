@@ -12,33 +12,42 @@ const COUNTRY_MAP: Record<string, string> = {
 
 const BLOCKED_HASHTAGS = new Set([
   "fyp", "foryou", "foryoupage", "viral", "trending",
-  "keşfet", "kesfet", "cumavideoları",
+  "keşfet", "kesfet", "cumavideoları", "cumavideolari",
+  "ليلة_الجمعة",
 ]);
 
-// Allowed script patterns per country code
-const COUNTRY_SCRIPT_REGEX: Record<string, RegExp> = {
-  US: /^[\u0020-\u007E0-9_]+$/,                                   // Latin only
-  GB: /^[\u0020-\u007E0-9_]+$/,                                   // Latin only
-  DE: /^[\u0020-\u007E\u00C0-\u00FF0-9_]+$/,                      // Latin + extended (umlauts)
-  TR: /^[\u0020-\u007E\u00C0-\u017F\u011E\u011F\u0130\u0131\u015E\u015F0-9_]+$/, // Latin + Turkish chars
-  IL: /^[\u0020-\u007E\u0590-\u05FF\u200E\u200F0-9_]+$/,          // Latin + Hebrew
-  RU: /^[\u0020-\u007E\u0400-\u04FF0-9_]+$/,                      // Latin + Cyrillic
-  UA: /^[\u0020-\u007E\u0400-\u04FF0-9_]+$/,                      // Latin + Cyrillic
-  SA: /^[\u0020-\u007E\u0600-\u06FF\u0750-\u077F0-9_]+$/,         // Latin + Arabic
-  AE: /^[\u0020-\u007E\u0600-\u06FF\u0750-\u077F0-9_]+$/,
-  EG: /^[\u0020-\u007E\u0600-\u06FF\u0750-\u077F0-9_]+$/,
-  IR: /^[\u0020-\u007E\u0600-\u06FF\u0750-\u077F0-9_]+$/,         // Latin + Persian/Arabic
-  KR: /^[\u0020-\u007E\uAC00-\uD7AF\u3130-\u318F0-9_]+$/,        // Latin + Korean
-  JP: /^[\u0020-\u007E\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FFF0-9_]+$/, // Latin + Japanese
-  CN: /^[\u0020-\u007E\u4E00-\u9FFF0-9_]+$/,                      // Latin + Chinese
-  TH: /^[\u0020-\u007E\u0E00-\u0E7F0-9_]+$/,                      // Latin + Thai
-};
+// Script ranges
+const ARABIC_RE = /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/;
+const HEBREW_RE = /[\u0590-\u05FF]/;
+const CYRILLIC_RE = /[\u0400-\u04FF]/;
+const THAI_RE = /[\u0E00-\u0E7F]/;
+const CJK_RE = /[\u4E00-\u9FFF\u3400-\u4DBF]/;
+const JAPANESE_KANA_RE = /[\u3040-\u309F\u30A0-\u30FF]/;
+const KOREAN_RE = /[\uAC00-\uD7AF\u3130-\u318F]/;
+const PERSIAN_EXTRA_RE = /[\u06A9\u06AF\u06CC\u067E\u0686]/; // chars unique to Persian beyond Arabic
+
+const ARABIC_COUNTRIES = new Set(["SA", "AE", "EG", "IQ", "JO", "KW", "LB", "MA", "QA", "TN"]);
 
 const isHashtagAllowed = (hashtag: string, countryCode: string): boolean => {
   if (BLOCKED_HASHTAGS.has(hashtag.toLowerCase())) return false;
-  const regex = COUNTRY_SCRIPT_REGEX[countryCode];
-  if (!regex) return true; // no script filter for unlisted countries
-  return regex.test(hashtag);
+
+  const hasArabic = ARABIC_RE.test(hashtag);
+  const hasHebrew = HEBREW_RE.test(hashtag);
+  const hasCyrillic = CYRILLIC_RE.test(hashtag);
+  const hasThai = THAI_RE.test(hashtag);
+  const hasCJK = CJK_RE.test(hashtag);
+  const hasKana = JAPANESE_KANA_RE.test(hashtag);
+  const hasKorean = KOREAN_RE.test(hashtag);
+
+  if (hasArabic && !ARABIC_COUNTRIES.has(countryCode) && countryCode !== "IR") return false;
+  if (hasHebrew && countryCode !== "IL") return false;
+  if (hasCyrillic && countryCode !== "RU" && countryCode !== "UA") return false;
+  if (hasThai && countryCode !== "TH") return false;
+  if (hasKorean && countryCode !== "KR") return false;
+  if (hasKana && countryCode !== "JP") return false;
+  if (hasCJK && !hasKana && countryCode !== "CN" && countryCode !== "TW" && countryCode !== "JP") return false;
+
+  return true;
 };
 
 export function useTrends() {
