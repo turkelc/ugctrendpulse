@@ -40,20 +40,16 @@ function SparkLine({ data }: { data: number[] }) {
   return (
     <svg width={width} height={height} className="overflow-visible">
       <defs>
-        <linearGradient id="sparkGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor="hsl(var(--primary))" />
-          <stop offset="100%" stopColor="hsl(var(--accent))" />
-        </linearGradient>
         <linearGradient id="sparkFill" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor="hsl(var(--primary) / 0.2)" />
-          <stop offset="100%" stopColor="hsl(var(--primary) / 0)" />
+          <stop offset="0%" stopColor="hsl(280 100% 70% / 0.2)" />
+          <stop offset="100%" stopColor="hsl(280 100% 70% / 0)" />
         </linearGradient>
       </defs>
       <polygon points={areaPoints} fill="url(#sparkFill)" />
       <polyline
         points={points}
         fill="none"
-        stroke="url(#sparkGrad)"
+        stroke="hsl(280 100% 70%)"
         strokeWidth="2.5"
         strokeLinecap="round"
         strokeLinejoin="round"
