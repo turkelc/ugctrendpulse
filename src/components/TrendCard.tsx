@@ -1,9 +1,8 @@
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Hash, Eye, Film, ExternalLink, Sparkles, Play, Heart } from "lucide-react";
+import { Hash, Eye, Film, ExternalLink, Sparkles, Play } from "lucide-react";
 import type { TikTokTrend } from "@/types/trends";
-import { useEffect, useRef } from "react";
 
 interface TrendCardProps {
   trend: TikTokTrend;
