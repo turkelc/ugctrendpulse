@@ -40,20 +40,16 @@ function SparkLine({ data }: { data: number[] }) {
   return (
     <svg width={width} height={height} className="overflow-visible">
       <defs>
-        <linearGradient id="sparkGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor="hsl(var(--primary))" />
-          <stop offset="100%" stopColor="hsl(var(--accent))" />
-        </linearGradient>
         <linearGradient id="sparkFill" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor="hsl(var(--primary) / 0.2)" />
-          <stop offset="100%" stopColor="hsl(var(--primary) / 0)" />
+          <stop offset="0%" stopColor="hsl(280 100% 70% / 0.2)" />
+          <stop offset="100%" stopColor="hsl(280 100% 70% / 0)" />
         </linearGradient>
       </defs>
       <polygon points={areaPoints} fill="url(#sparkFill)" />
       <polyline
         points={points}
         fill="none"
-        stroke="url(#sparkGrad)"
+        stroke="hsl(280 100% 70%)"
         strokeWidth="2.5"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -95,7 +91,7 @@ export function TrendCard({ trend }: TrendCardProps) {
             </h3>
           </div>
           {trend.isNew && (
-            <Badge className="bg-primary text-primary-foreground border-0 flex items-center gap-1 shadow-[0_0_12px_hsl(var(--primary)/0.4)]">
+            <Badge className="border-0 flex items-center gap-1 text-white shadow-[0_0_12px_hsl(280_100%_70%/0.4)]" style={{ backgroundColor: "hsl(280 100% 70%)" }}>
               <Sparkles className="h-3 w-3" />
               New
             </Badge>
@@ -180,7 +176,8 @@ export function TrendCard({ trend }: TrendCardProps) {
           href={tiktokTagUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center gap-1.5 text-xs font-medium text-primary hover:text-primary/80 transition-colors pt-2 border-t border-border/50"
+          className="flex items-center gap-1.5 text-xs font-medium transition-colors pt-2 border-t border-border/50"
+          style={{ color: "hsl(280 100% 70%)" }}
         >
           <Play className="h-3.5 w-3.5" />
           {t("card.viewOnTiktok")}
