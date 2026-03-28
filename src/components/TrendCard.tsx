@@ -14,6 +14,38 @@ function formatNumber(num: number): string {
   return num.toString();
 }
 
+function SparkLine({ data }: { data: number[] }) {
+  if (!data || data.length < 2) return null;
+
+  const max = Math.max(...data);
+  const min = Math.min(...data);
+  const range = max - min || 1;
+  const width = 120;
+  const height = 32;
+  const padding = 2;
+
+  const points = data
+    .map((v, i) => {
+      const x = padding + (i / (data.length - 1)) * (width - padding * 2);
+      const y = height - padding - ((v - min) / range) * (height - padding * 2);
+      return `${x},${y}`;
+    })
+    .join(" ");
+
+  return (
+    <svg width={width} height={height} className="overflow-visible">
+      <polyline
+        points={points}
+        fill="none"
+        stroke="hsl(var(--primary))"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 export function TrendCard({ trend }: TrendCardProps) {
   return (
     <Card className="gradient-card shadow-card border-border/50 overflow-hidden transition-all duration-300 hover:shadow-glow hover:border-primary/30 group">
@@ -38,12 +70,10 @@ export function TrendCard({ trend }: TrendCardProps) {
       </CardHeader>
 
       <CardContent className="space-y-4">
-        {/* Industry */}
         <Badge variant="secondary" className="text-xs">
           {trend.industryName}
         </Badge>
 
-        {/* Stats */}
         <div className="grid grid-cols-2 gap-3">
           <div className="flex items-center gap-2 rounded-lg bg-secondary/50 p-3">
             <Film className="h-4 w-4 text-primary" />
@@ -61,7 +91,13 @@ export function TrendCard({ trend }: TrendCardProps) {
           </div>
         </div>
 
-        {/* Link */}
+        {trend.trendingHistogram.length > 0 && (
+          <div className="pt-1">
+            <p className="text-xs text-muted-foreground mb-1">Trend</p>
+            <SparkLine data={trend.trendingHistogram} />
+          </div>
+        )}
+
         {trend.trendLink && (
           <a
             href={trend.trendLink}

@@ -15,6 +15,20 @@ export function useTrends() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const mapRows = (rows: any[]) =>
+    rows.map((row) => ({
+      rank: row.rank ?? 0,
+      hashtag: row.hashtag,
+      industryName: row.industry_name ?? "General",
+      videoCount: row.video_count ?? 0,
+      viewCount: Number(row.view_count ?? 0),
+      isNew: row.is_new ?? false,
+      trendLink: row.tiktok_url ?? "",
+      trendingHistogram: Array.isArray(row.trending_histogram)
+        ? (row.trending_histogram as number[])
+        : [],
+    }));
+
   const analyzeTrends = async (filters: TrendFilters) => {
     setIsLoading(true);
     setError(null);
@@ -23,12 +37,14 @@ export function useTrends() {
       const countryCode = COUNTRY_MAP[filters.country] || "US";
       const period = parseInt(filters.period, 10);
 
+      const today = new Date().toISOString().split("T")[0];
+
       let query = supabase
         .from("tiktok_trends")
         .select("*")
         .eq("country_code", countryCode)
         .eq("period", period)
-        .order("fetch_date", { ascending: false })
+        .eq("fetch_date", today)
         .order("rank", { ascending: true })
         .limit(50);
 
@@ -41,26 +57,36 @@ export function useTrends() {
       if (dbError) throw new Error(dbError.message);
 
       if (!data || data.length === 0) {
-        setTrends([]);
-        setError("No trends found for this selection. Try running a fetch first.");
+        // Fallback: try most recent fetch_date if no data for today
+        const fallbackQuery = supabase
+          .from("tiktok_trends")
+          .select("*")
+          .eq("country_code", countryCode)
+          .eq("period", period)
+          .order("fetch_date", { ascending: false })
+          .order("rank", { ascending: true })
+          .limit(50);
+
+        const { data: fallbackData, error: fbError } = filters.industry && filters.industry !== "All Industries"
+          ? await fallbackQuery.eq("industry_name", filters.industry)
+          : await fallbackQuery;
+
+        if (fbError) throw new Error(fbError.message);
+
+        if (!fallbackData || fallbackData.length === 0) {
+          setTrends([]);
+          setError("No trends found for this selection. Try running a fetch first.");
+          return;
+        }
+
+        const latestDate = fallbackData[0].fetch_date;
+        const latestData = fallbackData.filter((d) => d.fetch_date === latestDate);
+
+        setTrends(mapRows(latestData));
         return;
       }
 
-      // Only show the most recent fetch_date
-      const latestDate = data[0].fetch_date;
-      const latestData = data.filter((d) => d.fetch_date === latestDate);
-
-      setTrends(
-        latestData.map((row) => ({
-          rank: row.rank ?? 0,
-          hashtag: row.hashtag,
-          industryName: row.industry_name ?? "General",
-          videoCount: row.video_count ?? 0,
-          viewCount: Number(row.view_count ?? 0),
-          isNew: row.is_new ?? false,
-          trendLink: row.tiktok_url ?? "",
-        }))
-      );
+      setTrends(mapRows(data));
     } catch (err) {
       console.error("Error fetching trends:", err);
       setError(err instanceof Error ? err.message : "Failed to fetch trends");

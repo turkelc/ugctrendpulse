@@ -6,6 +6,7 @@ export interface TikTokTrend {
   viewCount: number;
   isNew: boolean;
   trendLink: string;
+  trendingHistogram: number[];
 }
 
 export interface TrendFilters {
