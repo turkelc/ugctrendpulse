@@ -10,6 +10,33 @@ const COUNTRY_MAP: Record<string, string> = {
   "Germany": "DE",
 };
 
+const BLOCKED_HASHTAGS = new Set([
+  "fyp", "foryou", "foryoupage", "viral", "trending",
+  "keşfet", "kesfet", "cumavideoları",
+]);
+
+// Allowed script patterns per country code
+const COUNTRY_SCRIPT_REGEX: Record<string, RegExp> = {
+  IL: /^[\u0020-\u007E\u0590-\u05FF\u200E\u200F0-9_]+$/,       // Latin + Hebrew
+  RU: /^[\u0020-\u007E\u0400-\u04FF0-9_]+$/,                     // Latin + Cyrillic
+  UA: /^[\u0020-\u007E\u0400-\u04FF0-9_]+$/,                     // Latin + Cyrillic
+  SA: /^[\u0020-\u007E\u0600-\u06FF\u0750-\u077F0-9_]+$/,        // Latin + Arabic
+  AE: /^[\u0020-\u007E\u0600-\u06FF\u0750-\u077F0-9_]+$/,
+  EG: /^[\u0020-\u007E\u0600-\u06FF\u0750-\u077F0-9_]+$/,
+  IR: /^[\u0020-\u007E\u0600-\u06FF\u0750-\u077F\u06A0-\u06FF0-9_]+$/, // Latin + Persian/Arabic
+  KR: /^[\u0020-\u007E\uAC00-\uD7AF\u3130-\u318F0-9_]+$/,       // Latin + Korean
+  JP: /^[\u0020-\u007E\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FFF0-9_]+$/, // Latin + Japanese
+  CN: /^[\u0020-\u007E\u4E00-\u9FFF0-9_]+$/,                     // Latin + Chinese
+  TH: /^[\u0020-\u007E\u0E00-\u0E7F0-9_]+$/,                     // Latin + Thai
+};
+
+const isHashtagAllowed = (hashtag: string, countryCode: string): boolean => {
+  if (BLOCKED_HASHTAGS.has(hashtag.toLowerCase())) return false;
+  const regex = COUNTRY_SCRIPT_REGEX[countryCode];
+  if (!regex) return true; // no script filter for unlisted countries
+  return regex.test(hashtag);
+};
+
 export function useTrends() {
   const [trends, setTrends] = useState<TikTokTrend[]>([]);
   const [isLoading, setIsLoading] = useState(false);
