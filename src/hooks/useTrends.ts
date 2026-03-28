@@ -50,6 +50,9 @@ export function useTrends() {
 
       if (filters.industry && filters.industry !== "All Industries") {
         query = query.eq("industry_name", filters.industry);
+      } else {
+        // "All Industries" = general ranking rows (null/empty industry_name)
+        query = query.or("industry_name.is.null,industry_name.eq.");
       }
 
       const { data, error: dbError } = await query;
@@ -58,7 +61,7 @@ export function useTrends() {
 
       if (!data || data.length === 0) {
         // Fallback: try most recent fetch_date if no data for today
-        const fallbackQuery = supabase
+        let fallbackQuery = supabase
           .from("tiktok_trends")
           .select("*")
           .eq("country_code", countryCode)
@@ -67,9 +70,13 @@ export function useTrends() {
           .order("rank", { ascending: true })
           .limit(50);
 
-        const { data: fallbackData, error: fbError } = filters.industry && filters.industry !== "All Industries"
-          ? await fallbackQuery.eq("industry_name", filters.industry)
-          : await fallbackQuery;
+        if (filters.industry && filters.industry !== "All Industries") {
+          fallbackQuery = fallbackQuery.eq("industry_name", filters.industry);
+        } else {
+          fallbackQuery = fallbackQuery.or("industry_name.is.null,industry_name.eq.");
+        }
+
+        const { data: fallbackData, error: fbError } = await fallbackQuery;
 
         if (fbError) throw new Error(fbError.message);
 
