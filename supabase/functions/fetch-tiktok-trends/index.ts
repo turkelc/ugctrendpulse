@@ -30,13 +30,10 @@ serve(async (req) => {
 
       try {
         const actorInput = {
-          country,
-          adsHashtagsCountryCode: country,
+          adsCountryCode: country,
           adsScrapeHashtags: true,
           adsTimeRange: "7",
           resultsPerPage: 50,
-          period: "7",
-          maxCostPerRunUsd: 0.25,
         };
 
         const apifyUrl = `https://api.apify.com/v2/acts/clockworks~tiktok-trends-scraper/run-sync-get-dataset-items?token=${APIFY_TOKEN}&timeout=300`;
