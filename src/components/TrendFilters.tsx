@@ -70,14 +70,20 @@ export function TrendFilters({ filters, onFiltersChange }: TrendFiltersProps) {
         <button
           type="button"
           onClick={() => onFiltersChange({ ...filters, onlyNew: !filters.onlyNew })}
-          className={`flex items-center gap-1.5 h-10 px-3 rounded-md text-sm font-medium transition-colors ${
+          className={`flex items-center gap-1.5 h-10 px-3 rounded-md text-sm font-medium transition-all ${
             filters.onlyNew
-              ? "text-primary"
+              ? "text-foreground"
               : "text-muted-foreground hover:text-foreground"
           }`}
         >
-          🔥
-          <span>New Only</span>
+          <Flame
+            className={`h-4 w-4 transition-all ${
+              filters.onlyNew
+                ? "fill-trend-hot text-trend-hot drop-shadow-[0_0_6px_hsl(var(--trend-hot)/0.6)]"
+                : "text-muted-foreground"
+            }`}
+          />
+          New Only
         </button>
       </div>
     </div>
