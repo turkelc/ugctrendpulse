@@ -34,9 +34,23 @@ export function useTrends() {
       .filter((value): value is number => value !== null);
   };
 
+  const getBatchKey = (fetchedAt: string | null | undefined) => {
+    if (!fetchedAt) return "";
+    return new Date(fetchedAt).toISOString().slice(0, 16);
+  };
+
   const mapRows = (rows: any[]) => {
+    const sortedByFetchTime = [...rows].sort(
+      (a, b) => new Date(b.fetched_at ?? 0).getTime() - new Date(a.fetched_at ?? 0).getTime()
+    );
+
+    const latestBatchKey = getBatchKey(sortedByFetchTime[0]?.fetched_at);
+    const latestBatchRows = latestBatchKey
+      ? sortedByFetchTime.filter((row) => getBatchKey(row.fetched_at) === latestBatchKey)
+      : sortedByFetchTime;
+
     const uniqueRows = new Map<string, any>();
-    const sortedRows = [...rows].sort((a, b) => {
+    const sortedRows = latestBatchRows.sort((a, b) => {
       const rankDiff = (a.rank ?? Number.MAX_SAFE_INTEGER) - (b.rank ?? Number.MAX_SAFE_INTEGER);
       if (rankDiff !== 0) return rankDiff;
 
@@ -80,13 +94,12 @@ export function useTrends() {
         .eq("country_code", countryCode)
         .eq("period", period)
         .eq("fetch_date", today)
+        .order("fetched_at", { ascending: false })
         .order("rank", { ascending: true })
         .limit(200);
 
       if (filters.industry && filters.industry !== "All Industries") {
         query = query.eq("industry_name", filters.industry);
-      } else {
-        query = query.or("industry_name.is.null,industry_name.eq.");
       }
 
       const { data, error: dbError } = await query;
@@ -100,13 +113,12 @@ export function useTrends() {
           .eq("country_code", countryCode)
           .eq("period", period)
           .order("fetch_date", { ascending: false })
+          .order("fetched_at", { ascending: false })
           .order("rank", { ascending: true })
           .limit(200);
 
         if (filters.industry && filters.industry !== "All Industries") {
           fallbackQuery = fallbackQuery.eq("industry_name", filters.industry);
-        } else {
-          fallbackQuery = fallbackQuery.or("industry_name.is.null,industry_name.eq.");
         }
 
         const { data: fallbackData, error: fbError } = await fallbackQuery;
