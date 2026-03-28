@@ -91,7 +91,7 @@ export function TrendCard({ trend }: TrendCardProps) {
             </h3>
           </div>
           {trend.isNew && (
-            <Badge className="bg-primary text-primary-foreground border-0 flex items-center gap-1 shadow-[0_0_12px_hsl(var(--primary)/0.4)]">
+            <Badge className="border-0 flex items-center gap-1 text-white shadow-[0_0_12px_hsl(280_100%_70%/0.4)]" style={{ backgroundColor: "hsl(280 100% 70%)" }}>
               <Sparkles className="h-3 w-3" />
               New
             </Badge>
