@@ -70,9 +70,13 @@ export function useTrends() {
           .order("rank", { ascending: true })
           .limit(50);
 
-        const { data: fallbackData, error: fbError } = filters.industry && filters.industry !== "All Industries"
-          ? await fallbackQuery.eq("industry_name", filters.industry)
-          : await fallbackQuery;
+        if (filters.industry && filters.industry !== "All Industries") {
+          fallbackQuery = fallbackQuery.eq("industry_name", filters.industry);
+        } else {
+          fallbackQuery = fallbackQuery.or("industry_name.is.null,industry_name.eq.");
+        }
+
+        const { data: fallbackData, error: fbError } = await fallbackQuery;
 
         if (fbError) throw new Error(fbError.message);
 
