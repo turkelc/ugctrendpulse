@@ -184,7 +184,7 @@ export function useTrends() {
         const latestDate = fallbackData[0].fetch_date;
         const latestData = fallbackData.filter((d) => d.fetch_date === latestDate);
 
-        setTrends(mapRows(latestData, countryCode));
+        setTrends(mapRows(latestData, countryCode, !!filters.onlyNew));
         return;
       }
 
