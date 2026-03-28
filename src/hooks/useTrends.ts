@@ -96,6 +96,7 @@ export function useTrends() {
 
     return Array.from(uniqueRows.values())
       .filter((row) => isHashtagAllowed(row.hashtag, countryCode))
+      .filter((row) => !onlyNew || row.is_new === true)
       .slice(0, 50)
       .map((row, index) => ({
         rank: index + 1,
