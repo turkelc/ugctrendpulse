@@ -135,16 +135,19 @@ serve(async (req) => {
       for (const [category, vids] of Object.entries(categoryGroups)) {
         // Pass 1: collect all candidate topics (first meaningful tag per video)
         const rawTagMap: Record<string, any[]> = {};
+        const categoryLower = category.toLowerCase();
         for (const vid of vids) {
           const tags: string[] = vid.snippet?.tags || [];
-          let topic = category;
+          let topic = ""; // empty means no valid topic found
           if (tags.length > 0) {
             const meaningfulTag = tags.find((t: string) => {
               const lower = t.toLowerCase().trim();
-              return lower.length > 2 && lower.length < 50 && !TAG_BLACKLIST.has(lower);
+              return lower.length > 2 && lower.length < 50 && !TAG_BLACKLIST.has(lower) && lower !== categoryLower;
             });
             if (meaningfulTag) topic = meaningfulTag.toLowerCase();
           }
+          // Skip videos with no meaningful topic (don't use category as fallback)
+          if (!topic) continue;
           if (!rawTagMap[topic]) rawTagMap[topic] = [];
           rawTagMap[topic].push(vid);
         }
