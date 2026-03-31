@@ -149,28 +149,29 @@ serve(async (req) => {
           rawTagMap[topic].push(vid);
         }
 
-        // Pass 2: normalize — merge smaller topics into larger ones if whole-word match
+        // Pass 2: normalize — prefer longer/more specific base topics
+        // Sort by length descending (longer = more specific), then by count descending
         const sortedTopics = Object.keys(rawTagMap).sort(
-          (a, b) => (rawTagMap[b].length) - (rawTagMap[a].length)
+          (a, b) => b.length - a.length || (rawTagMap[b].length) - (rawTagMap[a].length)
         );
         const tagMap: Record<string, any[]> = {};
         const merged = new Set<string>();
 
+        // Iterate longest-first: longer topics become base, shorter get merged in
         for (const topic of sortedTopics) {
           if (merged.has(topic)) continue;
           tagMap[topic] = [...rawTagMap[topic]];
-        }
-        // Now try to merge smaller into larger via whole-word containment
-        for (const baseTopic of sortedTopics) {
-          if (merged.has(baseTopic) || !tagMap[baseTopic]) continue;
+
+          // Try to absorb shorter topics that this topic contains as whole word
           for (const candidate of sortedTopics) {
-            if (candidate === baseTopic || merged.has(candidate) || !tagMap[candidate]) continue;
-            // Check if candidate (multi-word tag) contains baseTopic as whole word
-            if (containsWholeWord(candidate, baseTopic)) {
-              tagMap[baseTopic].push(...tagMap[candidate]);
-              delete tagMap[candidate];
+            if (candidate === topic || merged.has(candidate)) continue;
+            // If this longer topic contains the shorter candidate as whole word, absorb candidate
+            if (candidate.length < topic.length && containsWholeWord(topic, candidate)) {
+              tagMap[topic].push(...(rawTagMap[candidate] || []));
               merged.add(candidate);
             }
+            // If the candidate contains this topic as whole word (candidate is longer but came later)
+            // skip — candidate will be processed on its own iteration
           }
         }
 
