@@ -67,7 +67,7 @@ serve(async (req) => {
     const supabase = createClient(supabaseUrl, supabaseKey);
 
     const today = new Date().toISOString().split("T")[0];
-    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().split("T")[0];
+    const PERIODS = [7, 14, 30];
     const results: Record<string, any> = {};
 
     for (const country of COUNTRIES) {
