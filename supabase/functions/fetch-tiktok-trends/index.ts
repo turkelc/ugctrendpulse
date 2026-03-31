@@ -7,7 +7,7 @@ const corsHeaders = {
 };
 
 const COUNTRIES = ["US", "TR", "IL", "GB", "DE"];
-const PERIODS = ["7", "30"];
+const PERIODS = ["7", "14", "30"];
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
