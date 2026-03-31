@@ -198,7 +198,11 @@ const translations: Record<Locale, Record<string, string>> = {
     "card.popularVideos": "Популярные видео",
     "card.topCreators": "Топ-креаторы",
     "card.viewOnTiktok": "Смотреть популярные видео",
-    "footer.text": "Реальные данные TikTok • Создано для UGC-креаторов",
+    "card.viewOnYoutube": "Искать на YouTube",
+    "card.engagement": "Вовлечённость",
+    "card.topChannels": "Топ-каналы",
+    "filters.platform": "Платформа",
+    "footer.text": "Реальные данные трендов • Создано для UGC-креаторов",
   },
 };
 
