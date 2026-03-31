@@ -120,18 +120,22 @@ serve(async (req) => {
         const tagMap: Record<string, any[]> = {};
         for (const vid of vids) {
           const tags: string[] = vid.snippet?.tags || [];
-          // Use first meaningful tag as topic, or title keywords
+          // Find first meaningful, non-blacklisted tag
           let topic = category; // fallback to category name
           if (tags.length > 0) {
-            // Find the most specific tag (not too generic)
-            const meaningfulTag = tags.find((t: string) => t.length > 2 && t.length < 50) || tags[0];
-            topic = meaningfulTag.toLowerCase();
+            const meaningfulTag = tags.find((t: string) => {
+              const lower = t.toLowerCase().trim();
+              return lower.length > 2 && lower.length < 50 && !TAG_BLACKLIST.has(lower);
+            });
+            if (meaningfulTag) topic = meaningfulTag.toLowerCase();
           }
           if (!tagMap[topic]) tagMap[topic] = [];
           tagMap[topic].push(vid);
         }
 
         for (const [topic, topicVids] of Object.entries(tagMap)) {
+          // Skip topics with fewer than 2 videos
+          if (topicVids.length < 2) continue;
           const totalViews = topicVids.reduce((s: number, v: any) =>
             s + parseInt(v.statistics?.viewCount || "0", 10), 0);
           const totalEngagement = topicVids.reduce((s: number, v: any) =>
