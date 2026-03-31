@@ -8,6 +8,15 @@ const corsHeaders = {
 
 const COUNTRIES = ["TR", "US"];
 
+const TAG_BLACKLIST = new Set([
+  "funny", "viral", "shorts", "youtube", "video", "trending", "foryou", "fyp",
+  "new", "best", "top", "official", "music", "song", "live", "stream", "gaming",
+  "gameplay", "vlog", "daily", "life", "food", "love", "like", "follow",
+  "subscribe", "comments", "reaction", "review", "trailer", "highlights",
+  "compilation", "edit", "reels", "tiktok", "instagram", "social", "media",
+  "content", "creator", "2024", "2025", "2026",
+]);
+
 const CATEGORY_MAP: Record<string, string> = {
   "1": "Film & Animation",
   "2": "Autos & Vehicles",
