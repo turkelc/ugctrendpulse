@@ -126,16 +126,23 @@ serve(async (req) => {
       // Extract top tags per category as topics (two-pass with whole-word normalization)
       const platformRows: any[] = [];
 
-      // Helper: check if `tag` contains `base` as a whole word
+      // Helper: strip punctuation from a tag for cleaner matching
+      function stripPunctuation(s: string): string {
+        return s.replace(/[.\-_…!?,:;'"()[\]{}#@*+=/\\|<>~`^%$&]+/g, ' ').replace(/\s+/g, ' ').trim();
+      }
+
+      // Helper: check if `tag` contains `base` as a whole word (after stripping punctuation)
       function containsWholeWord(tag: string, base: string): boolean {
-        const escaped = base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        const regex = new RegExp(`(?:^|[\\s&])${escaped}(?:$|[\\s&])`, 'iu');
-        return regex.test(tag);
+        const cleanTag = stripPunctuation(tag);
+        const cleanBase = stripPunctuation(base);
+        const escaped = cleanBase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const regex = new RegExp(`(?:^|\\s)${escaped}(?:$|\\s)`, 'iu');
+        return regex.test(cleanTag);
       }
 
       // Helper: check if a tag contains any blacklisted word as whole word
       function containsBlacklistedWord(tag: string): boolean {
-        const words = tag.split(/[\s&]+/);
+        const words = stripPunctuation(tag).split(/\s+/);
         return words.some(w => TAG_BLACKLIST.has(w));
       }
 
@@ -159,29 +166,26 @@ serve(async (req) => {
           rawTagMap[topic].push(vid);
         }
 
-        // Pass 2: normalize — prefer longer/more specific base topics
-        // Sort by length descending (longer = more specific), then by count descending
+        // Pass 2: normalize — shorter/cleaner base absorbs longer variants
+        // Sort by length ascending (shorter = cleaner base topic name)
         const sortedTopics = Object.keys(rawTagMap).sort(
-          (a, b) => b.length - a.length || (rawTagMap[b].length) - (rawTagMap[a].length)
+          (a, b) => a.length - b.length || (rawTagMap[b].length) - (rawTagMap[a].length)
         );
         const tagMap: Record<string, any[]> = {};
         const merged = new Set<string>();
 
-        // Iterate longest-first: longer topics become base, shorter get merged in
+        // Iterate shortest-first: shorter topics become the base name
         for (const topic of sortedTopics) {
           if (merged.has(topic)) continue;
           tagMap[topic] = [...rawTagMap[topic]];
 
-          // Try to absorb shorter topics that this topic contains as whole word
+          // Absorb longer topics that contain this shorter topic as whole word
           for (const candidate of sortedTopics) {
             if (candidate === topic || merged.has(candidate)) continue;
-            // If this longer topic contains the shorter candidate as whole word, absorb candidate
-            if (candidate.length < topic.length && containsWholeWord(topic, candidate)) {
+            if (candidate.length > topic.length && containsWholeWord(candidate, topic)) {
               tagMap[topic].push(...(rawTagMap[candidate] || []));
               merged.add(candidate);
             }
-            // If the candidate contains this topic as whole word (candidate is longer but came later)
-            // skip — candidate will be processed on its own iteration
           }
         }
 
