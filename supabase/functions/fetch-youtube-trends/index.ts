@@ -267,7 +267,14 @@ serve(async (req) => {
         row.is_new = !prevTopics.has(`${row.category}::${row.topic}`);
       }
 
-      // Upsert
+      // Delete old youtube records for this country+date, then upsert
+      await supabase
+        .from("platform_trends")
+        .delete()
+        .eq("platform", "youtube")
+        .eq("country_code", country)
+        .eq("fetch_date", today);
+
       for (let i = 0; i < rankedRows.length; i += 25) {
         const batch = rankedRows.slice(i, i + 25);
         const { error: ptErr } = await supabase
