@@ -189,7 +189,7 @@ serve(async (req) => {
         }
 
         for (const [topic, topicVids] of Object.entries(tagMap)) {
-          if (topicVids.length < 2) continue;
+          if (topicVids.length < 3) continue;
           const totalViews = topicVids.reduce((s: number, v: any) =>
             s + parseInt(v.statistics?.viewCount || "0", 10), 0);
           const totalEngagement = topicVids.reduce((s: number, v: any) =>
