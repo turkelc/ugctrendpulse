@@ -7,21 +7,19 @@ const corsHeaders = {
 };
 
 const COUNTRIES = ["TR", "US"];
+const CATEGORY_IDS = ["1", "2", "10", "15", "17", "19", "20", "22", "23", "24", "25", "26", "27", "28"];
 
 const TAG_BLACKLIST = new Set([
-  // English generic
   "funny", "viral", "shorts", "youtube", "video", "trending", "foryou", "fyp",
   "new", "best", "top", "official", "music", "song", "live", "stream", "gaming",
   "gameplay", "vlog", "daily", "life", "food", "love", "like", "follow",
   "subscribe", "comments", "reaction", "review", "trailer", "highlights",
   "compilation", "edit", "reels", "tiktok", "instagram", "social", "media",
   "content", "creator", "2024", "2025", "2026", "game", "mobile",
-  // Turkish generic
   "oyun", "türkçe", "eğlenceli", "izliyor", "oynuyor", "yayın", "eğlence",
   "komik", "izle", "videoları", "türkiye", "ama", "animasyon", "mod",
   "parodileri", "kerem", "komiser", "efekan", "türk", "yeni", "en", "iyi",
   "nasıl", "nedir", "ile", "için", "vs", "karşı",
-  // Category names (lowercase)
   "entertainment", "people & blogs", "sports", "comedy", "education",
   "news & politics", "how-to & style", "film & animation",
   "science & technology", "travel & events", "autos & vehicles",
@@ -29,21 +27,27 @@ const TAG_BLACKLIST = new Set([
 ]);
 
 const CATEGORY_MAP: Record<string, string> = {
-  "1": "Film & Animation",
-  "2": "Autos & Vehicles",
-  "10": "Music",
-  "15": "Pets & Animals",
-  "17": "Sports",
-  "19": "Travel & Events",
-  "20": "Gaming",
-  "22": "People & Blogs",
-  "23": "Comedy",
-  "24": "Entertainment",
-  "25": "News & Politics",
-  "26": "How-to & Style",
-  "27": "Education",
-  "28": "Science & Technology",
+  "1": "Film & Animation", "2": "Autos & Vehicles", "10": "Music",
+  "15": "Pets & Animals", "17": "Sports", "19": "Travel & Events",
+  "20": "Gaming", "22": "People & Blogs", "23": "Comedy",
+  "24": "Entertainment", "25": "News & Politics", "26": "How-to & Style",
+  "27": "Education", "28": "Science & Technology",
 };
+
+function stripPunctuation(s: string): string {
+  return s.replace(/[.\-_…!?,:;'"()[\]{}#@*+=/\\|<>~`^%$&]+/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function containsWholeWord(tag: string, base: string): boolean {
+  const cleanTag = stripPunctuation(tag);
+  const cleanBase = stripPunctuation(base);
+  const escaped = cleanBase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(?:^|\\s)${escaped}(?:$|\\s)`, 'iu').test(cleanTag);
+}
+
+function containsBlacklistedWord(tag: string): boolean {
+  return stripPunctuation(tag).split(/\s+/).some(w => TAG_BLACKLIST.has(w));
+}
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -62,27 +66,46 @@ serve(async (req) => {
     const results: Record<string, any> = {};
 
     for (const country of COUNTRIES) {
-      console.log(`Fetching YouTube trends for ${country}...`);
-
-      // Fetch up to 200 videos using pagination
+      console.log(`Fetching YouTube trends for ${country} by category...`);
       let allItems: any[] = [];
-      let pageToken = "";
-      for (let page = 0; page < 4; page++) {
-        const tokenParam = pageToken ? `&pageToken=${pageToken}` : "";
-        const url = `https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics&chart=mostPopular&regionCode=${country}&maxResults=50&key=${YOUTUBE_API_KEY}${tokenParam}`;
-        const resp = await fetch(url);
-        if (!resp.ok) {
-          const errText = await resp.text();
-          console.error(`YouTube API error for ${country} page ${page}: ${resp.status} ${errText}`);
-          break;
+
+      // Fetch per category
+      for (const catId of CATEGORY_IDS) {
+        const catName = CATEGORY_MAP[catId] || catId;
+        let pageToken = "";
+        let catItems: any[] = [];
+
+        // Up to 1 page (50 results) per category
+        const url = `https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics&chart=mostPopular&regionCode=${country}&videoCategoryId=${catId}&maxResults=50&key=${YOUTUBE_API_KEY}`;
+        try {
+          const resp = await fetch(url);
+          if (!resp.ok) {
+            const errText = await resp.text();
+            console.error(`YouTube API error ${country}/${catName}: ${resp.status} ${errText}`);
+            continue;
+          }
+          const data = await resp.json();
+          catItems = data.items || [];
+        } catch (e) {
+          console.error(`Fetch error ${country}/${catName}:`, e.message);
+          continue;
         }
-        const data = await resp.json();
-        allItems = allItems.concat(data.items || []);
-        pageToken = data.nextPageToken || "";
-        if (!pageToken) break;
+
+        console.log(`  ${catName}: ${catItems.length} videos`);
+        allItems = allItems.concat(catItems);
       }
-      console.log(`Got ${allItems.length} videos for ${country}`);
-      const items = allItems;
+
+      console.log(`Total ${allItems.length} videos for ${country}`);
+
+      // Deduplicate by video_id
+      const seen = new Set<string>();
+      const items = allItems.filter(item => {
+        if (seen.has(item.id)) return false;
+        seen.add(item.id);
+        return true;
+      });
+      console.log(`${items.length} unique videos for ${country}`);
+
       if (items.length === 0) {
         results[country] = { error: "No videos fetched" };
         continue;
@@ -105,7 +128,6 @@ serve(async (req) => {
         fetch_date: today,
       }));
 
-      // Upsert in batches
       for (let i = 0; i < rawRows.length; i += 25) {
         const batch = rawRows.slice(i, i + 25);
         const { error: rawErr } = await supabase
@@ -123,36 +145,14 @@ serve(async (req) => {
         categoryGroups[catName].push(item);
       }
 
-      // Extract top tags per category as topics (two-pass with whole-word normalization)
       const platformRows: any[] = [];
 
-      // Helper: strip punctuation from a tag for cleaner matching
-      function stripPunctuation(s: string): string {
-        return s.replace(/[.\-_…!?,:;'"()[\]{}#@*+=/\\|<>~`^%$&]+/g, ' ').replace(/\s+/g, ' ').trim();
-      }
-
-      // Helper: check if `tag` contains `base` as a whole word (after stripping punctuation)
-      function containsWholeWord(tag: string, base: string): boolean {
-        const cleanTag = stripPunctuation(tag);
-        const cleanBase = stripPunctuation(base);
-        const escaped = cleanBase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        const regex = new RegExp(`(?:^|\\s)${escaped}(?:$|\\s)`, 'iu');
-        return regex.test(cleanTag);
-      }
-
-      // Helper: check if a tag contains any blacklisted word as whole word
-      function containsBlacklistedWord(tag: string): boolean {
-        const words = stripPunctuation(tag).split(/\s+/);
-        return words.some(w => TAG_BLACKLIST.has(w));
-      }
-
       for (const [category, vids] of Object.entries(categoryGroups)) {
-        // Pass 1: collect all candidate topics (first meaningful tag per video)
         const rawTagMap: Record<string, any[]> = {};
         const categoryLower = category.toLowerCase();
         for (const vid of vids) {
           const tags: string[] = vid.snippet?.tags || [];
-          let topic = ""; // empty means no valid topic found
+          let topic = "";
           if (tags.length > 0) {
             const meaningfulTag = tags.find((t: string) => {
               const lower = t.toLowerCase().trim();
@@ -160,26 +160,20 @@ serve(async (req) => {
             });
             if (meaningfulTag) topic = meaningfulTag.toLowerCase();
           }
-          // Skip videos with no meaningful topic (don't use category as fallback)
           if (!topic) continue;
           if (!rawTagMap[topic]) rawTagMap[topic] = [];
           rawTagMap[topic].push(vid);
         }
 
-        // Pass 2: normalize — shorter/cleaner base absorbs longer variants
-        // Sort by length ascending (shorter = cleaner base topic name)
         const sortedTopics = Object.keys(rawTagMap).sort(
           (a, b) => a.length - b.length || (rawTagMap[b].length) - (rawTagMap[a].length)
         );
         const tagMap: Record<string, any[]> = {};
         const merged = new Set<string>();
 
-        // Iterate shortest-first: shorter topics become the base name
         for (const topic of sortedTopics) {
           if (merged.has(topic)) continue;
           tagMap[topic] = [...rawTagMap[topic]];
-
-          // Absorb longer topics that contain this shorter topic as whole word
           for (const candidate of sortedTopics) {
             if (candidate === topic || merged.has(candidate)) continue;
             if (candidate.length > topic.length && containsWholeWord(candidate, topic)) {
@@ -190,7 +184,6 @@ serve(async (req) => {
         }
 
         for (const [topic, topicVids] of Object.entries(tagMap)) {
-          // Skip topics with fewer than 2 videos
           if (topicVids.length < 2) continue;
           const totalViews = topicVids.reduce((s: number, v: any) =>
             s + parseInt(v.statistics?.viewCount || "0", 10), 0);
@@ -200,7 +193,7 @@ serve(async (req) => {
 
           const relatedVideos = topicVids.slice(0, 2).map((v: any) => {
             const channelId = v.snippet?.channelId || "";
-            const customUrl = v.snippet?.customUrl; // e.g. @handle
+            const customUrl = v.snippet?.customUrl;
             const channelUrl = customUrl
               ? `https://www.youtube.com/${customUrl}`
               : channelId
@@ -224,7 +217,7 @@ serve(async (req) => {
             video_count: topicVids.length,
             view_count: totalViews,
             engagement_count: totalEngagement,
-            is_new: true, // Will be refined below
+            is_new: true,
             period: 7,
             related_videos: relatedVideos,
             source_url: `https://www.youtube.com/feed/trending?gl=${country}`,
@@ -233,7 +226,7 @@ serve(async (req) => {
         }
       }
 
-      // Sort by view_count and assign ranks per country+category
+      // Rank per country+category
       const byCatCountry: Record<string, any[]> = {};
       for (const row of platformRows) {
         const key = `${row.country_code}_${row.category}`;
@@ -251,7 +244,7 @@ serve(async (req) => {
         });
       }
 
-      // Check for is_new: topic didn't exist in previous fetch
+      // Check is_new
       const { data: prevData } = await supabase
         .from("platform_trends")
         .select("topic, category")
@@ -269,7 +262,7 @@ serve(async (req) => {
         row.is_new = !prevTopics.has(`${row.category}::${row.topic}`);
       }
 
-      // Upsert platform_trends
+      // Upsert
       for (let i = 0; i < rankedRows.length; i += 25) {
         const batch = rankedRows.slice(i, i + 25);
         const { error: ptErr } = await supabase
@@ -278,7 +271,18 @@ serve(async (req) => {
         if (ptErr) console.error(`platform_trends upsert error for ${country}:`, ptErr.message);
       }
 
-      results[country] = { raw_count: rawRows.length, trends_count: rankedRows.length };
+      // Category breakdown for results
+      const catBreakdown: Record<string, number> = {};
+      for (const row of rankedRows) {
+        catBreakdown[row.category] = (catBreakdown[row.category] || 0) + 1;
+      }
+
+      results[country] = {
+        raw_count: rawRows.length,
+        unique_count: items.length,
+        trends_count: rankedRows.length,
+        category_breakdown: catBreakdown,
+      };
     }
 
     return new Response(JSON.stringify({ success: true, results }), {
