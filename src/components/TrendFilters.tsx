@@ -1,18 +1,45 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { COUNTRIES, PERIODS, INDUSTRIES, type TrendFilters as TrendFiltersType } from "@/types/trends";
+import { COUNTRIES, PERIODS, type TrendFilters as TrendFiltersType, type Platform } from "@/types/trends";
 import { useI18n } from "@/i18n/I18nContext";
 import { Flame } from "lucide-react";
 
 interface TrendFiltersProps {
   filters: TrendFiltersType;
   onFiltersChange: (filters: TrendFiltersType) => void;
+  categories: string[];
 }
 
-export function TrendFilters({ filters, onFiltersChange }: TrendFiltersProps) {
+const PLATFORMS: { label: string; value: Platform }[] = [
+  { label: "All", value: "all" },
+  { label: "TikTok", value: "tiktok" },
+  { label: "YouTube", value: "youtube" },
+];
+
+export function TrendFilters({ filters, onFiltersChange, categories }: TrendFiltersProps) {
   const { t } = useI18n();
 
+  const categoryOptions = ["All Categories", ...categories];
+
   return (
-    <div className="grid gap-4 sm:grid-cols-4 items-end">
+    <div className="grid gap-4 sm:grid-cols-5 items-end">
+      {/* Platform */}
+      <div className="space-y-2">
+        <label className="text-sm font-medium text-muted-foreground">{t("filters.platform")}</label>
+        <Select
+          value={filters.platform}
+          onValueChange={(value) => onFiltersChange({ ...filters, platform: value as Platform, industry: "All Categories" })}
+        >
+          <SelectTrigger className="bg-secondary border-border">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {PLATFORMS.map((p) => (
+              <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
       {/* Country */}
       <div className="space-y-2">
         <label className="text-sm font-medium text-muted-foreground">{t("filters.country")}</label>
@@ -49,7 +76,7 @@ export function TrendFilters({ filters, onFiltersChange }: TrendFiltersProps) {
         </Select>
       </div>
 
-      {/* Industry */}
+      {/* Category */}
       <div className="space-y-2">
         <label className="text-sm font-medium text-muted-foreground">{t("filters.industry")}</label>
         <Select
@@ -60,8 +87,8 @@ export function TrendFilters({ filters, onFiltersChange }: TrendFiltersProps) {
             <SelectValue placeholder={t("filters.selectIndustry")} />
           </SelectTrigger>
           <SelectContent>
-            {INDUSTRIES.map((ind) => (
-              <SelectItem key={ind} value={ind}>{ind}</SelectItem>
+            {categoryOptions.map((cat) => (
+              <SelectItem key={cat} value={cat}>{cat}</SelectItem>
             ))}
           </SelectContent>
         </Select>

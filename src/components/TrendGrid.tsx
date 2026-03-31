@@ -2,10 +2,10 @@ import { TrendCard } from "./TrendCard";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertCircle, Sparkles } from "lucide-react";
 import { useI18n } from "@/i18n/I18nContext";
-import type { TikTokTrend } from "@/types/trends";
+import type { PlatformTrend } from "@/types/trends";
 
 interface TrendGridProps {
-  trends: TikTokTrend[];
+  trends: PlatformTrend[];
   isLoading: boolean;
   error: string | null;
   hasSearched: boolean;
@@ -82,7 +82,7 @@ export function TrendGrid({ trends, isLoading, error, hasSearched }: TrendGridPr
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {trends.map((trend) => (
-        <TrendCard key={`${trend.hashtag}-${trend.rank}`} trend={trend} />
+        <TrendCard key={`${trend.platform}-${trend.topic}-${trend.rank}`} trend={trend} />
       ))}
     </div>
   );

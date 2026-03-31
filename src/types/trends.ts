@@ -4,6 +4,15 @@ export interface RelatedCreator {
   profileUrl: string;
 }
 
+export interface RelatedVideo {
+  video_id: string;
+  title: string;
+  thumbnail_url: string;
+  url: string;
+  channel_title?: string;
+  channel_url?: string;
+}
+
 export interface TrendVideo {
   id: string;
   url: string;
@@ -14,15 +23,21 @@ export interface TrendVideo {
   likes: number;
 }
 
-export interface TikTokTrend {
+export type Platform = "tiktok" | "youtube" | "all";
+
+export interface PlatformTrend {
   rank: number;
-  hashtag: string;
-  industryName: string;
+  platform: string;
+  topic: string;
+  category: string;
   videoCount: number;
   viewCount: number;
+  engagementCount: number;
   isNew: boolean;
-  trendLink: string;
+  sourceUrl: string;
   trendingHistogram: number[];
+  relatedVideos: RelatedVideo[];
+  // TikTok-specific
   relatedCreators: RelatedCreator[];
   topVideos: TrendVideo[];
 }
@@ -31,6 +46,7 @@ export interface TrendFilters {
   country: string;
   period: string;
   industry: string;
+  platform: Platform;
   onlyNew?: boolean;
 }
 
@@ -56,3 +72,6 @@ export const INDUSTRIES = [
   "Beauty & Personal Care",
   "Fashion & Apparel",
 ] as const;
+
+// Keep for backward compat
+export type TikTokTrend = PlatformTrend;
