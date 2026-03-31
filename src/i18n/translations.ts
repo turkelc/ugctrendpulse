@@ -166,7 +166,11 @@ const translations: Record<Locale, Record<string, string>> = {
     "card.popularVideos": "فيديوهات شائعة",
     "card.topCreators": "أبرز صانعي المحتوى",
     "card.viewOnTiktok": "شاهد الفيديوهات الشائعة",
-    "footer.text": "بيانات TikTok حقيقية • مصمم لصانعي المحتوى",
+    "card.viewOnYoutube": "ابحث على يوتيوب",
+    "card.engagement": "تفاعل",
+    "card.topChannels": "أبرز القنوات",
+    "filters.platform": "المنصة",
+    "footer.text": "بيانات اتجاهات حقيقية • مصمم لصانعي المحتوى",
   },
   ru: {
     "header.title": "TrendPulse",
