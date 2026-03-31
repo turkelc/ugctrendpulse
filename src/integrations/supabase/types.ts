@@ -14,6 +14,66 @@ export type Database = {
   }
   public: {
     Tables: {
+      platform_trends: {
+        Row: {
+          category: string | null
+          country_code: string
+          engagement_count: number | null
+          fetch_date: string
+          fetched_at: string
+          id: string
+          is_new: boolean | null
+          period: number
+          platform: string
+          rank: number | null
+          rank_diff: number | null
+          related_videos: Json | null
+          source_url: string | null
+          topic: string
+          trending_histogram: Json | null
+          video_count: number | null
+          view_count: number | null
+        }
+        Insert: {
+          category?: string | null
+          country_code: string
+          engagement_count?: number | null
+          fetch_date?: string
+          fetched_at?: string
+          id?: string
+          is_new?: boolean | null
+          period: number
+          platform: string
+          rank?: number | null
+          rank_diff?: number | null
+          related_videos?: Json | null
+          source_url?: string | null
+          topic: string
+          trending_histogram?: Json | null
+          video_count?: number | null
+          view_count?: number | null
+        }
+        Update: {
+          category?: string | null
+          country_code?: string
+          engagement_count?: number | null
+          fetch_date?: string
+          fetched_at?: string
+          id?: string
+          is_new?: boolean | null
+          period?: number
+          platform?: string
+          rank?: number | null
+          rank_diff?: number | null
+          related_videos?: Json | null
+          source_url?: string | null
+          topic?: string
+          trending_histogram?: Json | null
+          video_count?: number | null
+          view_count?: number | null
+        }
+        Relationships: []
+      }
       tiktok_trends: {
         Row: {
           country_code: string
@@ -70,6 +130,60 @@ export type Database = {
           top_videos?: Json | null
           trending_histogram?: Json | null
           video_count?: number | null
+          view_count?: number | null
+        }
+        Relationships: []
+      }
+      youtube_trends_raw: {
+        Row: {
+          category_id: string | null
+          channel_title: string | null
+          comment_count: number | null
+          country_code: string
+          description: string | null
+          fetch_date: string
+          fetched_at: string
+          id: string
+          like_count: number | null
+          published_at: string | null
+          tags: Json | null
+          thumbnail_url: string | null
+          title: string
+          video_id: string
+          view_count: number | null
+        }
+        Insert: {
+          category_id?: string | null
+          channel_title?: string | null
+          comment_count?: number | null
+          country_code: string
+          description?: string | null
+          fetch_date?: string
+          fetched_at?: string
+          id?: string
+          like_count?: number | null
+          published_at?: string | null
+          tags?: Json | null
+          thumbnail_url?: string | null
+          title: string
+          video_id: string
+          view_count?: number | null
+        }
+        Update: {
+          category_id?: string | null
+          channel_title?: string | null
+          comment_count?: number | null
+          country_code?: string
+          description?: string | null
+          fetch_date?: string
+          fetched_at?: string
+          id?: string
+          like_count?: number | null
+          published_at?: string | null
+          tags?: Json | null
+          thumbnail_url?: string | null
+          title?: string
+          video_id?: string
           view_count?: number | null
         }
         Relationships: []
