@@ -1,0 +1,1 @@
+DELETE FROM platform_trends WHERE platform = 'youtube' AND fetch_date = CURRENT_DATE;
