@@ -9,12 +9,23 @@ const corsHeaders = {
 const COUNTRIES = ["TR", "US"];
 
 const TAG_BLACKLIST = new Set([
+  // English generic
   "funny", "viral", "shorts", "youtube", "video", "trending", "foryou", "fyp",
   "new", "best", "top", "official", "music", "song", "live", "stream", "gaming",
   "gameplay", "vlog", "daily", "life", "food", "love", "like", "follow",
   "subscribe", "comments", "reaction", "review", "trailer", "highlights",
   "compilation", "edit", "reels", "tiktok", "instagram", "social", "media",
-  "content", "creator", "2024", "2025", "2026",
+  "content", "creator", "2024", "2025", "2026", "game", "mobile",
+  // Turkish generic
+  "oyun", "türkçe", "eğlenceli", "izliyor", "oynuyor", "yayın", "eğlence",
+  "komik", "izle", "videoları", "türkiye", "ama", "animasyon", "mod",
+  "parodileri", "kerem", "komiser", "efekan", "türk", "yeni", "en", "iyi",
+  "nasıl", "nedir", "ile", "için", "vs", "karşı",
+  // Category names (lowercase)
+  "entertainment", "people & blogs", "sports", "comedy", "education",
+  "news & politics", "how-to & style", "film & animation",
+  "science & technology", "travel & events", "autos & vehicles",
+  "pets & animals",
 ]);
 
 const CATEGORY_MAP: Record<string, string> = {
@@ -117,49 +128,60 @@ serve(async (req) => {
 
       // Helper: check if `tag` contains `base` as a whole word
       function containsWholeWord(tag: string, base: string): boolean {
-        const regex = new RegExp(`(?:^|\\s|[^\\p{L}\\p{N}])${base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:$|\\s|[^\\p{L}\\p{N}])`, 'iu');
+        const escaped = base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const regex = new RegExp(`(?:^|[\\s&])${escaped}(?:$|[\\s&])`, 'iu');
         return regex.test(tag);
+      }
+
+      // Helper: check if a tag contains any blacklisted word as whole word
+      function containsBlacklistedWord(tag: string): boolean {
+        const words = tag.split(/[\s&]+/);
+        return words.some(w => TAG_BLACKLIST.has(w));
       }
 
       for (const [category, vids] of Object.entries(categoryGroups)) {
         // Pass 1: collect all candidate topics (first meaningful tag per video)
         const rawTagMap: Record<string, any[]> = {};
+        const categoryLower = category.toLowerCase();
         for (const vid of vids) {
           const tags: string[] = vid.snippet?.tags || [];
-          let topic = category;
+          let topic = ""; // empty means no valid topic found
           if (tags.length > 0) {
             const meaningfulTag = tags.find((t: string) => {
               const lower = t.toLowerCase().trim();
-              return lower.length > 2 && lower.length < 50 && !TAG_BLACKLIST.has(lower);
+              return lower.length > 2 && lower.length < 50 && !containsBlacklistedWord(lower) && lower !== categoryLower;
             });
             if (meaningfulTag) topic = meaningfulTag.toLowerCase();
           }
+          // Skip videos with no meaningful topic (don't use category as fallback)
+          if (!topic) continue;
           if (!rawTagMap[topic]) rawTagMap[topic] = [];
           rawTagMap[topic].push(vid);
         }
 
-        // Pass 2: normalize — merge smaller topics into larger ones if whole-word match
+        // Pass 2: normalize — prefer longer/more specific base topics
+        // Sort by length descending (longer = more specific), then by count descending
         const sortedTopics = Object.keys(rawTagMap).sort(
-          (a, b) => (rawTagMap[b].length) - (rawTagMap[a].length)
+          (a, b) => b.length - a.length || (rawTagMap[b].length) - (rawTagMap[a].length)
         );
         const tagMap: Record<string, any[]> = {};
         const merged = new Set<string>();
 
+        // Iterate longest-first: longer topics become base, shorter get merged in
         for (const topic of sortedTopics) {
           if (merged.has(topic)) continue;
           tagMap[topic] = [...rawTagMap[topic]];
-        }
-        // Now try to merge smaller into larger via whole-word containment
-        for (const baseTopic of sortedTopics) {
-          if (merged.has(baseTopic) || !tagMap[baseTopic]) continue;
+
+          // Try to absorb shorter topics that this topic contains as whole word
           for (const candidate of sortedTopics) {
-            if (candidate === baseTopic || merged.has(candidate) || !tagMap[candidate]) continue;
-            // Check if candidate (multi-word tag) contains baseTopic as whole word
-            if (containsWholeWord(candidate, baseTopic)) {
-              tagMap[baseTopic].push(...tagMap[candidate]);
-              delete tagMap[candidate];
+            if (candidate === topic || merged.has(candidate)) continue;
+            // If this longer topic contains the shorter candidate as whole word, absorb candidate
+            if (candidate.length < topic.length && containsWholeWord(topic, candidate)) {
+              tagMap[topic].push(...(rawTagMap[candidate] || []));
               merged.add(candidate);
             }
+            // If the candidate contains this topic as whole word (candidate is longer but came later)
+            // skip — candidate will be processed on its own iteration
           }
         }
 
