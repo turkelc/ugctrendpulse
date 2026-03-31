@@ -38,7 +38,11 @@ const translations: Record<Locale, Record<string, string>> = {
     "card.popularVideos": "Popular Videos",
     "card.topCreators": "Top Creators",
     "card.viewOnTiktok": "View Popular Videos",
-    "footer.text": "Real TikTok Data via Apify • Built for UGC Creators",
+    "card.viewOnYoutube": "Search on YouTube",
+    "card.engagement": "Engagement",
+    "card.topChannels": "Top Channels",
+    "filters.platform": "Platform",
+    "footer.text": "Real Trend Data • Built for UGC Creators",
   },
   tr: {
     "header.title": "TrendPulse",
