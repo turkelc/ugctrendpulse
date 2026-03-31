@@ -112,16 +112,21 @@ serve(async (req) => {
         categoryGroups[catName].push(item);
       }
 
-      // Extract top tags per category as topics
+      // Extract top tags per category as topics (two-pass with whole-word normalization)
       const platformRows: any[] = [];
 
+      // Helper: check if `tag` contains `base` as a whole word
+      function containsWholeWord(tag: string, base: string): boolean {
+        const regex = new RegExp(`(?:^|\\s|[^\\p{L}\\p{N}])${base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:$|\\s|[^\\p{L}\\p{N}])`, 'iu');
+        return regex.test(tag);
+      }
+
       for (const [category, vids] of Object.entries(categoryGroups)) {
-        // Group by tags to find topics
-        const tagMap: Record<string, any[]> = {};
+        // Pass 1: collect all candidate topics (first meaningful tag per video)
+        const rawTagMap: Record<string, any[]> = {};
         for (const vid of vids) {
           const tags: string[] = vid.snippet?.tags || [];
-          // Find first meaningful, non-blacklisted tag
-          let topic = category; // fallback to category name
+          let topic = category;
           if (tags.length > 0) {
             const meaningfulTag = tags.find((t: string) => {
               const lower = t.toLowerCase().trim();
@@ -129,8 +134,33 @@ serve(async (req) => {
             });
             if (meaningfulTag) topic = meaningfulTag.toLowerCase();
           }
-          if (!tagMap[topic]) tagMap[topic] = [];
-          tagMap[topic].push(vid);
+          if (!rawTagMap[topic]) rawTagMap[topic] = [];
+          rawTagMap[topic].push(vid);
+        }
+
+        // Pass 2: normalize — merge smaller topics into larger ones if whole-word match
+        const sortedTopics = Object.keys(rawTagMap).sort(
+          (a, b) => (rawTagMap[b].length) - (rawTagMap[a].length)
+        );
+        const tagMap: Record<string, any[]> = {};
+        const merged = new Set<string>();
+
+        for (const topic of sortedTopics) {
+          if (merged.has(topic)) continue;
+          tagMap[topic] = [...rawTagMap[topic]];
+        }
+        // Now try to merge smaller into larger via whole-word containment
+        for (const baseTopic of sortedTopics) {
+          if (merged.has(baseTopic) || !tagMap[baseTopic]) continue;
+          for (const candidate of sortedTopics) {
+            if (candidate === baseTopic || merged.has(candidate) || !tagMap[candidate]) continue;
+            // Check if candidate (multi-word tag) contains baseTopic as whole word
+            if (containsWholeWord(candidate, baseTopic)) {
+              tagMap[baseTopic].push(...tagMap[candidate]);
+              delete tagMap[candidate];
+              merged.add(candidate);
+            }
+          }
         }
 
         for (const [topic, topicVids] of Object.entries(tagMap)) {
