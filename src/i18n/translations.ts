@@ -70,7 +70,11 @@ const translations: Record<Locale, Record<string, string>> = {
     "card.popularVideos": "Popüler Videolar",
     "card.topCreators": "Popüler İçerik Üreticileri",
     "card.viewOnTiktok": "Popüler Videoları Gör",
-    "footer.text": "Apify ile Gerçek TikTok Verileri • UGC İçerik Üreticileri İçin",
+    "card.viewOnYoutube": "YouTube'da Ara",
+    "card.engagement": "Etkileşim",
+    "card.topChannels": "Popüler Kanallar",
+    "filters.platform": "Platform",
+    "footer.text": "Gerçek Trend Verileri • UGC İçerik Üreticileri İçin",
   },
   he: {
     "header.title": "TrendPulse",
