@@ -8,6 +8,15 @@ const corsHeaders = {
 
 const COUNTRIES = ["TR", "US"];
 
+const TAG_BLACKLIST = new Set([
+  "funny", "viral", "shorts", "youtube", "video", "trending", "foryou", "fyp",
+  "new", "best", "top", "official", "music", "song", "live", "stream", "gaming",
+  "gameplay", "vlog", "daily", "life", "food", "love", "like", "follow",
+  "subscribe", "comments", "reaction", "review", "trailer", "highlights",
+  "compilation", "edit", "reels", "tiktok", "instagram", "social", "media",
+  "content", "creator", "2024", "2025", "2026",
+]);
+
 const CATEGORY_MAP: Record<string, string> = {
   "1": "Film & Animation",
   "2": "Autos & Vehicles",
@@ -44,18 +53,29 @@ serve(async (req) => {
     for (const country of COUNTRIES) {
       console.log(`Fetching YouTube trends for ${country}...`);
 
-      const url = `https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics&chart=mostPopular&regionCode=${country}&maxResults=50&key=${YOUTUBE_API_KEY}`;
-      const resp = await fetch(url);
-      if (!resp.ok) {
-        const errText = await resp.text();
-        console.error(`YouTube API error for ${country}: ${resp.status} ${errText}`);
-        results[country] = { error: errText };
+      // Fetch up to 200 videos using pagination
+      let allItems: any[] = [];
+      let pageToken = "";
+      for (let page = 0; page < 4; page++) {
+        const tokenParam = pageToken ? `&pageToken=${pageToken}` : "";
+        const url = `https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics&chart=mostPopular&regionCode=${country}&maxResults=50&key=${YOUTUBE_API_KEY}${tokenParam}`;
+        const resp = await fetch(url);
+        if (!resp.ok) {
+          const errText = await resp.text();
+          console.error(`YouTube API error for ${country} page ${page}: ${resp.status} ${errText}`);
+          break;
+        }
+        const data = await resp.json();
+        allItems = allItems.concat(data.items || []);
+        pageToken = data.nextPageToken || "";
+        if (!pageToken) break;
+      }
+      console.log(`Got ${allItems.length} videos for ${country}`);
+      const items = allItems;
+      if (items.length === 0) {
+        results[country] = { error: "No videos fetched" };
         continue;
       }
-
-      const data = await resp.json();
-      const items = data.items || [];
-      console.log(`Got ${items.length} videos for ${country}`);
 
       // Upsert raw videos
       const rawRows = items.map((item: any) => ({
@@ -100,18 +120,22 @@ serve(async (req) => {
         const tagMap: Record<string, any[]> = {};
         for (const vid of vids) {
           const tags: string[] = vid.snippet?.tags || [];
-          // Use first meaningful tag as topic, or title keywords
+          // Find first meaningful, non-blacklisted tag
           let topic = category; // fallback to category name
           if (tags.length > 0) {
-            // Find the most specific tag (not too generic)
-            const meaningfulTag = tags.find((t: string) => t.length > 2 && t.length < 50) || tags[0];
-            topic = meaningfulTag.toLowerCase();
+            const meaningfulTag = tags.find((t: string) => {
+              const lower = t.toLowerCase().trim();
+              return lower.length > 2 && lower.length < 50 && !TAG_BLACKLIST.has(lower);
+            });
+            if (meaningfulTag) topic = meaningfulTag.toLowerCase();
           }
           if (!tagMap[topic]) tagMap[topic] = [];
           tagMap[topic].push(vid);
         }
 
         for (const [topic, topicVids] of Object.entries(tagMap)) {
+          // Skip topics with fewer than 2 videos
+          if (topicVids.length < 2) continue;
           const totalViews = topicVids.reduce((s: number, v: any) =>
             s + parseInt(v.statistics?.viewCount || "0", 10), 0);
           const totalEngagement = topicVids.reduce((s: number, v: any) =>
