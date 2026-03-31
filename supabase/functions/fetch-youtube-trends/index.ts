@@ -71,17 +71,11 @@ serve(async (req) => {
         if (!pageToken) break;
       }
       console.log(`Got ${allItems.length} videos for ${country}`);
-      const resp = await fetch(url);
-      if (!resp.ok) {
-        const errText = await resp.text();
-        console.error(`YouTube API error for ${country}: ${resp.status} ${errText}`);
-        results[country] = { error: errText };
+      const items = allItems;
+      if (items.length === 0) {
+        results[country] = { error: "No videos fetched" };
         continue;
       }
-
-      const data = await resp.json();
-      const items = data.items || [];
-      console.log(`Got ${items.length} videos for ${country}`);
 
       // Upsert raw videos
       const rawRows = items.map((item: any) => ({
