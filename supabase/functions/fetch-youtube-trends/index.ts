@@ -10,10 +10,10 @@ const COUNTRIES = ["TR", "US"];
 const CATEGORY_IDS = ["1", "2", "10", "15", "17", "19", "20", "22", "23", "24", "25", "26", "27", "28"];
 
 const TAG_BLACKLIST = new Set([
-  "funny", "viral", "shorts", "youtube", "video", "trending", "foryou", "fyp",
-  "new", "best", "top", "official", "music", "song", "live", "stream", "gaming",
+  "funny", "viral", "shorts", "short", "youtube", "video", "trending", "foryou", "fyp",
+  "new", "latest", "best", "top", "official", "music", "song", "live", "stream", "gaming",
   "gameplay", "vlog", "daily", "life", "food", "love", "like", "follow",
-  "subscribe", "comments", "reaction", "review", "trailer", "highlights",
+  "subscribe", "comments", "reaction", "reactions", "review", "trailer", "highlights",
   "compilation", "edit", "reels", "tiktok", "instagram", "social", "media",
   "content", "creator", "2024", "2025", "2026", "game", "mobile",
   "oyun", "türkçe", "eğlenceli", "izliyor", "oynuyor", "yayın", "eğlence",
@@ -24,6 +24,11 @@ const TAG_BLACKLIST = new Set([
   "news & politics", "how-to & style", "film & animation",
   "science & technology", "travel & events", "autos & vehicles",
   "pets & animals",
+  // News/TV blacklist
+  "haber", "haberleri", "haberler", "son", "dakika", "now", "film", "dizi",
+  "komedi", "korku", "kesit", "kesitleri", "bölüm", "fragman",
+  "breaking", "update", "today", "watch", "clip", "clips", "news",
+  "gündem", "özel", "ana", "atv", "trt", "fox", "cnn", "bbc", "nbc", "cbs", "abc",
 ]);
 
 const CATEGORY_MAP: Record<string, string> = {
@@ -184,7 +189,7 @@ serve(async (req) => {
         }
 
         for (const [topic, topicVids] of Object.entries(tagMap)) {
-          if (topicVids.length < 2) continue;
+          if (topicVids.length < 3) continue;
           const totalViews = topicVids.reduce((s: number, v: any) =>
             s + parseInt(v.statistics?.viewCount || "0", 10), 0);
           const totalEngagement = topicVids.reduce((s: number, v: any) =>
@@ -262,7 +267,14 @@ serve(async (req) => {
         row.is_new = !prevTopics.has(`${row.category}::${row.topic}`);
       }
 
-      // Upsert
+      // Delete old youtube records for this country+date, then upsert
+      await supabase
+        .from("platform_trends")
+        .delete()
+        .eq("platform", "youtube")
+        .eq("country_code", country)
+        .eq("fetch_date", today);
+
       for (let i = 0; i < rankedRows.length; i += 25) {
         const batch = rankedRows.slice(i, i + 25);
         const { error: ptErr } = await supabase
