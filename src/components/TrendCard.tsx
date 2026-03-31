@@ -1,12 +1,12 @@
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Hash, Eye, Film, ExternalLink, Sparkles, Play } from "lucide-react";
+import { Hash, Eye, Film, ExternalLink, Sparkles, Play, ThumbsUp, Users } from "lucide-react";
 import { useI18n } from "@/i18n/I18nContext";
-import type { TikTokTrend } from "@/types/trends";
+import type { PlatformTrend } from "@/types/trends";
 
 interface TrendCardProps {
-  trend: TikTokTrend;
+  trend: PlatformTrend;
 }
 
 function formatNumber(num: number): string {
@@ -34,7 +34,6 @@ function SparkLine({ data }: { data: number[] }) {
     })
     .join(" ");
 
-  // Gradient area fill
   const areaPoints = `${padding},${height - padding} ${points} ${width - padding},${height - padding}`;
 
   return (
@@ -58,24 +57,14 @@ function SparkLine({ data }: { data: number[] }) {
   );
 }
 
-function TikTokEmbed({ videoId }: { videoId: string }) {
-  return (
-    <div className="flex-shrink-0 w-[100px] rounded-lg overflow-hidden bg-secondary/30">
-      <iframe
-        src={`https://www.tiktok.com/player/v1/${videoId}?music_info=0&description=0&rel=0&autoplay=0`}
-        className="w-full rounded-lg"
-        style={{ height: 178, border: "none" }}
-        allowFullScreen
-        allow="encrypted-media"
-        loading="lazy"
-      />
-    </div>
-  );
-}
-
 export function TrendCard({ trend }: TrendCardProps) {
   const { t } = useI18n();
-  const tiktokTagUrl = `https://www.tiktok.com/tag/${encodeURIComponent(trend.hashtag)}`;
+  const isTikTok = trend.platform === "tiktok";
+  const isYouTube = trend.platform === "youtube";
+
+  const topicUrl = isTikTok
+    ? `https://www.tiktok.com/tag/${encodeURIComponent(trend.topic)}`
+    : trend.sourceUrl || `https://www.youtube.com/results?search_query=${encodeURIComponent(trend.topic)}`;
 
   return (
     <Card className="gradient-card shadow-card border-border/50 overflow-hidden transition-all duration-300 hover:shadow-glow gradient-border-hover group">
@@ -85,10 +74,16 @@ export function TrendCard({ trend }: TrendCardProps) {
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/15 text-lg font-black text-primary font-display">
               {trend.rank}
             </span>
-            <h3 className="font-display text-lg font-semibold text-foreground group-hover:text-gradient transition-all">
-              <Hash className="inline h-4 w-4 mr-0.5 text-accent" />
-              {trend.hashtag}
-            </h3>
+            <div>
+              <h3 className="font-display text-lg font-semibold text-foreground group-hover:text-gradient transition-all">
+                <Hash className="inline h-4 w-4 mr-0.5 text-accent" />
+                {trend.topic}
+              </h3>
+              {/* Platform badge */}
+              <Badge variant="outline" className="text-[10px] mt-1 capitalize">
+                {trend.platform}
+              </Badge>
+            </div>
           </div>
           {trend.isNew && (
             <Badge className="border-0 flex items-center gap-1 text-white shadow-[0_0_12px_hsl(280_100%_70%/0.4)]" style={{ backgroundColor: "hsl(280 100% 70%)" }}>
@@ -101,10 +96,11 @@ export function TrendCard({ trend }: TrendCardProps) {
 
       <CardContent className="space-y-4">
         <Badge variant="secondary" className="text-xs">
-          {trend.industryName}
+          {trend.category}
         </Badge>
 
-        <div className="grid grid-cols-2 gap-3">
+        {/* Stats */}
+        <div className={`grid gap-3 ${trend.engagementCount > 0 ? "grid-cols-3" : "grid-cols-2"}`}>
           <div className="flex items-center gap-2 rounded-lg bg-secondary/50 p-3">
             <Film className="h-4 w-4 text-primary" />
             <div>
@@ -119,32 +115,103 @@ export function TrendCard({ trend }: TrendCardProps) {
               <p className="text-sm font-semibold text-foreground">{formatNumber(trend.viewCount)}</p>
             </div>
           </div>
+          {trend.engagementCount > 0 && (
+            <div className="flex items-center gap-2 rounded-lg bg-secondary/50 p-3">
+              <ThumbsUp className="h-4 w-4 text-primary" />
+              <div>
+                <p className="text-xs text-muted-foreground">{t("card.engagement")}</p>
+                <p className="text-sm font-semibold text-foreground">{formatNumber(trend.engagementCount)}</p>
+              </div>
+            </div>
+          )}
         </div>
 
-        {trend.trendingHistogram && trend.trendingHistogram.length > 0 && (
+        {/* TikTok sparkline */}
+        {isTikTok && trend.trendingHistogram && trend.trendingHistogram.length > 0 && (
           <div className="pt-1">
             <p className="text-xs text-muted-foreground mb-1">{t("card.trend")}</p>
             <SparkLine data={trend.trendingHistogram} />
           </div>
         )}
 
-        {/* Top Videos */}
-        {trend.topVideos.length > 0 && (
+        {/* Example Videos (from related_videos) */}
+        {trend.relatedVideos.length > 0 && (
           <div className="pt-2 border-t border-border/50 space-y-3">
             <p className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
               <Play className="h-3.5 w-3.5 text-primary" />
               {t("card.popularVideos")}
             </p>
             <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-thin">
-              {trend.topVideos.slice(0, 3).map((video) => (
-                <TikTokEmbed key={video.id} videoId={video.id} />
+              {trend.relatedVideos.slice(0, 3).map((video, idx) => (
+                <a
+                  key={idx}
+                  href={video.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex-shrink-0 w-[130px] group/vid"
+                >
+                  <div className="rounded-lg overflow-hidden bg-secondary/30 aspect-video mb-1.5">
+                    {video.thumbnail_url ? (
+                      <img
+                        src={video.thumbnail_url}
+                        alt={video.title}
+                        className="w-full h-full object-cover"
+                        loading="lazy"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center">
+                        <Play className="h-5 w-5 text-muted-foreground" />
+                      </div>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-foreground leading-tight line-clamp-2 group-hover/vid:text-primary transition-colors">
+                    {video.title.length > 40 ? video.title.slice(0, 40) + "…" : video.title}
+                  </p>
+                  {video.channel_title && (
+                    <p className="text-[10px] text-muted-foreground mt-0.5 truncate">
+                      {video.channel_title}
+                    </p>
+                  )}
+                </a>
               ))}
             </div>
           </div>
         )}
 
-        {/* Related Creators */}
-        {trend.relatedCreators.length > 0 && (
+        {/* YouTube: Top Channels */}
+        {isYouTube && trend.relatedVideos.length > 0 && (
+          <div className="pt-2 border-t border-border/50">
+            <p className="text-xs text-muted-foreground mb-2 flex items-center gap-1.5">
+              <Users className="h-3.5 w-3.5 text-primary" />
+              {t("card.topChannels")}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {[...new Map(trend.relatedVideos.map((v) => [v.channel_title, v])).values()]
+                .slice(0, 4)
+                .map((video, idx) => (
+                  <a
+                    key={idx}
+                    href={video.channel_url || "#"}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-1.5 rounded-full bg-secondary/50 px-2 py-1 hover:bg-secondary transition-colors"
+                  >
+                    <Avatar className="h-5 w-5">
+                      <AvatarFallback className="text-[8px] bg-primary/20 text-primary">
+                        {(video.channel_title || "?").charAt(0)}
+                      </AvatarFallback>
+                    </Avatar>
+                    <span className="text-xs text-foreground truncate max-w-[80px]">
+                      {video.channel_title}
+                    </span>
+                  </a>
+                ))}
+            </div>
+          </div>
+        )}
+
+        {/* TikTok: Related Creators */}
+        {isTikTok && trend.relatedCreators.length > 0 && (
           <div className="pt-2 border-t border-border/50">
             <p className="text-xs text-muted-foreground mb-2">{t("card.topCreators")}</p>
             <div className="flex flex-wrap gap-2">
@@ -171,16 +238,16 @@ export function TrendCard({ trend }: TrendCardProps) {
           </div>
         )}
 
-        {/* View on TikTok */}
+        {/* View link */}
         <a
-          href={tiktokTagUrl}
+          href={topicUrl}
           target="_blank"
           rel="noopener noreferrer"
           className="flex items-center gap-1.5 text-xs font-medium transition-colors pt-2 border-t border-border/50"
           style={{ color: "hsl(280 100% 70%)" }}
         >
           <Play className="h-3.5 w-3.5" />
-          {t("card.viewOnTiktok")}
+          {isTikTok ? t("card.viewOnTiktok") : t("card.viewOnYoutube")}
           <ExternalLink className="h-3 w-3 ms-auto" />
         </a>
       </CardContent>

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { TrendFilters } from "@/components/TrendFilters";
 import { TrendGrid } from "@/components/TrendGrid";
@@ -8,17 +8,32 @@ import { useI18n } from "@/i18n/I18nContext";
 import type { TrendFilters as TrendFiltersType } from "@/types/trends";
 import { Sparkles, Zap } from "lucide-react";
 
+const COUNTRY_MAP: Record<string, string> = {
+  "United States": "US",
+  "Turkey": "TR",
+  "Israel": "IL",
+  "United Kingdom": "GB",
+  "Germany": "DE",
+};
+
 const defaultFilters: TrendFiltersType = {
   country: "United States",
   period: "7",
-  industry: "All Industries",
+  industry: "All Categories",
+  platform: "all",
 };
 
 export default function Index() {
   const [filters, setFilters] = useState<TrendFiltersType>(defaultFilters);
   const [hasSearched, setHasSearched] = useState(false);
-  const { trends, isLoading, error, analyzeTrends } = useTrends();
+  const { trends, isLoading, error, analyzeTrends, categories, fetchCategories } = useTrends();
   const { t } = useI18n();
+
+  // Fetch categories when platform or country changes
+  useEffect(() => {
+    const countryCode = COUNTRY_MAP[filters.country] || "US";
+    fetchCategories(countryCode, filters.platform);
+  }, [filters.country, filters.platform]);
 
   const handleAnalyze = async () => {
     setHasSearched(true);
@@ -52,7 +67,7 @@ export default function Index() {
         </section>
 
         <section className="rounded-xl border border-border/50 bg-card/50 p-6 space-y-6">
-          <TrendFilters filters={filters} onFiltersChange={setFilters} />
+          <TrendFilters filters={filters} onFiltersChange={setFilters} categories={categories} />
           <div className="flex justify-center">
             <Button
               size="lg"
