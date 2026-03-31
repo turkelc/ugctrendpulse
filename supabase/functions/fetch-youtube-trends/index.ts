@@ -24,7 +24,6 @@ const TAG_BLACKLIST = new Set([
   "news & politics", "how-to & style", "film & animation",
   "science & technology", "travel & events", "autos & vehicles",
   "pets & animals",
-  // News/TV blacklist
   "haber", "haberleri", "haberler", "son", "dakika", "now", "film", "dizi",
   "komedi", "korku", "kesit", "kesitleri", "bölüm", "fragman",
   "breaking", "update", "today", "watch", "clip", "clips", "news",
@@ -68,32 +67,39 @@ serve(async (req) => {
     const supabase = createClient(supabaseUrl, supabaseKey);
 
     const today = new Date().toISOString().split("T")[0];
+    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().split("T")[0];
     const results: Record<string, any> = {};
 
     for (const country of COUNTRIES) {
       console.log(`Fetching YouTube trends for ${country} by category...`);
       let allItems: any[] = [];
 
-      // Fetch per category
+      // Fetch per category — up to 2 pages (100 videos) per category
       for (const catId of CATEGORY_IDS) {
         const catName = CATEGORY_MAP[catId] || catId;
-        let pageToken = "";
         let catItems: any[] = [];
+        let nextPageToken: string | undefined = undefined;
 
-        // Up to 1 page (50 results) per category
-        const url = `https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics&chart=mostPopular&regionCode=${country}&videoCategoryId=${catId}&maxResults=50&key=${YOUTUBE_API_KEY}`;
-        try {
-          const resp = await fetch(url);
-          if (!resp.ok) {
-            const errText = await resp.text();
-            console.error(`YouTube API error ${country}/${catName}: ${resp.status} ${errText}`);
-            continue;
+        for (let page = 0; page < 2; page++) {
+          let url = `https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics&chart=mostPopular&regionCode=${country}&videoCategoryId=${catId}&maxResults=50&key=${YOUTUBE_API_KEY}`;
+          if (nextPageToken) url += `&pageToken=${nextPageToken}`;
+
+          try {
+            const resp = await fetch(url);
+            if (!resp.ok) {
+              const errText = await resp.text();
+              console.error(`YouTube API error ${country}/${catName} page ${page}: ${resp.status} ${errText}`);
+              break;
+            }
+            const data = await resp.json();
+            const pageItems = data.items || [];
+            catItems = catItems.concat(pageItems);
+            nextPageToken = data.nextPageToken;
+            if (!nextPageToken) break; // no more pages
+          } catch (e) {
+            console.error(`Fetch error ${country}/${catName} page ${page}:`, e.message);
+            break;
           }
-          const data = await resp.json();
-          catItems = data.items || [];
-        } catch (e) {
-          console.error(`Fetch error ${country}/${catName}:`, e.message);
-          continue;
         }
 
         console.log(`  ${catName}: ${catItems.length} videos`);
@@ -116,7 +122,7 @@ serve(async (req) => {
         continue;
       }
 
-      // Upsert raw videos
+      // Upsert raw videos (today's fetch)
       const rawRows = items.map((item: any) => ({
         video_id: item.id,
         title: item.snippet?.title || "",
@@ -141,13 +147,47 @@ serve(async (req) => {
         if (rawErr) console.error(`Raw upsert error for ${country}:`, rawErr.message);
       }
 
-      // Aggregate into platform_trends by category
+      // --- Aggregate from last 7 days of youtube_trends_raw ---
+      console.log(`Aggregating topics from ${sevenDaysAgo} to ${today} for ${country}...`);
+
+      // Fetch all raw videos from last 7 days for this country
+      let allRawVideos: any[] = [];
+      let from = 0;
+      const PAGE_SIZE = 1000;
+      while (true) {
+        const { data: rawPage, error: rawFetchErr } = await supabase
+          .from("youtube_trends_raw")
+          .select("*")
+          .eq("country_code", country)
+          .gte("fetch_date", sevenDaysAgo)
+          .range(from, from + PAGE_SIZE - 1);
+        if (rawFetchErr) {
+          console.error(`Raw fetch error for ${country}:`, rawFetchErr.message);
+          break;
+        }
+        if (!rawPage || rawPage.length === 0) break;
+        allRawVideos = allRawVideos.concat(rawPage);
+        if (rawPage.length < PAGE_SIZE) break;
+        from += PAGE_SIZE;
+      }
+
+      // Deduplicate raw videos by video_id (keep latest)
+      const rawByVideoId = new Map<string, any>();
+      for (const rv of allRawVideos) {
+        const existing = rawByVideoId.get(rv.video_id);
+        if (!existing || rv.fetch_date > existing.fetch_date) {
+          rawByVideoId.set(rv.video_id, rv);
+        }
+      }
+      const uniqueRawVideos = Array.from(rawByVideoId.values());
+      console.log(`  ${uniqueRawVideos.length} unique raw videos over 7 days for ${country}`);
+
+      // Group by category
       const categoryGroups: Record<string, any[]> = {};
-      for (const item of items) {
-        const catId = item.snippet?.categoryId || "0";
-        const catName = CATEGORY_MAP[catId] || "Other";
+      for (const rv of uniqueRawVideos) {
+        const catName = CATEGORY_MAP[rv.category_id] || "Other";
         if (!categoryGroups[catName]) categoryGroups[catName] = [];
-        categoryGroups[catName].push(item);
+        categoryGroups[catName].push(rv);
       }
 
       const platformRows: any[] = [];
@@ -156,7 +196,7 @@ serve(async (req) => {
         const rawTagMap: Record<string, any[]> = {};
         const categoryLower = category.toLowerCase();
         for (const vid of vids) {
-          const tags: string[] = vid.snippet?.tags || [];
+          const tags: string[] = Array.isArray(vid.tags) ? vid.tags : [];
           let topic = "";
           if (tags.length > 0) {
             const meaningfulTag = tags.find((t: string) => {
@@ -189,27 +229,24 @@ serve(async (req) => {
         }
 
         for (const [topic, topicVids] of Object.entries(tagMap)) {
-          if (topicVids.length < 3) continue;
+          if (topicVids.length < 2) continue;
           const totalViews = topicVids.reduce((s: number, v: any) =>
-            s + parseInt(v.statistics?.viewCount || "0", 10), 0);
+            s + Number(v.view_count || 0), 0);
           const totalEngagement = topicVids.reduce((s: number, v: any) =>
-            s + parseInt(v.statistics?.likeCount || "0", 10) +
-            parseInt(v.statistics?.commentCount || "0", 10), 0);
+            s + Number(v.like_count || 0) + Number(v.comment_count || 0), 0);
 
-          const relatedVideos = topicVids.slice(0, 2).map((v: any) => {
-            const channelId = v.snippet?.channelId || "";
-            const customUrl = v.snippet?.customUrl;
-            const channelUrl = customUrl
-              ? `https://www.youtube.com/${customUrl}`
-              : channelId
-                ? `https://www.youtube.com/channel/${channelId}`
-                : "";
+          const relatedVideos = topicVids.slice(0, 3).map((v: any) => {
+            const channelTitle = v.channel_title || "";
+            // Raw table doesn't have channelId/customUrl, construct from channel_title
+            const channelUrl = channelTitle
+              ? `https://www.youtube.com/results?search_query=${encodeURIComponent(channelTitle)}`
+              : "";
             return {
-              video_id: v.id,
-              title: v.snippet?.title || "",
-              thumbnail_url: v.snippet?.thumbnails?.high?.url || "",
-              url: `https://www.youtube.com/watch?v=${v.id}`,
-              channel_title: v.snippet?.channelTitle || "",
+              video_id: v.video_id,
+              title: v.title || "",
+              thumbnail_url: v.thumbnail_url || "",
+              url: `https://www.youtube.com/watch?v=${v.video_id}`,
+              channel_title: channelTitle,
               channel_url: channelUrl,
             };
           });
@@ -249,7 +286,7 @@ serve(async (req) => {
         });
       }
 
-      // Check is_new
+      // Check is_new against previous dates
       const { data: prevData } = await supabase
         .from("platform_trends")
         .select("topic, category")
@@ -267,7 +304,7 @@ serve(async (req) => {
         row.is_new = !prevTopics.has(`${row.category}::${row.topic}`);
       }
 
-      // Delete old youtube records for this country+date, then upsert
+      // Delete old youtube records for this country+date, then insert
       await supabase
         .from("platform_trends")
         .delete()
@@ -290,8 +327,8 @@ serve(async (req) => {
       }
 
       results[country] = {
-        raw_count: rawRows.length,
-        unique_count: items.length,
+        raw_fetched_today: rawRows.length,
+        raw_7day_unique: uniqueRawVideos.length,
         trends_count: rankedRows.length,
         category_breakdown: catBreakdown,
       };
