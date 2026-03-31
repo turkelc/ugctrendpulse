@@ -53,7 +53,24 @@ serve(async (req) => {
     for (const country of COUNTRIES) {
       console.log(`Fetching YouTube trends for ${country}...`);
 
-      const url = `https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics&chart=mostPopular&regionCode=${country}&maxResults=50&key=${YOUTUBE_API_KEY}`;
+      // Fetch up to 200 videos using pagination
+      let allItems: any[] = [];
+      let pageToken = "";
+      for (let page = 0; page < 4; page++) {
+        const tokenParam = pageToken ? `&pageToken=${pageToken}` : "";
+        const url = `https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics&chart=mostPopular&regionCode=${country}&maxResults=50&key=${YOUTUBE_API_KEY}${tokenParam}`;
+        const resp = await fetch(url);
+        if (!resp.ok) {
+          const errText = await resp.text();
+          console.error(`YouTube API error for ${country} page ${page}: ${resp.status} ${errText}`);
+          break;
+        }
+        const data = await resp.json();
+        allItems = allItems.concat(data.items || []);
+        pageToken = data.nextPageToken || "";
+        if (!pageToken) break;
+      }
+      console.log(`Got ${allItems.length} videos for ${country}`);
       const resp = await fetch(url);
       if (!resp.ok) {
         const errText = await resp.text();
