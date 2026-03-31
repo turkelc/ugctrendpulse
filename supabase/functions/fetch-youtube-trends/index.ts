@@ -149,7 +149,7 @@ serve(async (req) => {
           if (tags.length > 0) {
             const meaningfulTag = tags.find((t: string) => {
               const lower = t.toLowerCase().trim();
-              return lower.length > 2 && lower.length < 50 && !TAG_BLACKLIST.has(lower) && lower !== categoryLower;
+              return lower.length > 2 && lower.length < 50 && !containsBlacklistedWord(lower) && lower !== categoryLower;
             });
             if (meaningfulTag) topic = meaningfulTag.toLowerCase();
           }
