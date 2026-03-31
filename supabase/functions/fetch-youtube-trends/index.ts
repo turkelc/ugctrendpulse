@@ -10,10 +10,10 @@ const COUNTRIES = ["TR", "US"];
 const CATEGORY_IDS = ["1", "2", "10", "15", "17", "19", "20", "22", "23", "24", "25", "26", "27", "28"];
 
 const TAG_BLACKLIST = new Set([
-  "funny", "viral", "shorts", "youtube", "video", "trending", "foryou", "fyp",
-  "new", "best", "top", "official", "music", "song", "live", "stream", "gaming",
+  "funny", "viral", "shorts", "short", "youtube", "video", "trending", "foryou", "fyp",
+  "new", "latest", "best", "top", "official", "music", "song", "live", "stream", "gaming",
   "gameplay", "vlog", "daily", "life", "food", "love", "like", "follow",
-  "subscribe", "comments", "reaction", "review", "trailer", "highlights",
+  "subscribe", "comments", "reaction", "reactions", "review", "trailer", "highlights",
   "compilation", "edit", "reels", "tiktok", "instagram", "social", "media",
   "content", "creator", "2024", "2025", "2026", "game", "mobile",
   "oyun", "türkçe", "eğlenceli", "izliyor", "oynuyor", "yayın", "eğlence",
@@ -24,6 +24,11 @@ const TAG_BLACKLIST = new Set([
   "news & politics", "how-to & style", "film & animation",
   "science & technology", "travel & events", "autos & vehicles",
   "pets & animals",
+  // News/TV blacklist
+  "haber", "haberleri", "haberler", "son", "dakika", "now", "film", "dizi",
+  "komedi", "korku", "kesit", "kesitleri", "bölüm", "fragman",
+  "breaking", "update", "today", "watch", "clip", "clips", "news",
+  "gündem", "özel", "ana", "atv", "trt", "fox", "cnn", "bbc", "nbc", "cbs", "abc",
 ]);
 
 const CATEGORY_MAP: Record<string, string> = {
