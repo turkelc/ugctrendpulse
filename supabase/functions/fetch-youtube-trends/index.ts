@@ -128,8 +128,15 @@ serve(async (req) => {
 
       // Helper: check if `tag` contains `base` as a whole word
       function containsWholeWord(tag: string, base: string): boolean {
-        const regex = new RegExp(`(?:^|\\s|[^\\p{L}\\p{N}])${base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:$|\\s|[^\\p{L}\\p{N}])`, 'iu');
+        const escaped = base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const regex = new RegExp(`(?:^|[\\s&])${escaped}(?:$|[\\s&])`, 'iu');
         return regex.test(tag);
+      }
+
+      // Helper: check if a tag contains any blacklisted word as whole word
+      function containsBlacklistedWord(tag: string): boolean {
+        const words = tag.split(/[\s&]+/);
+        return words.some(w => TAG_BLACKLIST.has(w));
       }
 
       for (const [category, vids] of Object.entries(categoryGroups)) {
