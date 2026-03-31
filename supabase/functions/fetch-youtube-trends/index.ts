@@ -9,12 +9,23 @@ const corsHeaders = {
 const COUNTRIES = ["TR", "US"];
 
 const TAG_BLACKLIST = new Set([
+  // English generic
   "funny", "viral", "shorts", "youtube", "video", "trending", "foryou", "fyp",
   "new", "best", "top", "official", "music", "song", "live", "stream", "gaming",
   "gameplay", "vlog", "daily", "life", "food", "love", "like", "follow",
   "subscribe", "comments", "reaction", "review", "trailer", "highlights",
   "compilation", "edit", "reels", "tiktok", "instagram", "social", "media",
-  "content", "creator", "2024", "2025", "2026",
+  "content", "creator", "2024", "2025", "2026", "game", "mobile",
+  // Turkish generic
+  "oyun", "türkçe", "eğlenceli", "izliyor", "oynuyor", "yayın", "eğlence",
+  "komik", "izle", "videoları", "türkiye", "ama", "animasyon", "mod",
+  "parodileri", "kerem", "komiser", "efekan", "türk", "yeni", "en", "iyi",
+  "nasıl", "nedir", "ile", "için", "vs", "karşı",
+  // Category names (lowercase)
+  "entertainment", "people & blogs", "sports", "comedy", "education",
+  "news & politics", "how-to & style", "film & animation",
+  "science & technology", "travel & events", "autos & vehicles",
+  "pets & animals",
 ]);
 
 const CATEGORY_MAP: Record<string, string> = {
