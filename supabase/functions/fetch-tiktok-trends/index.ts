@@ -7,7 +7,7 @@ const corsHeaders = {
 };
 
 const COUNTRIES = ["US", "TR", "IL", "GB", "DE"];
-const PERIODS = ["7", "30"];
+const PERIODS = ["7", "14", "30"];
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -79,7 +79,7 @@ serve(async (req) => {
             related_creators: item.relatedCreators || item.creators || null,
             fetch_date: today,
           }));
-        // Upsert in batches of 25
+        // Upsert into tiktok_trends in batches of 25
         for (let i = 0; i < rows.length; i += 25) {
           const batch = rows.slice(i, i + 25);
           const { error } = await supabase
@@ -90,6 +90,58 @@ serve(async (req) => {
             countryResult.errors.push(`DB batch ${i}: ${error.message}`);
           } else {
             countryResult.inserted += batch.length;
+          }
+        }
+
+        // Also upsert into platform_trends for unified UI
+        const platformRows = rawData.map((item: Record<string, unknown>, idx: number) => {
+          // Map related_creators to related_videos format for the UI
+          const relatedCreators = (item.relatedCreators || item.creators || []) as any[];
+          const relatedVideos = Array.isArray(relatedCreators)
+            ? relatedCreators.map((c: any) => ({
+                video_id: "",
+                title: "",
+                thumbnail_url: c.avatar || c.cover || "",
+                url: c.profileUrl || "",
+                channel_title: c.nickName || c.nickname || "",
+                channel_url: c.profileUrl || "",
+                avatar: c.avatar || c.cover || "",
+                nickName: c.nickName || c.nickname || "",
+                profileUrl: c.profileUrl || "",
+              }))
+            : [];
+
+          const industryName = (item.industryName as string) || null;
+          // Map TikTok industry names to categories
+          const category = industryName || "General";
+
+          return {
+            platform: "tiktok",
+            country_code: country,
+            topic: (item.hashtag as string) || (item.name as string) || "unknown",
+            category,
+            rank: (item.rank as number) || idx + 1,
+            rank_diff: (item.rankDiff as number) || null,
+            video_count: (item.videoCount as number) || 0,
+            view_count: (item.viewCount as number) || 0,
+            engagement_count: null,
+            is_new: (item.isNew as boolean) || (item.markedAsNew as boolean) || false,
+            period: parseInt(periodDays, 10),
+            trending_histogram: item.trendingHistogram || item.histogram || null,
+            related_videos: relatedVideos.length > 0 ? relatedVideos : null,
+            source_url: (item.trendLink as string) || (item.link as string) || null,
+            fetch_date: today,
+          };
+        });
+
+        for (let i = 0; i < platformRows.length; i += 25) {
+          const batch = platformRows.slice(i, i + 25);
+          const { error } = await supabase
+            .from("platform_trends")
+            .upsert(batch, { onConflict: "platform,country_code,topic,category,period,fetch_date" });
+
+          if (error) {
+            countryResult.errors.push(`platform_trends batch ${i}: ${error.message}`);
           }
         }
       } catch (err) {
