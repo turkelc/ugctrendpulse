@@ -198,12 +198,23 @@ serve(async (req) => {
             s + parseInt(v.statistics?.likeCount || "0", 10) +
             parseInt(v.statistics?.commentCount || "0", 10), 0);
 
-          const relatedVideos = topicVids.slice(0, 2).map((v: any) => ({
-            video_id: v.id,
-            title: v.snippet?.title || "",
-            thumbnail_url: v.snippet?.thumbnails?.high?.url || "",
-            url: `https://www.youtube.com/watch?v=${v.id}`,
-          }));
+          const relatedVideos = topicVids.slice(0, 2).map((v: any) => {
+            const channelId = v.snippet?.channelId || "";
+            const customUrl = v.snippet?.customUrl; // e.g. @handle
+            const channelUrl = customUrl
+              ? `https://www.youtube.com/${customUrl}`
+              : channelId
+                ? `https://www.youtube.com/channel/${channelId}`
+                : "";
+            return {
+              video_id: v.id,
+              title: v.snippet?.title || "",
+              thumbnail_url: v.snippet?.thumbnails?.high?.url || "",
+              url: `https://www.youtube.com/watch?v=${v.id}`,
+              channel_title: v.snippet?.channelTitle || "",
+              channel_url: channelUrl,
+            };
+          });
 
           platformRows.push({
             platform: "youtube",
