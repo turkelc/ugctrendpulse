@@ -11,6 +11,9 @@ export interface RelatedVideo {
   url: string;
   channel_title?: string;
   channel_url?: string;
+  avatar?: string;
+  nickName?: string;
+  profileUrl?: string;
 }
 
 export interface TrendVideo {

@@ -39,6 +39,31 @@ export function useTrends() {
   const [error, setError] = useState<string | null>(null);
   const [categories, setCategories] = useState<string[]>([]);
 
+  const applyPlatformTrendFilters = <T extends ReturnType<typeof supabase.from<"platform_trends">>>(
+    query: T,
+    filters: TrendFilters,
+    countryCode: string,
+    period?: number,
+  ) => {
+    let nextQuery = query.eq("country_code", countryCode);
+
+    if (typeof period === "number") {
+      nextQuery = nextQuery.eq("period", period);
+    }
+
+    if (filters.platform === "tiktok") {
+      nextQuery = nextQuery.eq("platform", "tiktok");
+    } else if (filters.platform === "youtube") {
+      nextQuery = nextQuery.eq("platform", "youtube");
+    }
+
+    if (filters.industry && filters.industry !== "All Industries" && filters.industry !== "All Categories") {
+      nextQuery = nextQuery.eq("category", filters.industry);
+    }
+
+    return nextQuery;
+  };
+
   const normalizeTrendingHistogram = (histogram: unknown): number[] => {
     if (!Array.isArray(histogram)) return [];
     return histogram
@@ -83,6 +108,9 @@ export function useTrends() {
         url: v.url ?? "",
         channel_title: v.channel_title ?? v.author ?? v.nickName ?? "",
         channel_url: v.channel_url ?? v.profileUrl ?? "",
+        avatar: v.avatar ?? "",
+        nickName: v.nickName ?? v.channel_title ?? v.author ?? "",
+        profileUrl: v.profileUrl ?? v.channel_url ?? v.url ?? "",
       }));
 
     const relatedCreators = row.platform === "tiktok"
@@ -123,22 +151,15 @@ export function useTrends() {
       const period = parseInt(filters.period, 10);
       const today = new Date().toISOString().split("T")[0];
 
-      let query = supabase
-        .from("platform_trends")
-        .select("*")
-        .eq("country_code", countryCode)
-        .eq("period", period)
+      let query = applyPlatformTrendFilters(
+        supabase.from("platform_trends").select("*"),
+        filters,
+        countryCode,
+        period,
+      )
         .eq("fetch_date", today)
         .order("rank", { ascending: true })
         .limit(200);
-
-      if (filters.platform !== "all") {
-        query = query.eq("platform", filters.platform);
-      }
-
-      if (filters.industry && filters.industry !== "All Industries" && filters.industry !== "All Categories") {
-        query = query.eq("category", filters.industry);
-      }
 
       const { data, error: dbError } = await query;
       if (dbError) throw new Error(dbError.message);
@@ -147,21 +168,15 @@ export function useTrends() {
 
       // Fallback to latest date if no today data
       if (!rows || rows.length === 0) {
-        let fbQuery = supabase
-          .from("platform_trends")
-          .select("*")
-          .eq("country_code", countryCode)
-          .eq("period", period)
+        let fbQuery = applyPlatformTrendFilters(
+          supabase.from("platform_trends").select("*"),
+          filters,
+          countryCode,
+          period,
+        )
           .order("fetch_date", { ascending: false })
           .order("rank", { ascending: true })
           .limit(200);
-
-        if (filters.platform !== "all") {
-          fbQuery = fbQuery.eq("platform", filters.platform);
-        }
-        if (filters.industry && filters.industry !== "All Industries" && filters.industry !== "All Categories") {
-          fbQuery = fbQuery.eq("category", filters.industry);
-        }
 
         const { data: fbData, error: fbError } = await fbQuery;
         if (fbError) throw new Error(fbError.message);
