@@ -1,6 +1,7 @@
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { AspectRatio } from "@/components/ui/aspect-ratio";
 import { Hash, Eye, Film, ExternalLink, Sparkles, Play, ThumbsUp, Users } from "lucide-react";
 import { useI18n } from "@/i18n/I18nContext";
 import type { PlatformTrend } from "@/types/trends";
@@ -61,6 +62,11 @@ export function TrendCard({ trend }: TrendCardProps) {
   const { t } = useI18n();
   const isTikTok = trend.platform === "tiktok";
   const isYouTube = trend.platform === "youtube";
+
+  const previewVideos = trend.relatedVideos.filter((video) => video.url).slice(0, 3);
+  const topChannels = [...new Map(trend.relatedVideos.map((v) => [v.channel_title, v])).values()]
+    .filter((video) => video.channel_title)
+    .slice(0, 4);
 
   const topicUrl = isTikTok
     ? `https://www.tiktok.com/tag/${encodeURIComponent(trend.topic)}`
@@ -135,34 +141,36 @@ export function TrendCard({ trend }: TrendCardProps) {
         )}
 
         {/* Example Videos (from related_videos) */}
-        {trend.relatedVideos.length > 0 && (
+        {previewVideos.length > 0 && (
           <div className="pt-2 border-t border-border/50 space-y-3">
             <p className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
               <Play className="h-3.5 w-3.5 text-primary" />
               {t("card.popularVideos")}
             </p>
             <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-thin">
-              {trend.relatedVideos.slice(0, 3).map((video, idx) => (
+              {previewVideos.map((video, idx) => (
                 <a
                   key={idx}
                   href={video.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex-shrink-0 w-[130px] group/vid"
+                  className={`flex-shrink-0 group/vid ${isTikTok ? "w-[112px]" : "w-[130px]"}`}
                 >
-                  <div className="rounded-lg overflow-hidden bg-secondary/30 aspect-video mb-1.5">
-                    {video.thumbnail_url ? (
-                      <img
-                        src={video.thumbnail_url}
-                        alt={video.title}
-                        className="w-full h-full object-cover"
-                        loading="lazy"
-                      />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center">
-                        <Play className="h-5 w-5 text-muted-foreground" />
-                      </div>
-                    )}
+                  <div className="rounded-lg overflow-hidden bg-secondary/30 mb-1.5">
+                    <AspectRatio ratio={isTikTok ? 9 / 16 : 16 / 9}>
+                      {video.thumbnail_url ? (
+                        <img
+                          src={video.thumbnail_url}
+                          alt={video.title}
+                          className="w-full h-full object-cover"
+                          loading="lazy"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center">
+                          <Play className="h-5 w-5 text-muted-foreground" />
+                        </div>
+                      )}
+                    </AspectRatio>
                   </div>
                   <p className="text-[11px] text-foreground leading-tight line-clamp-2 group-hover/vid:text-primary transition-colors">
                     {video.title.length > 40 ? video.title.slice(0, 40) + "…" : video.title}
@@ -179,16 +187,14 @@ export function TrendCard({ trend }: TrendCardProps) {
         )}
 
         {/* YouTube: Top Channels */}
-        {isYouTube && trend.relatedVideos.length > 0 && (
+        {isYouTube && topChannels.length > 0 && (
           <div className="pt-2 border-t border-border/50">
             <p className="text-xs text-muted-foreground mb-2 flex items-center gap-1.5">
               <Users className="h-3.5 w-3.5 text-primary" />
               {t("card.topChannels")}
             </p>
             <div className="flex flex-wrap gap-2">
-              {[...new Map(trend.relatedVideos.map((v) => [v.channel_title, v])).values()]
-                .slice(0, 4)
-                .map((video, idx) => (
+              {topChannels.map((video, idx) => (
                   <a
                     key={idx}
                     href={video.channel_url || "#"}
