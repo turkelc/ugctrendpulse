@@ -17,6 +17,12 @@ function formatNumber(num: number): string {
   return num.toString();
 }
 
+function getInitials(value: string): string {
+  const parts = value.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  return parts.slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("") || "?";
+}
+
 function SparkLine({ data }: { data: number[] }) {
   if (!data || data.length < 2) return null;
 
@@ -63,7 +69,10 @@ export function TrendCard({ trend }: TrendCardProps) {
   const isTikTok = trend.platform === "tiktok";
   const isYouTube = trend.platform === "youtube";
 
-  const previewVideos = trend.relatedVideos.filter((video) => video.url).slice(0, 3);
+  const previewVideos = trend.relatedVideos
+    .filter((video) => (isTikTok ? video.url.includes("/video/") : Boolean(video.url)))
+    .slice(0, 3);
+  const tiktokPreviewAvatar = trend.relatedVideos.find((item) => item.avatar || item.nickName) ?? trend.relatedCreators[0];
   const topChannels = [...new Map(trend.relatedVideos.map((v) => [v.channel_title, v])).values()]
     .filter((video) => video.channel_title)
     .slice(0, 4);
@@ -158,7 +167,18 @@ export function TrendCard({ trend }: TrendCardProps) {
                 >
                   <div className="rounded-lg overflow-hidden bg-secondary/30 mb-1.5">
                     <AspectRatio ratio={isTikTok ? 9 / 16 : 16 / 9}>
-                      {video.thumbnail_url ? (
+                      {isTikTok ? (
+                        <div className="flex h-full w-full items-center justify-center bg-secondary/40">
+                          <Avatar className="h-16 w-16 border border-border/60">
+                            {tiktokPreviewAvatar?.avatar ? (
+                              <AvatarImage src={tiktokPreviewAvatar.avatar} alt={tiktokPreviewAvatar.nickName ?? trend.topic} />
+                            ) : null}
+                            <AvatarFallback className="bg-primary/20 text-primary text-sm font-semibold">
+                              {getInitials(tiktokPreviewAvatar?.nickName ?? trend.topic)}
+                            </AvatarFallback>
+                          </Avatar>
+                        </div>
+                      ) : video.thumbnail_url ? (
                         <img
                           src={video.thumbnail_url}
                           alt={video.title}
@@ -230,9 +250,9 @@ export function TrendCard({ trend }: TrendCardProps) {
                   className="flex items-center gap-1.5 rounded-full bg-secondary/50 px-2 py-1 hover:bg-secondary transition-colors"
                 >
                   <Avatar className="h-5 w-5">
-                    <AvatarImage src={creator.avatar} alt={creator.nickName} />
+                      {creator.avatar ? <AvatarImage src={creator.avatar} alt={creator.nickName} /> : null}
                     <AvatarFallback className="text-[8px]">
-                      {creator.nickName.charAt(0)}
+                        {getInitials(creator.nickName)}
                     </AvatarFallback>
                   </Avatar>
                   <span className="text-xs text-foreground truncate max-w-[80px]">
