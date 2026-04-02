@@ -39,8 +39,8 @@ export function useTrends() {
   const [error, setError] = useState<string | null>(null);
   const [categories, setCategories] = useState<string[]>([]);
 
-  const applyPlatformTrendFilters = <T extends ReturnType<typeof supabase.from<"platform_trends">>>(
-    query: T,
+  const applyPlatformTrendFilters = (
+    query: any,
     filters: TrendFilters,
     countryCode: string,
     period?: number,
