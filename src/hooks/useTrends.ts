@@ -10,6 +10,29 @@ const COUNTRY_MAP: Record<string, string> = {
   "Germany": "DE",
 };
 
+const SCRIPT_RULES = [
+  {
+    pattern: /\p{Script=Cyrillic}/u,
+    allowedCountries: new Set(["RU", "UA", "BY", "KZ"]),
+  },
+  {
+    pattern: /\p{Script=Arabic}/u,
+    allowedCountries: new Set(["SA", "AE", "EG", "IR", "IQ", "JO", "LB", "MA", "DZ", "TN", "QA", "KW", "OM", "BH", "YE", "SY", "PS"]),
+  },
+  {
+    pattern: /\p{Script=Hebrew}/u,
+    allowedCountries: new Set(["IL"]),
+  },
+] as const;
+
+const isTopicAllowedForCountry = (topic: unknown, countryCode: string) => {
+  if (typeof topic !== "string" || !topic.trim()) return false;
+
+  return SCRIPT_RULES.every(
+    ({ pattern, allowedCountries }) => !pattern.test(topic) || allowedCountries.has(countryCode),
+  );
+};
+
 export function useTrends() {
   const [trends, setTrends] = useState<PlatformTrend[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -47,24 +70,29 @@ export function useTrends() {
   };
 
   const mapRow = (row: any): PlatformTrend => {
-    const relatedVideos = Array.isArray(row.related_videos)
-      ? (row.related_videos as any[]).map((v: any) => ({
-          video_id: v.video_id ?? v.id ?? "",
-          title: v.title ?? "",
-          thumbnail_url: v.thumbnail_url ?? v.cover ?? "",
-          url: v.url ?? "",
-          channel_title: v.channel_title ?? v.nickName ?? "",
-          channel_url: v.channel_url ?? v.profileUrl ?? "",
-        }))
-      : [];
+    const relatedEntries = Array.isArray(row.related_videos) ? (row.related_videos as any[]) : [];
+    const isTikTokVideoEntry = (entry: any) =>
+      typeof entry?.url === "string" && entry.url.includes("/video/");
 
-    // For tiktok rows from platform_trends, related_videos may contain creator data
-    const relatedCreators = row.platform === "tiktok" && Array.isArray(row.related_videos)
-      ? (row.related_videos as any[]).map((c: any) => ({
-          avatar: c.avatar ?? c.thumbnail_url ?? "",
-          nickName: c.nickName ?? c.channel_title ?? "",
-          profileUrl: c.profileUrl ?? c.channel_url ?? "",
-        }))
+    const relatedVideos = relatedEntries
+      .filter((entry) => row.platform !== "tiktok" || isTikTokVideoEntry(entry))
+      .map((v: any) => ({
+        video_id: v.video_id ?? v.id ?? "",
+        title: v.title ?? v.desc ?? "",
+        thumbnail_url: v.thumbnail_url ?? v.cover ?? v.avatar ?? "",
+        url: v.url ?? "",
+        channel_title: v.channel_title ?? v.author ?? v.nickName ?? "",
+        channel_url: v.channel_url ?? v.profileUrl ?? "",
+      }));
+
+    const relatedCreators = row.platform === "tiktok"
+      ? relatedEntries
+          .filter((entry) => !isTikTokVideoEntry(entry) && (entry.avatar || entry.profileUrl || entry.nickName))
+          .map((c: any) => ({
+            avatar: c.avatar ?? c.thumbnail_url ?? c.cover ?? "",
+            nickName: c.nickName ?? c.channel_title ?? c.author ?? "",
+            profileUrl: c.profileUrl ?? c.channel_url ?? c.url ?? "",
+          }))
       : [];
 
     const topVideos: any[] = [];
@@ -148,7 +176,23 @@ export function useTrends() {
         rows = fbData.filter((d) => d.fetch_date === latestDate);
       }
 
-      let mapped = rows.map(mapRow);
+        rows = rows.filter((row) => {
+          if (row.country_code !== countryCode) return false;
+          if (filters.platform !== "all" && row.platform !== filters.platform) return false;
+          if (row.platform === "tiktok" && !isTopicAllowedForCountry(row.topic, row.country_code ?? countryCode)) {
+            return false;
+          }
+
+          return true;
+        });
+
+        if (rows.length === 0) {
+          setTrends([]);
+          setError("No trends found for this selection.");
+          return;
+        }
+
+        let mapped = rows.map(mapRow);
 
       if (filters.onlyNew) {
         mapped = mapped.filter((t) => t.isNew);
