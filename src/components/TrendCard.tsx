@@ -159,48 +159,78 @@ export function TrendCard({ trend }: TrendCardProps) {
               {previewVideos.map((video, idx) => {
                 const thumbUrl = video.thumbnail_url || video.avatar || "";
                 const authorName = video.nickName || video.channel_title || "";
+                const tiktokVideoId = isTikTok
+                  ? video.video_id || video.url.match(/\/video\/(\d+)/)?.[1] || ""
+                  : "";
+
                 return (
-                  <a
+                  <div
                     key={idx}
-                    href={video.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
                     className={`flex-shrink-0 group/vid ${isTikTok ? "w-[72px]" : "w-[130px]"}`}
                   >
                     <div className="rounded-lg overflow-hidden bg-secondary/30 mb-1.5">
                       <AspectRatio ratio={isTikTok ? 9 / 16 : 16 / 9}>
-                        {thumbUrl ? (
-                          <img
-                            src={thumbUrl}
-                            alt={video.title || authorName}
-                            className="w-full h-full object-cover"
+                        {isTikTok && tiktokVideoId ? (
+                          <iframe
+                            src={`https://www.tiktok.com/player/v1/${tiktokVideoId}?controls=0&description=0&music_info=0&rel=0`}
+                            title={video.title || authorName || trend.topic}
+                            className="h-full w-full border-0"
                             loading="lazy"
-                            onError={(e) => {
-                              (e.currentTarget as HTMLImageElement).style.display = "none";
-                              const fallback = e.currentTarget.nextElementSibling as HTMLElement;
-                              if (fallback) fallback.style.display = "flex";
-                            }}
+                            allow="autoplay; encrypted-media; picture-in-picture"
+                            allowFullScreen
                           />
-                        ) : null}
-                        <div
-                          className="w-full h-full items-center justify-center bg-secondary/40"
-                          style={{ display: thumbUrl ? "none" : "flex" }}
-                        >
-                          <span className="text-xs font-semibold text-primary">
-                            {getInitials(authorName || trend.topic)}
-                          </span>
-                        </div>
+                        ) : thumbUrl ? (
+                          <a
+                            href={video.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="block h-full w-full"
+                          >
+                            <img
+                              src={thumbUrl}
+                              alt={video.title || authorName}
+                              className="w-full h-full object-cover"
+                              loading="lazy"
+                              onError={(e) => {
+                                (e.currentTarget as HTMLImageElement).style.display = "none";
+                                const fallback = e.currentTarget.nextElementSibling as HTMLElement;
+                                if (fallback) fallback.style.display = "flex";
+                              }}
+                            />
+                            <div
+                              className="w-full h-full items-center justify-center bg-secondary/40"
+                              style={{ display: "none" }}
+                            >
+                              <span className="text-xs font-semibold text-primary">
+                                {getInitials(authorName || trend.topic)}
+                              </span>
+                            </div>
+                          </a>
+                        ) : (
+                          <div className="flex h-full w-full items-center justify-center bg-secondary/40">
+                            <span className="text-xs font-semibold text-primary">
+                              {getInitials(authorName || trend.topic)}
+                            </span>
+                          </div>
+                        )}
                       </AspectRatio>
                     </div>
-                    <p className="text-[10px] text-foreground leading-tight line-clamp-2 group-hover/vid:text-primary transition-colors">
-                      {video.title.length > 40 ? video.title.slice(0, 40) + "…" : video.title}
-                    </p>
+                    <a
+                      href={video.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="block"
+                    >
+                      <p className="text-[10px] text-foreground leading-tight line-clamp-2 group-hover/vid:text-primary transition-colors">
+                        {video.title.length > 40 ? video.title.slice(0, 40) + "…" : video.title}
+                      </p>
+                    </a>
                     {authorName && (
                       <p className="text-[9px] text-muted-foreground mt-0.5 truncate">
                         {authorName}
                       </p>
                     )}
-                  </a>
+                  </div>
                 );
               })}
             </div>
