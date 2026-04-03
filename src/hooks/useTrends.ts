@@ -149,7 +149,31 @@ export function useTrends() {
     try {
       const countryCode = COUNTRY_MAP[filters.country] || "US";
       const period = parseInt(filters.period, 10);
-      const today = new Date().toISOString().split("T")[0];
+
+      // Find the most recent fetch_date for this platform+country+period
+      let dateQuery = supabase
+        .from("platform_trends")
+        .select("fetch_date")
+        .eq("country_code", countryCode)
+        .eq("period", period);
+
+      if (filters.platform !== "all") {
+        dateQuery = dateQuery.eq("platform", filters.platform);
+      }
+
+      const { data: dateRows, error: dateErr } = await dateQuery
+        .order("fetch_date", { ascending: false })
+        .limit(1);
+
+      if (dateErr) throw new Error(dateErr.message);
+
+      if (!dateRows || dateRows.length === 0) {
+        setTrends([]);
+        setError("No trends found for this selection.");
+        return;
+      }
+
+      const latestDate = dateRows[0].fetch_date;
 
       let query = applyPlatformTrendFilters(
         supabase.from("platform_trends").select("*"),
@@ -157,7 +181,7 @@ export function useTrends() {
         countryCode,
         period,
       )
-        .eq("fetch_date", today)
+        .eq("fetch_date", latestDate)
         .order("rank", { ascending: true })
         .limit(200);
 
@@ -166,29 +190,10 @@ export function useTrends() {
 
       let rows = data;
 
-      // Fallback to latest date if no today data
       if (!rows || rows.length === 0) {
-        let fbQuery = applyPlatformTrendFilters(
-          supabase.from("platform_trends").select("*"),
-          filters,
-          countryCode,
-          period,
-        )
-          .order("fetch_date", { ascending: false })
-          .order("rank", { ascending: true })
-          .limit(200);
-
-        const { data: fbData, error: fbError } = await fbQuery;
-        if (fbError) throw new Error(fbError.message);
-
-        if (!fbData || fbData.length === 0) {
-          setTrends([]);
-          setError("No trends found for this selection.");
-          return;
-        }
-
-        const latestDate = fbData[0].fetch_date;
-        rows = fbData.filter((d) => d.fetch_date === latestDate);
+        setTrends([]);
+        setError("No trends found for this selection.");
+        return;
       }
 
         rows = rows.filter((row) => {
