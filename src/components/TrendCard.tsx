@@ -72,7 +72,6 @@ export function TrendCard({ trend }: TrendCardProps) {
   const previewVideos = trend.relatedVideos
     .filter((video) => (isTikTok ? video.url.includes("/video/") : Boolean(video.url)))
     .slice(0, 3);
-  const tiktokPreviewAvatar = trend.relatedVideos.find((item) => item.avatar || item.nickName) ?? trend.relatedCreators[0];
   const topChannels = [...new Map(trend.relatedVideos.map((v) => [v.channel_title, v])).values()]
     .filter((video) => video.channel_title)
     .slice(0, 4);
