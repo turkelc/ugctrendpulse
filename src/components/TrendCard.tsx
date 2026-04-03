@@ -72,7 +72,6 @@ export function TrendCard({ trend }: TrendCardProps) {
   const previewVideos = trend.relatedVideos
     .filter((video) => (isTikTok ? video.url.includes("/video/") : Boolean(video.url)))
     .slice(0, 3);
-  const tiktokPreviewAvatar = trend.relatedVideos.find((item) => item.avatar || item.nickName) ?? trend.relatedCreators[0];
   const topChannels = [...new Map(trend.relatedVideos.map((v) => [v.channel_title, v])).values()]
     .filter((video) => video.channel_title)
     .slice(0, 4);
@@ -157,51 +156,53 @@ export function TrendCard({ trend }: TrendCardProps) {
               {t("card.popularVideos")}
             </p>
             <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-thin">
-              {previewVideos.map((video, idx) => (
-                <a
-                  key={idx}
-                  href={video.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={`flex-shrink-0 group/vid ${isTikTok ? "w-[112px]" : "w-[130px]"}`}
-                >
-                  <div className="rounded-lg overflow-hidden bg-secondary/30 mb-1.5">
-                    <AspectRatio ratio={isTikTok ? 9 / 16 : 16 / 9}>
-                      {isTikTok ? (
-                        <div className="flex h-full w-full items-center justify-center bg-secondary/40">
-                          <Avatar className="h-16 w-16 border border-border/60">
-                            {tiktokPreviewAvatar?.avatar ? (
-                              <AvatarImage src={tiktokPreviewAvatar.avatar} alt={tiktokPreviewAvatar.nickName ?? trend.topic} />
-                            ) : null}
-                            <AvatarFallback className="bg-primary/20 text-primary text-sm font-semibold">
-                              {getInitials(tiktokPreviewAvatar?.nickName ?? trend.topic)}
-                            </AvatarFallback>
-                          </Avatar>
+              {previewVideos.map((video, idx) => {
+                const thumbUrl = video.thumbnail_url || video.avatar || "";
+                const authorName = video.nickName || video.channel_title || "";
+                return (
+                  <a
+                    key={idx}
+                    href={video.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`flex-shrink-0 group/vid ${isTikTok ? "w-[72px]" : "w-[130px]"}`}
+                  >
+                    <div className="rounded-lg overflow-hidden bg-secondary/30 mb-1.5">
+                      <AspectRatio ratio={isTikTok ? 9 / 16 : 16 / 9}>
+                        {thumbUrl ? (
+                          <img
+                            src={thumbUrl}
+                            alt={video.title || authorName}
+                            className="w-full h-full object-cover"
+                            loading="lazy"
+                            onError={(e) => {
+                              (e.currentTarget as HTMLImageElement).style.display = "none";
+                              const fallback = e.currentTarget.nextElementSibling as HTMLElement;
+                              if (fallback) fallback.style.display = "flex";
+                            }}
+                          />
+                        ) : null}
+                        <div
+                          className="w-full h-full items-center justify-center bg-secondary/40"
+                          style={{ display: thumbUrl ? "none" : "flex" }}
+                        >
+                          <span className="text-xs font-semibold text-primary">
+                            {getInitials(authorName || trend.topic)}
+                          </span>
                         </div>
-                      ) : video.thumbnail_url ? (
-                        <img
-                          src={video.thumbnail_url}
-                          alt={video.title}
-                          className="w-full h-full object-cover"
-                          loading="lazy"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center">
-                          <Play className="h-5 w-5 text-muted-foreground" />
-                        </div>
-                      )}
-                    </AspectRatio>
-                  </div>
-                  <p className="text-[11px] text-foreground leading-tight line-clamp-2 group-hover/vid:text-primary transition-colors">
-                    {video.title.length > 40 ? video.title.slice(0, 40) + "…" : video.title}
-                  </p>
-                  {video.channel_title && (
-                    <p className="text-[10px] text-muted-foreground mt-0.5 truncate">
-                      {video.channel_title}
+                      </AspectRatio>
+                    </div>
+                    <p className="text-[10px] text-foreground leading-tight line-clamp-2 group-hover/vid:text-primary transition-colors">
+                      {video.title.length > 40 ? video.title.slice(0, 40) + "…" : video.title}
                     </p>
-                  )}
-                </a>
-              ))}
+                    {authorName && (
+                      <p className="text-[9px] text-muted-foreground mt-0.5 truncate">
+                        {authorName}
+                      </p>
+                    )}
+                  </a>
+                );
+              })}
             </div>
           </div>
         )}
