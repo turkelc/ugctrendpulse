@@ -209,8 +209,8 @@ serve(async (req) => {
               }
               nextPageToken = data.nextPageToken;
               if (!nextPageToken) break;
-            } catch (e) {
-              console.error(`Fetch error ${country}/${catName} p${page}:`, e.message);
+            } catch (e: any) {
+              console.error(`Fetch error ${country}/${catName} p${page}:`, e?.message);
               break;
             }
           }
@@ -349,8 +349,8 @@ serve(async (req) => {
               if (error) console.error(`Enriched upsert error:`, error.message);
               phase2Videos += enrichedRows.length;
             }
-          } catch (e) {
-            console.error(`Search error ${country}/${keyword}:`, e.message);
+          } catch (e: any) {
+            console.error(`Search error ${country}/${keyword}:`, e?.message);
           }
         }
       }
@@ -585,7 +585,7 @@ serve(async (req) => {
     });
   } catch (err) {
     console.error("fetch-youtube-trends error:", err);
-    return new Response(JSON.stringify({ error: err.message }), {
+    return new Response(JSON.stringify({ error: (err as any)?.message }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
