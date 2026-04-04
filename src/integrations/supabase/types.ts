@@ -137,6 +137,7 @@ export type Database = {
       youtube_trends_enriched: {
         Row: {
           category_id: string | null
+          channel_id: string | null
           channel_title: string | null
           comment_count: number | null
           country_code: string
@@ -155,6 +156,7 @@ export type Database = {
         }
         Insert: {
           category_id?: string | null
+          channel_id?: string | null
           channel_title?: string | null
           comment_count?: number | null
           country_code: string
@@ -173,6 +175,7 @@ export type Database = {
         }
         Update: {
           category_id?: string | null
+          channel_id?: string | null
           channel_title?: string | null
           comment_count?: number | null
           country_code?: string
@@ -194,6 +197,7 @@ export type Database = {
       youtube_trends_raw: {
         Row: {
           category_id: string | null
+          channel_id: string | null
           channel_title: string | null
           comment_count: number | null
           country_code: string
@@ -211,6 +215,7 @@ export type Database = {
         }
         Insert: {
           category_id?: string | null
+          channel_id?: string | null
           channel_title?: string | null
           comment_count?: number | null
           country_code: string
@@ -228,6 +233,7 @@ export type Database = {
         }
         Update: {
           category_id?: string | null
+          channel_id?: string | null
           channel_title?: string | null
           comment_count?: number | null
           country_code?: string
