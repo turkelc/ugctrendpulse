@@ -64,7 +64,11 @@ const TOPIC_BLACKLIST = new Set([
 "trump","america","world","global","nation","country","city",
 "samsung","iphone","apple","android","phone","tech","device",
 "kedi","köpek","sport","kız","final","efsane","olmak","maç",
-"seek","samsung",
+"seek","samsung", "hilarious","scene","way","even","didn","won","part2","funnyvideo",
+"police","creative","respect","drones","cats","emotional","satisfying",
+"commentary","girlfriend","romantic","wedding","shortsvideo","şakalar",
+"sahneler","duygusal","yorumları","turkish","tek","den","erkan",
+"goal","art","yemek","şakalar",
   // Generic English verbs & noise
   "anlar","girl","ring","shot","boy","join","content","screen","other","try",
   "beat","here","aur","support","everything","old","shows","look","come","back",
@@ -119,8 +123,8 @@ function extractNgrams(text: string): string[] {
     // Unigram
     ngrams.push(valid[i]!);
     // Bigram — both tokens must be valid and consecutive
-    if (i + 1 < valid.length && valid[i + 1]) {
-      ngrams.push(`${valid[i]} ${valid[i + 1]}`);
+if (i + 1 < valid.length && valid[i + 1] && valid[i] !== valid[i + 1]) {
+  ngrams.push(`${valid[i]} ${valid[i + 1]}`);
       // Trigram
       if (i + 2 < valid.length && valid[i + 2]) {
         ngrams.push(`${valid[i]} ${valid[i + 1]} ${valid[i + 2]}`);
