@@ -17,6 +17,8 @@ const CATEGORY_MAP: Record<string, string> = {
   "27": "Education", "28": "Science & Technology",
 };
 
+const RELEVANCE_LANG: Record<string, string> = { "US": "en", "TR": "tr" };
+
 const EN_STOPWORDS = new Set("the,a,an,is,are,was,were,be,been,have,has,had,do,does,did,will,would,can,could,should,may,might,shall,must,to,of,in,on,at,for,with,by,from,up,about,into,through,and,or,but,if,then,so,as,that,this,these,those,it,its,i,you,he,she,we,they,my,your,his,her,our,their,vs,ft,feat,new,get,got,how,what,when,where,why,who,just,all,more,out,no,not,also,only,now,im,ive,dont,doesnt,didnt,wont,cant,isnt,arent,wasnt,werent,id,ill,thats,heres,whats,whos,lets,after,before,during,while,because,although,however,therefore,moreover,furthermore,meanwhile,instead,despite,without,within,between,among,around,against,along,across,behind,below,above,near,next,over,under,until,upon,whether,which,whose,whom,each,every,both,either,neither,few,many,much,several,some,any,enough,rather,quite,very,too,almost,already,still,yet,never,always,often,usually,sometimes,perhaps,maybe,probably,certainly,especially,particularly,generally,recently,finally,simply,clearly,quickly,slowly,easily,highly,truly,really,actually,basically,literally,obviously,subscribe,like,comment,share,follow,notification,bell,click,link,sponsor,ad,promo,code,discount,offer,deal,free,win,giveaway,contest,challenge,official,music,video,audio,live,stream,upload,watch,views,subscribers,followers,channel,playlist,episode,season,part,series,compilation,best,top,worst,most,least,first,last,ever,versus,react,reaction,review,unboxing,haul,trying,testing,hacks,tips,tricks,tutorial,diy,making,building,creating,complete,entire,whole,real,fake,true,false,right,wrong,great,amazing,awesome,incredible,insane,crazy,wild,epic,legendary,secret,hidden,rare,exclusive,day,week,month,year,time,today,yesterday,tomorrow,morning,night,evening,short,shorts,breaking,news,politics,viral,trending,fyp,gaming,gameplay,vlog,daily,life".split(","));
 
 const TR_STOPWORDS = new Set("bir,bu,şu,o,ve,ile,de,da,ki,mi,mı,mu,mü,için,olan,gibi,kadar,daha,en,ne,nasıl,hangi,neden,ama,fakat,veya,ya,hem,ben,sen,biz,siz,onlar,benim,senin,onun,bizim,sizin,çok,hiç,az,tam,sadece,zaten,artık,hep,her,bazı,tüm,yani,şimdi,sonra,önce,bugün,dün,yarın,sabah,akşam,gece,hafta,ay,yıl,burada,orada,şurada,buraya,oraya,içinde,dışında,üstünde,altında,yanında,önünde,arkasında,kim,nerede,zaman,mısın,misin,musun,müsün,mıyım,miyim,tır,tir,tur,tür,dır,dir,dur,dür,abone,beğen,yorum,paylaş,bildirim,tıkla,sponsorlu,reklam,ücretsiz,kazan,yarışma,resmi,müzik,video,ses,canlı,yayın,yükle,izle,görüntüleme,takipçi,hayran,kanal,bölüm,sezon,kısım,seri,derleme,iyi,kötü,harika,muhteşem,inanılmaz,çılgın,gizli,nadir,özel,tepki,inceleme,deneme,ipucu,numara,yapmak,oluştur,shorts,short,haber,haberler,haberleri,son,dakika,gündem,keşfet,reels,tiktok,instagram,youtube,eğlence,komedi,komik,mizah,parodi,oyun,oyunlar,seyret,bak".split(","));
@@ -24,6 +26,18 @@ const TR_STOPWORDS = new Set("bir,bu,şu,o,ve,ile,de,da,ki,mi,mı,mu,mü,için,o
 const ALL_STOPWORDS = new Set([...EN_STOPWORDS, ...TR_STOPWORDS]);
 
 const URL_JUNK = new Set("https,http,www,com,org,net,youtube,youtu,watch,twitter,instagram,facebook,tiktok,twitch,discord,patreon,spotify,apple,amazon,google,linkedin,reddit,tumblr,snapchat,whatsapp,telegram,bit,goo,linktr,href,html,php,asp,jpg,png,gif,svg,mp4,mp3,wav,pdf,doc,utm,source,medium,campaign,ref,aff,merch,store,shop,bio,linkinbio,beacons,carrd".split(","));
+
+// Post-normalization blacklist — applied AFTER keyword extraction
+const TOPIC_BLACKLIST = new Set([
+  "funny","comedy","edit","full","show","love","videos","dizi","yeni","türkiye",
+  "shortvideo","ytshorts","youtubeshorts","moments","world","game","made","one",
+  "don","home","fun","dance","movie","ranking","family","papa","mehndi","dizisi",
+  "videolar","futbol","serial","hindi","dangal","newepisode","shorts","short",
+  "video","music","song","new","like","subscribe","watch","best","top","good",
+  "great","amazing","awesome","official","live","stream","clip","clips","reaction",
+  "reactions","review","highlights","compilation","vlog","daily","trending","viral",
+  "fyp","reels","tiktok","instagram","youtube","gaming","gameplay",
+]);
 
 function extractKeywords(text: string): string[] {
   const cleaned = text.replace(/https?:\/\/[^\s]+/g, " ").toLowerCase();
@@ -45,6 +59,10 @@ function extractKeywordsFromVideo(item: any, includeDescription = false): string
   return extractKeywords(parts.join(" "));
 }
 
+function normalizeForComparison(s: string): string {
+  return s.toLowerCase().replace(/[\s\p{P}\p{S}]+/gu, "");
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -61,7 +79,6 @@ serve(async (req) => {
     const today = new Date().toISOString().split("T")[0];
     let quotaUsed = 0;
 
-    // Parse optional phase parameter
     let body: any = {};
     try { body = await req.json(); } catch {}
     const skipPhase1 = body.skipPhase1 === true;
@@ -154,7 +171,7 @@ serve(async (req) => {
     }
 
     // ═══════════════════════════════════════════
-    // PHASE 2: Search enrichment (keyword extraction + search)
+    // PHASE 2: Search enrichment
     // ═══════════════════════════════════════════
     let phase2Calls = 0;
     let phase2Videos = 0;
@@ -162,7 +179,6 @@ serve(async (req) => {
     if (!skipPhase2) {
       console.log("=== PHASE 2: Keyword extraction + search ===");
 
-      // Extract keywords from all raw videos in DB
       const topKeywords: Map<string, string[]> = new Map();
 
       for (const country of COUNTRIES) {
@@ -189,17 +205,17 @@ serve(async (req) => {
         console.log(`${country} top keywords: ${sorted.slice(0, 10).map(([k, v]) => `${k}(${v})`).join(", ")}...`);
       }
 
-      // Search enrichment
       const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
       let quotaExhausted = false;
 
       for (const country of COUNTRIES) {
         if (quotaExhausted) break;
         const keywords = topKeywords.get(country) || [];
+        const lang = RELEVANCE_LANG[country] || "en";
         for (const keyword of keywords) {
           if (quotaExhausted) break;
 
-          const searchUrl = `https://www.googleapis.com/youtube/v3/search?part=snippet&q=${encodeURIComponent(keyword)}&type=video&order=viewCount&publishedAfter=${encodeURIComponent(sevenDaysAgo)}&regionCode=${country}&maxResults=50&key=${YOUTUBE_API_KEY}`;
+          const searchUrl = `https://www.googleapis.com/youtube/v3/search?part=snippet&q=${encodeURIComponent(keyword)}&type=video&order=viewCount&publishedAfter=${encodeURIComponent(sevenDaysAgo)}&regionCode=${country}&relevanceLanguage=${lang}&maxResults=50&key=${YOUTUBE_API_KEY}`;
 
           try {
             const resp = await fetch(searchUrl);
@@ -215,7 +231,6 @@ serve(async (req) => {
             const videoIds = (data.items || []).map((item: any) => item.id?.videoId).filter(Boolean);
             if (videoIds.length === 0) continue;
 
-            // Get full details
             const detResp = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics&id=${videoIds.join(",")}&key=${YOUTUBE_API_KEY}`);
             quotaUsed++;
             if (!detResp.ok) continue;
@@ -261,7 +276,6 @@ serve(async (req) => {
     // ═══════════════════════════════════════════
     console.log("=== PHASE 3: Aggregation ===");
 
-    // Fetch all videos from both tables — skip description to save memory
     const LITE_COLS = "video_id, title, tags, view_count, like_count, comment_count, thumbnail_url, channel_title, category_id, published_at";
     const allVideos: Map<string, any[]> = new Map();
     for (const country of COUNTRIES) {
@@ -287,39 +301,68 @@ serve(async (req) => {
       console.log(`${country}: ${dedupMap.size} unique videos for aggregation`);
     }
 
-    // Build keyword -> video mapping per country
     const periods = [7, 14, 30];
     const topicSummary: Map<string, number> = new Map();
+    const filterStats: Map<string, any> = new Map();
 
     for (const country of COUNTRIES) {
       const videos = allVideos.get(country)!;
-      // Lightweight: only store video refs (no full objects) per keyword
       const kwCount: Map<string, number> = new Map();
       const kwViews: Map<string, number> = new Map();
       const kwEngagement: Map<string, number> = new Map();
+      const kwChannels: Map<string, Set<string>> = new Map(); // unique channels per keyword
       const kwVideos: Map<string, {id:string,title:string,thumb:string,ch:string,cat:string,pub:string|null,vc:number}[]> = new Map();
 
       for (const v of videos) {
         const kws = extractKeywordsFromVideo(v);
         const unique = new Set(kws);
-        const lite = {id:v.video_id, title:v.title, thumb:v.thumbnail_url||"", ch:v.channel_title||"", cat:v.category_id||"", pub:v.published_at, vc:v.view_count||0};
+        const ch = v.channel_title || "";
+        const lite = {id:v.video_id, title:v.title, thumb:v.thumbnail_url||"", ch, cat:v.category_id||"", pub:v.published_at, vc:v.view_count||0};
         const eng = (v.like_count||0) + (v.comment_count||0);
         for (const kw of unique) {
           kwCount.set(kw, (kwCount.get(kw)||0) + 1);
           kwViews.set(kw, (kwViews.get(kw)||0) + (v.view_count||0));
           kwEngagement.set(kw, (kwEngagement.get(kw)||0) + eng);
+          if (!kwChannels.has(kw)) kwChannels.set(kw, new Set());
+          if (ch) kwChannels.get(kw)!.add(ch.toLowerCase());
           if (!kwVideos.has(kw)) kwVideos.set(kw, []);
           const arr = kwVideos.get(kw)!;
-          if (arr.length < 10) arr.push(lite); // keep only top 10 per keyword
+          if (arr.length < 10) arr.push(lite);
         }
       }
 
-      // Filter: min 5 videos
-      const validKws = [...kwCount.entries()]
-        .filter(([, count]) => count >= 5)
+      // Apply filters
+      let blacklisted = 0, channelBias = 0, channelName = 0;
+
+      const filteredKws = [...kwCount.entries()]
+        .filter(([kw, count]) => {
+          // Min 5 videos
+          if (count < 5) return false;
+
+          // Blacklist filter (post-normalization)
+          if (TOPIC_BLACKLIST.has(kw)) { blacklisted++; return false; }
+
+          // Channel bias: must have >= 2 unique channels
+          const channels = kwChannels.get(kw);
+          if (!channels || channels.size < 2) { channelBias++; return false; }
+
+          // Channel name filter: if topic matches any channel name in its videos
+          const normKw = normalizeForComparison(kw);
+          const vids = kwVideos.get(kw) || [];
+          const isChannelName = vids.some(v => {
+            const normCh = normalizeForComparison(v.ch);
+            return normCh.length > 0 && (normCh === normKw || normCh.includes(normKw) || normKw.includes(normCh));
+          });
+          if (isChannelName) { channelName++; return false; }
+
+          return true;
+        })
         .sort((a, b) => (kwViews.get(b[0])||0) - (kwViews.get(a[0])||0));
 
-      // Delete ALL existing youtube platform_trends for this country (all periods, all dates)
+      filterStats.set(country, { blacklisted, channelBias, channelName });
+      console.log(`${country} filters: ${blacklisted} blacklisted, ${channelBias} channel-bias, ${channelName} channel-name`);
+
+      // Delete ALL existing youtube platform_trends for this country
       for (const period of periods) {
         const { error: delErr } = await supabase
           .from("platform_trends")
@@ -330,9 +373,30 @@ serve(async (req) => {
         if (delErr) console.error(`Delete error ${country}/p${period}:`, delErr.message);
       }
 
-      // Insert for each period — use simplified data from validKws
+      // Insert for each period
       for (const period of periods) {
-        const topicsForPeriod = validKws.slice(0, 200);
+        let topicsForPeriod = filteredKws.slice(0, 200);
+
+        // Evergreen filter for period=7: exclude topics that existed in older fetch_dates
+        if (period === 7) {
+          const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().split("T")[0];
+          // Check which topics from period=14 existed before 7 days ago
+          const { data: oldTopics } = await supabase
+            .from("platform_trends")
+            .select("topic")
+            .eq("platform", "youtube")
+            .eq("country_code", country)
+            .eq("period", 14)
+            .lt("fetch_date", sevenDaysAgo);
+
+          if (oldTopics && oldTopics.length > 0) {
+            const evergreenSet = new Set(oldTopics.map(t => t.topic));
+            const beforeCount = topicsForPeriod.length;
+            topicsForPeriod = topicsForPeriod.filter(([kw]) => !evergreenSet.has(kw));
+            console.log(`${country}/p7 evergreen filter: removed ${beforeCount - topicsForPeriod.length} topics`);
+          }
+        }
+
         topicSummary.set(`${country}/p${period}`, topicsForPeriod.length);
 
         const rows = topicsForPeriod.map(([kw, count], idx) => {
@@ -380,6 +444,7 @@ serve(async (req) => {
       phase3: {
         total_unique_videos: totalAll,
         topics_per_country: Object.fromEntries(topicSummary),
+        filter_stats: Object.fromEntries(filterStats),
       },
       quota_used: quotaUsed,
     };
