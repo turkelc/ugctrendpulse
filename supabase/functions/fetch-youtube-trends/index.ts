@@ -293,49 +293,31 @@ serve(async (req) => {
 
     for (const country of COUNTRIES) {
       const videos = allVideos.get(country)!;
-      const kwMap: Map<string, { videoIds: Set<string>; viewCount: number; engagement: number; videos: any[] }> = new Map();
+      // Lightweight: only store video refs (no full objects) per keyword
+      const kwCount: Map<string, number> = new Map();
+      const kwViews: Map<string, number> = new Map();
+      const kwEngagement: Map<string, number> = new Map();
+      const kwVideos: Map<string, {id:string,title:string,thumb:string,ch:string,cat:string,pub:string|null,vc:number}[]> = new Map();
 
       for (const v of videos) {
         const kws = extractKeywordsFromVideo(v);
         const unique = new Set(kws);
+        const lite = {id:v.video_id, title:v.title, thumb:v.thumbnail_url||"", ch:v.channel_title||"", cat:v.category_id||"", pub:v.published_at, vc:v.view_count||0};
+        const eng = (v.like_count||0) + (v.comment_count||0);
         for (const kw of unique) {
-          if (!kwMap.has(kw)) kwMap.set(kw, { videoIds: new Set(), viewCount: 0, engagement: 0, videos: [] });
-          const entry = kwMap.get(kw)!;
-          if (!entry.videoIds.has(v.video_id)) {
-            entry.videoIds.add(v.video_id);
-            entry.viewCount += (v.view_count || 0);
-            entry.engagement += (v.like_count || 0) + (v.comment_count || 0);
-            entry.videos.push(v);
-          }
+          kwCount.set(kw, (kwCount.get(kw)||0) + 1);
+          kwViews.set(kw, (kwViews.get(kw)||0) + (v.view_count||0));
+          kwEngagement.set(kw, (kwEngagement.get(kw)||0) + eng);
+          if (!kwVideos.has(kw)) kwVideos.set(kw, []);
+          const arr = kwVideos.get(kw)!;
+          if (arr.length < 10) arr.push(lite); // keep only top 10 per keyword
         }
       }
 
-      // Two-pass normalization
-      const sortedKws = [...kwMap.keys()].sort((a, b) => a.length - b.length);
-      const absorbed = new Set<string>();
-
-      for (let i = 0; i < sortedKws.length; i++) {
-        const shorter = sortedKws[i];
-        if (absorbed.has(shorter)) continue;
-        const regex = new RegExp(`\\b${shorter.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i');
-        for (let j = i + 1; j < sortedKws.length; j++) {
-          const longer = sortedKws[j];
-          if (absorbed.has(longer)) continue;
-          if (regex.test(longer) && longer !== shorter) {
-            const src = kwMap.get(longer)!;
-            const dst = kwMap.get(shorter)!;
-            for (const vid of src.videos) {
-              if (!dst.videoIds.has(vid.video_id)) {
-                dst.videoIds.add(vid.video_id);
-                dst.viewCount += (vid.view_count || 0);
-                dst.engagement += (vid.like_count || 0) + (vid.comment_count || 0);
-                dst.videos.push(vid);
-              }
-            }
-            absorbed.add(longer);
-          }
-        }
-      }
+      // Filter: min 5 videos
+      const validKws = [...kwCount.entries()]
+        .filter(([, count]) => count >= 5)
+        .sort((a, b) => (kwViews.get(b[0])||0) - (kwViews.get(a[0])||0));
 
       // Delete ALL existing youtube platform_trends for this country (all periods, all dates)
       for (const period of periods) {
