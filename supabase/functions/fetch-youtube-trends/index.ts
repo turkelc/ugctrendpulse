@@ -69,7 +69,7 @@ const HARD_BLACKLIST = new Set([
   "easy","friend","kid","steal","dubble","tamil", "ice","cream","fruit","mother","dogs","skit","science","revenge",
 "lost","cartoon","dad","prototype","unexpected","different","troll",
 "bölümler","oyunu","kendi","fazla","öğrenci","sistemi","dicle","abd","stories","tools","guy","poor","ball","wife","husband","something",
-"super","happened","bunlar","del","geldi","yanlış","anne", "keşfetbeniöneçıkar","beauty","model","system","tiktok","tik tok", "highlight","cinematic","accuracy","popular" "bollywood","mobil","okul","şarkıları","animal", "konuşanlar","atvturkiye","savaş",
+"super","happened","bunlar","del","geldi","yanlış","anne","keşfetbeniöneçıkar","beauty","model","system","tiktok","tik tok","highlight","cinematic","accuracy","popular","bollywood","mobil","okul","şarkıları","animal","konuşanlar","atvturkiye","savaş",
 ]);
 
 const SOFT_BLACKLIST = new Set([
