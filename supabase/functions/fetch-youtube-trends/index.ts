@@ -37,7 +37,18 @@ const TOPIC_BLACKLIST = new Set([
   "great","amazing","awesome","official","live","stream","clip","clips","reaction",
   "reactions","review","highlights","compilation","vlog","daily","trending","viral",
   "fyp","reels","tiktok","instagram","youtube","gaming","gameplay",
+  // New additions
+  "aaj","natak","shortsviral","shortsfeed","kpop","kpopdemon","kpopdemonhunters",
+  "original","feed","story","moment","make","cute",
+  "fragman","videoları","ronaldo","messi","türkçe","rumi","march","people","food",
 ]);
+
+// Latin (a-z, àáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿ) and Turkish (çğıöşüÇĞİÖŞÜ)
+const LATIN_TURKISH_RE = /^[a-zA-ZàáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞŸçğıöşüÇĞİÖŞÜ0-9]+$/;
+
+function isLatinOrTurkish(word: string): boolean {
+  return LATIN_TURKISH_RE.test(word);
+}
 
 function extractKeywords(text: string): string[] {
   const cleaned = text.replace(/https?:\/\/[^\s]+/g, " ").toLowerCase();
@@ -47,7 +58,8 @@ function extractKeywords(text: string): string[] {
     !/^\d+$/.test(t) &&
     !ALL_STOPWORDS.has(t) &&
     !URL_JUNK.has(t) &&
-    !/^[a-z]{1,2}\d+/.test(t)
+    !/^[a-z]{1,2}\d+/.test(t) &&
+    isLatinOrTurkish(t)
   );
 }
 
