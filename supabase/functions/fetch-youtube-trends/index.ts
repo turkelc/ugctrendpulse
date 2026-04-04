@@ -445,7 +445,7 @@ serve(async (req) => {
 
           // Channel bias: must have >= 2 unique channels
           const channels = kwChannels.get(kw);
-          if (!channels || channels.size < 2) { channelBias++; return false; }
+          if (!channels || channels.size < 3) { channelBias++; return false; }
 
           // Channel name filter: if topic matches any channel name in its videos
           const normKw = normalizeForComparison(kw);
