@@ -37,11 +37,11 @@ function extractKeywords(text: string): string[] {
   );
 }
 
-function extractKeywordsFromVideo(item: any): string[] {
+function extractKeywordsFromVideo(item: any, includeDescription = false): string[] {
   const parts: string[] = [];
   if (item.title) parts.push(item.title);
   if (item.tags && Array.isArray(item.tags)) parts.push(item.tags.join(" "));
-  if (item.description) parts.push(item.description);
+  if (includeDescription && item.description) parts.push(item.description);
   return extractKeywords(parts.join(" "));
 }
 
