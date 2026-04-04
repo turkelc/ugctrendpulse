@@ -23,13 +23,18 @@ const TR_STOPWORDS = new Set("bir,bu,şu,o,ve,ile,de,da,ki,mi,mı,mu,mü,için,o
 
 const ALL_STOPWORDS = new Set([...EN_STOPWORDS, ...TR_STOPWORDS]);
 
+const URL_JUNK = new Set("https,http,www,com,org,net,youtube,youtu,watch,twitter,instagram,facebook,tiktok,twitch,discord,patreon,spotify,apple,amazon,google,linkedin,reddit,tumblr,snapchat,whatsapp,telegram,bit,goo,linktr,href,html,php,asp,jpg,png,gif,svg,mp4,mp3,wav,pdf,doc,utm,source,medium,campaign,ref,aff,merch,store,shop,bio,linkinbio,beacons,carrd".split(","));
+
 function extractKeywords(text: string): string[] {
-  const lower = text.toLowerCase();
-  const tokens = lower.split(/[\s\p{P}\p{S}]+/u).filter(Boolean);
+  // Remove URLs first
+  const cleaned = text.replace(/https?:\/\/[^\s]+/g, " ").toLowerCase();
+  const tokens = cleaned.split(/[\s\p{P}\p{S}]+/u).filter(Boolean);
   return tokens.filter(t =>
     t.length >= 3 &&
     !/^\d+$/.test(t) &&
-    !ALL_STOPWORDS.has(t)
+    !ALL_STOPWORDS.has(t) &&
+    !URL_JUNK.has(t) &&
+    !/^[a-z]{1,2}\d+/.test(t) // filter codes like v2, t3 etc
   );
 }
 
