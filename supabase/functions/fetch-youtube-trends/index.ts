@@ -330,83 +330,43 @@ serve(async (req) => {
         if (delErr) console.error(`Delete error ${country}/p${period}:`, delErr.message);
       }
 
-      // Insert for each period
+      // Insert for each period — use simplified data from validKws
       for (const period of periods) {
-        const now = new Date();
-        const cutoff = new Date(now.getTime() - period * 24 * 60 * 60 * 1000);
+        const topicsForPeriod = validKws.slice(0, 200);
+        topicSummary.set(`${country}/p${period}`, topicsForPeriod.length);
 
-        // Filter by period and min 5 videos
-        const periodTopics = sortedKws
-          .filter(kw => !absorbed.has(kw))
-          .map(kw => {
-            const entry = kwMap.get(kw)!;
-            const periodVideos = entry.videos.filter(v => {
-              if (!v.published_at) return true;
-              return new Date(v.published_at) >= cutoff;
-            });
-            return { topic: kw, periodVideos };
-          })
-          .filter(t => t.periodVideos.length >= 5)
-          .sort((a, b) => {
-            const aViews = a.periodVideos.reduce((s: number, v: any) => s + (v.view_count || 0), 0);
-            const bViews = b.periodVideos.reduce((s: number, v: any) => s + (v.view_count || 0), 0);
-            return bViews - aViews;
-          })
-          .slice(0, 200);
+        const rows = topicsForPeriod.map(([kw, count], idx) => {
+          const vids = kwVideos.get(kw) || [];
+          const topVids = vids.sort((a, b) => b.vc - a.vc).slice(0, 6);
 
-        topicSummary.set(`${country}/p${period}`, periodTopics.length);
-
-        const rows = periodTopics.map((t, idx) => {
-          const topVids = t.periodVideos
-            .sort((a: any, b: any) => (b.view_count || 0) - (a.view_count || 0))
-            .slice(0, 6);
-
-          const relatedVideos = topVids.map((v: any) => ({
-            video_id: v.video_id,
-            title: v.title,
-            thumbnail_url: v.thumbnail_url || "",
-            url: `https://www.youtube.com/watch?v=${v.video_id}`,
-            channel_title: v.channel_title || "",
-            channel_url: v.channel_title ? `https://www.youtube.com/@${v.channel_title.replace(/\s+/g, "")}` : "",
+          const relatedVideos = topVids.map(v => ({
+            video_id: v.id, title: v.title, thumbnail_url: v.thumb,
+            url: `https://www.youtube.com/watch?v=${v.id}`,
+            channel_title: v.ch,
+            channel_url: v.ch ? `https://www.youtube.com/@${v.ch.replace(/\s+/g, "")}` : "",
           }));
 
-          const periodViewCount = t.periodVideos.reduce((s: number, v: any) => s + (v.view_count || 0), 0);
-          const periodEngagement = t.periodVideos.reduce((s: number, v: any) => s + (v.like_count || 0) + (v.comment_count || 0), 0);
-
-          // Category from most common
           const catFreq: Record<string, number> = {};
-          for (const v of t.periodVideos) {
-            if (v.category_id) catFreq[v.category_id] = (catFreq[v.category_id] || 0) + 1;
-          }
+          for (const v of vids) { if (v.cat) catFreq[v.cat] = (catFreq[v.cat] || 0) + 1; }
           const topCat = Object.entries(catFreq).sort((a, b) => b[1] - a[1])[0];
           const category = topCat ? (CATEGORY_MAP[topCat[0]] || topCat[0]) : "General";
 
           return {
-            platform: "youtube",
-            country_code: country,
-            topic: t.topic,
-            category,
-            rank: idx + 1,
-            video_count: t.periodVideos.length,
-            view_count: periodViewCount,
-            engagement_count: periodEngagement,
-            is_new: false,
-            period,
-            related_videos: relatedVideos,
-            source_url: `https://www.youtube.com/results?search_query=${encodeURIComponent(t.topic)}`,
-            fetch_date: today,
-            fetched_at: new Date().toISOString(),
+            platform: "youtube", country_code: country, topic: kw, category,
+            rank: idx + 1, video_count: count,
+            view_count: kwViews.get(kw) || 0,
+            engagement_count: kwEngagement.get(kw) || 0,
+            is_new: false, period, related_videos: relatedVideos,
+            source_url: `https://www.youtube.com/results?search_query=${encodeURIComponent(kw)}`,
+            fetch_date: today, fetched_at: new Date().toISOString(),
           };
         });
 
         for (let i = 0; i < rows.length; i += 25) {
           const batch = rows.slice(i, i + 25);
-          const { error } = await supabase
-            .from("platform_trends")
-            .insert(batch);
+          const { error } = await supabase.from("platform_trends").insert(batch);
           if (error) console.error(`P3 insert error ${country}/p${period}:`, error.message);
         }
-
         console.log(`${country}/p${period}: ${rows.length} topics inserted`);
       }
     }
