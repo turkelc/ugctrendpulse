@@ -209,8 +209,8 @@ serve(async (req) => {
               }
               nextPageToken = data.nextPageToken;
               if (!nextPageToken) break;
-            } catch (e) {
-              console.error(`Fetch error ${country}/${catName} p${page}:`, e.message);
+            } catch (e: any) {
+              console.error(`Fetch error ${country}/${catName} p${page}:`, e?.message);
               break;
             }
           }
