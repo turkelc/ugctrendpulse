@@ -235,7 +235,14 @@ serve(async (req) => {
     let phase2Videos = 0;
 
     if (!skipPhase2) {
-      console.log("=== PHASE 2: Keyword extraction + search ===");
+      console.log(`=== PHASE 2: Keyword extraction + search (Phase 1 used ${quotaUsed} quota) ===`);
+
+      // Dynamic quota: calculate budget ONCE before keyword extraction
+      const remainingQuota = 9900 - quotaUsed;
+      const maxSearchCalls = Math.floor(remainingQuota / 100);
+      const perCountry = Math.floor(maxSearchCalls / COUNTRIES.length);
+      const keywordLimit = Math.max(1, Math.min(perCountry, 49));
+      console.log(`Dynamic quota: ${remainingQuota} remaining, ${maxSearchCalls} max searches, ${keywordLimit} keywords per country`);
 
       const topKeywords: Map<string, string[]> = new Map();
 
@@ -258,16 +265,9 @@ serve(async (req) => {
           if (data.length < 1000) break;
         }
 
-        // Dynamic: slice based on available quota after Phase 1
-        const remainingQuota = 9900 - quotaUsed;
-        const maxSearchCalls = Math.floor(remainingQuota / 100);
-        const perCountry = Math.floor(maxSearchCalls / COUNTRIES.length);
-        const keywordLimit = Math.min(perCountry, 49);
-        console.log(`Dynamic quota: ${remainingQuota} remaining, ${keywordLimit} keywords per country`);
-
         const sorted = [...freq.entries()].sort((a, b) => b[1] - a[1]).slice(0, keywordLimit);
         topKeywords.set(country, sorted.map(([kw]) => kw));
-        console.log(`${country} top keywords: ${sorted.slice(0, 10).map(([k, v]) => `${k}(${v})`).join(", ")}...`);
+        console.log(`${country} top keywords (${sorted.length}): ${sorted.slice(0, 10).map(([k, v]) => `${k}(${v})`).join(", ")}...`);
       }
 
       const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
