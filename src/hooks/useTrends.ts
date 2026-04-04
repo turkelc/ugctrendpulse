@@ -149,79 +149,93 @@ export function useTrends() {
     try {
       const countryCode = COUNTRY_MAP[filters.country] || "US";
       const period = parseInt(filters.period, 10);
+      const isTikTokOnly = filters.platform === "tiktok";
 
-      // Find the most recent fetch_date for this platform+country+period
-      let dateQuery = supabase
-        .from("platform_trends")
-        .select("fetch_date")
-        .eq("country_code", countryCode)
-        .eq("period", period);
+      let query;
 
-      if (filters.platform !== "all") {
-        dateQuery = dateQuery.eq("platform", filters.platform);
-      }
+      if (isTikTokOnly) {
+        // TikTok: no date filter — data is static until Apify credits restore
+        query = supabase
+          .from("platform_trends")
+          .select("*")
+          .eq("platform", "tiktok")
+          .eq("country_code", countryCode)
+          .eq("period", period)
+          .order("rank", { ascending: true })
+          .limit(200);
+      } else {
+        // YouTube / all: find most recent fetch_date
+        let dateQuery = supabase
+          .from("platform_trends")
+          .select("fetch_date")
+          .eq("country_code", countryCode)
+          .eq("period", period);
 
-      const { data: dateRows, error: dateErr } = await dateQuery
-        .order("fetch_date", { ascending: false })
-        .limit(1);
+        if (filters.platform !== "all") {
+          dateQuery = dateQuery.eq("platform", filters.platform);
+        } else {
+          // For "all", use YouTube's latest date (TikTok added separately)
+          dateQuery = dateQuery.eq("platform", "youtube");
+        }
 
-      if (dateErr) throw new Error(dateErr.message);
+        const { data: dateRows, error: dateErr } = await dateQuery
+          .order("fetch_date", { ascending: false })
+          .limit(1);
 
-      if (!dateRows || dateRows.length === 0) {
-        setTrends([]);
-        setError("No trends found for this selection.");
-        return;
-      }
+        if (dateErr) throw new Error(dateErr.message);
 
-      const latestDate = dateRows[0].fetch_date;
-
-      let query = applyPlatformTrendFilters(
-        supabase.from("platform_trends").select("*"),
-        filters,
-        countryCode,
-        period,
-      )
-        .eq("fetch_date", latestDate)
-        .order("rank", { ascending: true })
-        .limit(200);
-
-      const { data, error: dbError } = await query;
-      if (dbError) throw new Error(dbError.message);
-
-      let rows = data;
-
-      if (!rows || rows.length === 0) {
-        setTrends([]);
-        setError("No trends found for this selection.");
-        return;
-      }
-
-        rows = rows.filter((row) => {
-          if (row.country_code !== countryCode) return false;
-          if (filters.platform !== "all" && row.platform !== filters.platform) return false;
-          if (row.platform === "tiktok" && !isTopicAllowedForCountry(row.topic, row.country_code ?? countryCode)) {
-            return false;
-          }
-
-          return true;
-        });
-
-        if (rows.length === 0) {
+        if (!dateRows || dateRows.length === 0) {
           setTrends([]);
           setError("No trends found for this selection.");
           return;
         }
 
-        let mapped = rows.map(mapRow);
+        const latestDate = dateRows[0].fetch_date;
 
-      if (filters.onlyNew) {
-        mapped = mapped.filter((t) => t.isNew);
+        if (filters.platform === "all") {
+          // Fetch YouTube by date + TikTok without date, merge later
+          const [ytRes, ttRes] = await Promise.all([
+            applyPlatformTrendFilters(
+              supabase.from("platform_trends").select("*"),
+              { ...filters, platform: "youtube" },
+              countryCode,
+              period,
+            )
+              .eq("fetch_date", latestDate)
+              .order("rank", { ascending: true })
+              .limit(200),
+            supabase
+              .from("platform_trends")
+              .select("*")
+              .eq("platform", "tiktok")
+              .eq("country_code", countryCode)
+              .eq("period", period)
+              .order("rank", { ascending: true })
+              .limit(200),
+          ]);
+
+          if (ytRes.error) throw new Error(ytRes.error.message);
+          if (ttRes.error) throw new Error(ttRes.error.message);
+
+          const combined = [...(ytRes.data || []), ...(ttRes.data || [])];
+          processRows(combined, filters, countryCode);
+          return;
+        }
+
+        query = applyPlatformTrendFilters(
+          supabase.from("platform_trends").select("*"),
+          filters,
+          countryCode,
+          period,
+        )
+          .eq("fetch_date", latestDate)
+          .order("rank", { ascending: true })
+          .limit(200);
       }
 
-      // Re-rank
-      mapped = mapped.map((t, i) => ({ ...t, rank: i + 1 }));
-
-      setTrends(mapped.slice(0, 50));
+      const { data, error: dbError } = await query;
+      if (dbError) throw new Error(dbError.message);
+      processRows(data, filters, countryCode);
     } catch (err) {
       console.error("Error fetching trends:", err);
       setError(err instanceof Error ? err.message : "Failed to fetch trends");
@@ -229,6 +243,39 @@ export function useTrends() {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const processRows = (data: any[] | null, filters: TrendFilters, countryCode: string) => {
+    let rows = data;
+    if (!rows || rows.length === 0) {
+      setTrends([]);
+      setError("No trends found for this selection.");
+      return;
+    }
+
+    rows = rows.filter((row) => {
+      if (row.country_code !== countryCode) return false;
+      if (filters.platform !== "all" && row.platform !== filters.platform) return false;
+      if (row.platform === "tiktok" && !isTopicAllowedForCountry(row.topic, row.country_code ?? countryCode)) {
+        return false;
+      }
+      return true;
+    });
+
+    if (rows.length === 0) {
+      setTrends([]);
+      setError("No trends found for this selection.");
+      return;
+    }
+
+    let mapped = rows.map(mapRow);
+
+    if (filters.onlyNew) {
+      mapped = mapped.filter((t) => t.isNew);
+    }
+
+    mapped = mapped.map((t, i) => ({ ...t, rank: i + 1 }));
+    setTrends(mapped.slice(0, 50));
   };
 
   return { trends, isLoading, error, analyzeTrends, categories, fetchCategories };
