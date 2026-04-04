@@ -250,7 +250,7 @@ serve(async (req) => {
               const batch = rawRows.slice(i, i + 25);
               const { error } = await supabase
                 .from("youtube_trends_raw")
-                .upsert(batch, { onConflict: "video_id" });
+                .upsert(batch, { onConflict: "video_id,fetch_date" });
               if (error) console.error(`Upsert error ${country}/${catName}:`, error.message);
             }
           }
@@ -356,7 +356,7 @@ serve(async (req) => {
             if (enrichedRows.length > 0) {
               const { error } = await supabase
                 .from("youtube_trends_enriched")
-                .upsert(enrichedRows, { onConflict: "video_id" });
+                .upsert(enrichedRows, { onConflict: "video_id,fetch_date" });
               if (error) console.error(`Enriched upsert error:`, error.message);
               phase2Videos += enrichedRows.length;
             }
@@ -401,7 +401,6 @@ serve(async (req) => {
       console.log(`${country}: ${dedupMap.size} unique videos for aggregation`);
     }
 
-    const periods = [7, 14, 30];
     const topicSummary: Map<string, number> = new Map();
     const filterStats: Map<string, any> = new Map();
 
@@ -410,7 +409,7 @@ serve(async (req) => {
       const kwCount: Map<string, number> = new Map();
       const kwViews: Map<string, number> = new Map();
       const kwEngagement: Map<string, number> = new Map();
-      const kwChannels: Map<string, Set<string>> = new Map(); // unique channels per keyword
+      const kwChannels: Map<string, Set<string>> = new Map();
       const kwVideos: Map<string, {id:string,title:string,thumb:string,ch:string,chId:string,cat:string,pub:string|null,vc:number}[]> = new Map();
 
       for (const v of videos) {
@@ -425,7 +424,6 @@ serve(async (req) => {
           kwViews.set(kw, (kwViews.get(kw)||0) + (v.view_count||0));
           kwEngagement.set(kw, (kwEngagement.get(kw)||0) + eng);
           if (!kwChannels.has(kw)) kwChannels.set(kw, new Set());
-          // Prefer channel_id for uniqueness, fall back to channel_title
           const channelKey = chId || ch.toLowerCase();
           if (channelKey) kwChannels.get(kw)!.add(channelKey);
           if (!kwVideos.has(kw)) kwVideos.set(kw, []);
@@ -435,7 +433,6 @@ serve(async (req) => {
       }
 
       // Subsumption: prefer longer n-grams over shorter ones
-      // If "harry potter" has count >= 60% of "harry", remove "harry"
       const multiWordTopics = [...kwCount.keys()].filter(k => k.includes(" "));
       const subsumed = new Set<string>();
       for (const longer of multiWordTopics) {
@@ -449,7 +446,6 @@ serve(async (req) => {
           }
         }
       }
-      // Also subsume bigrams into trigrams
       for (const longer of multiWordTopics) {
         const parts = longer.split(" ");
         if (parts.length !== 3) continue;
@@ -471,14 +467,10 @@ serve(async (req) => {
 
       const filteredKws = [...kwCount.entries()]
         .filter(([kw, count]) => {
-          // Min 5 videos
           if (count < 5) return false;
-
-          // Subsumed by longer n-gram
           if (subsumed.has(kw)) return false;
 
-          // Blacklist filter — only block unigrams; multi-word topics pass through
-  const words = kw.split(" ");
+          const words = kw.split(" ");
           if (words.length === 1) {
             if (HARD_BLACKLIST.has(kw) || SOFT_BLACKLIST.has(kw)) { blacklisted++; return false; }
             for (const bl of HARD_BLACKLIST) {
@@ -491,11 +483,9 @@ serve(async (req) => {
             if (words.some(w => HARD_BLACKLIST.has(w))) { blacklisted++; return false; }
           }
 
-          // Channel bias: must have >= 2 unique channels
           const channels = kwChannels.get(kw);
           if (!channels || channels.size < 3) { channelBias++; return false; }
 
-          // Channel name filter: if topic matches any channel name in its videos
           const normKw = normalizeForComparison(kw);
           const vids = kwVideos.get(kw) || [];
           const isChannelName = vids.some(v => {
@@ -511,88 +501,62 @@ serve(async (req) => {
       filterStats.set(country, { blacklisted, channelBias, channelName });
       console.log(`${country} filters: ${blacklisted} blacklisted, ${channelBias} channel-bias, ${channelName} channel-name`);
 
-      // Delete ALL existing youtube platform_trends for this country
-      for (const period of periods) {
-        const { error: delErr } = await supabase
-          .from("platform_trends")
-          .delete()
-          .eq("platform", "youtube")
-          .eq("country_code", country)
-          .eq("period", period);
-        if (delErr) console.error(`Delete error ${country}/p${period}:`, delErr.message);
-      }
+      // Delete existing youtube platform_trends for this country and today
+      const { error: delErr } = await supabase
+        .from("platform_trends")
+        .delete()
+        .eq("platform", "youtube")
+        .eq("country_code", country)
+        .eq("fetch_date", today);
+      if (delErr) console.error(`Delete error ${country}:`, delErr.message);
 
-      // Insert for each period
-      for (const period of periods) {
-        let topicsForPeriod = filteredKws.slice(0, 200);
+      // Insert ONE row per topic (no period loop)
+      const topicsToInsert = filteredKws.slice(0, 200);
+      topicSummary.set(country, topicsToInsert.length);
 
-        // Evergreen filter for period=7: exclude topics that existed in older fetch_dates
-        if (period === 7) {
-          const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().split("T")[0];
-          // Check which topics from period=14 existed before 7 days ago
-          const { data: oldTopics } = await supabase
-            .from("platform_trends")
-            .select("topic")
-            .eq("platform", "youtube")
-            .eq("country_code", country)
-            .eq("period", 14)
-            .lt("fetch_date", sevenDaysAgo);
-
-          if (oldTopics && oldTopics.length > 0) {
-            const evergreenSet = new Set(oldTopics.map(t => t.topic));
-            const beforeCount = topicsForPeriod.length;
-            topicsForPeriod = topicsForPeriod.filter(([kw]) => !evergreenSet.has(kw));
-            console.log(`${country}/p7 evergreen filter: removed ${beforeCount - topicsForPeriod.length} topics`);
-          }
+      const rows = topicsToInsert.map(([kw, count], idx) => {
+        const vids = kwVideos.get(kw) || [];
+        const sorted = vids.sort((a, b) => b.vc - a.vc);
+        const chCounts: Record<string, number> = {};
+        const topVids: typeof sorted = [];
+        for (const v of sorted) {
+          const key = v.chId || v.ch.toLowerCase();
+          if ((chCounts[key] || 0) >= 2) continue;
+          chCounts[key] = (chCounts[key] || 0) + 1;
+          topVids.push(v);
+          if (topVids.length >= 6) break;
         }
 
-        topicSummary.set(`${country}/p${period}`, topicsForPeriod.length);
+        const relatedVideos = topVids.map(v => ({
+          video_id: v.id, title: v.title, thumbnail_url: v.thumb,
+          url: `https://www.youtube.com/watch?v=${v.id}`,
+          channel_title: v.ch,
+          channel_id: v.chId || null,
+          channel_url: v.chId ? `https://www.youtube.com/channel/${v.chId}` : (v.ch ? `https://www.youtube.com/@${v.ch.replace(/\s+/g, "")}` : ""),
+        }));
 
-        const rows = topicsForPeriod.map(([kw, count], idx) => {
-          const vids = kwVideos.get(kw) || [];
-          // Channel diversity: max 2 videos per channel, sorted by views desc
-          const sorted = vids.sort((a, b) => b.vc - a.vc);
-          const chCounts: Record<string, number> = {};
-          const topVids: typeof sorted = [];
-          for (const v of sorted) {
-            const key = v.chId || v.ch.toLowerCase();
-            if ((chCounts[key] || 0) >= 2) continue;
-            chCounts[key] = (chCounts[key] || 0) + 1;
-            topVids.push(v);
-            if (topVids.length >= 6) break;
-          }
+        const catFreq: Record<string, number> = {};
+        for (const v of vids) { if (v.cat) catFreq[v.cat] = (catFreq[v.cat] || 0) + 1; }
+        const topCat = Object.entries(catFreq).sort((a, b) => b[1] - a[1])[0];
+        const category = topCat ? (CATEGORY_MAP[topCat[0]] || topCat[0]) : "General";
 
-          const relatedVideos = topVids.map(v => ({
-            video_id: v.id, title: v.title, thumbnail_url: v.thumb,
-            url: `https://www.youtube.com/watch?v=${v.id}`,
-            channel_title: v.ch,
-            channel_id: v.chId || null,
-            channel_url: v.chId ? `https://www.youtube.com/channel/${v.chId}` : (v.ch ? `https://www.youtube.com/@${v.ch.replace(/\s+/g, "")}` : ""),
-          }));
+        return {
+          platform: "youtube", country_code: country, topic: kw, category,
+          rank: idx + 1, video_count: count,
+          view_count: kwViews.get(kw) || 0,
+          engagement_count: kwEngagement.get(kw) || 0,
+          is_new: false, period: 7, related_videos: relatedVideos,
+          source_url: `https://www.youtube.com/results?search_query=${encodeURIComponent(kw)}`,
+          fetch_date: today, fetched_at: new Date().toISOString(),
+        };
+      });
 
-          const catFreq: Record<string, number> = {};
-          for (const v of vids) { if (v.cat) catFreq[v.cat] = (catFreq[v.cat] || 0) + 1; }
-          const topCat = Object.entries(catFreq).sort((a, b) => b[1] - a[1])[0];
-          const category = topCat ? (CATEGORY_MAP[topCat[0]] || topCat[0]) : "General";
-
-          return {
-            platform: "youtube", country_code: country, topic: kw, category,
-            rank: idx + 1, video_count: count,
-            view_count: kwViews.get(kw) || 0,
-            engagement_count: kwEngagement.get(kw) || 0,
-            is_new: false, period, related_videos: relatedVideos,
-            source_url: `https://www.youtube.com/results?search_query=${encodeURIComponent(kw)}`,
-            fetch_date: today, fetched_at: new Date().toISOString(),
-          };
-        });
-
-        for (let i = 0; i < rows.length; i += 25) {
-          const batch = rows.slice(i, i + 25);
-          const { error } = await supabase.from("platform_trends").insert(batch);
-          if (error) console.error(`P3 insert error ${country}/p${period}:`, error.message);
-        }
-        console.log(`${country}/p${period}: ${rows.length} topics inserted`);
+      for (let i = 0; i < rows.length; i += 25) {
+        const batch = rows.slice(i, i + 25);
+        const { error } = await supabase.from("platform_trends").insert(batch);
+        if (error) console.error(`P3 insert error ${country}:`, error.message);
       }
+      console.log(`${country}: ${rows.length} topics inserted`);
     }
 
     const totalAll = [...allVideos.values()].reduce((s, v) => s + v.length, 0);
