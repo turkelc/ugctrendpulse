@@ -250,7 +250,7 @@ serve(async (req) => {
               const batch = rawRows.slice(i, i + 25);
               const { error } = await supabase
                 .from("youtube_trends_raw")
-                .upsert(batch, { onConflict: "video_id" });
+                .upsert(batch, { onConflict: "video_id,fetch_date" });
               if (error) console.error(`Upsert error ${country}/${catName}:`, error.message);
             }
           }
