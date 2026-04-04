@@ -379,8 +379,8 @@ serve(async (req) => {
       const kwVideos: Map<string, {id:string,title:string,thumb:string,ch:string,cat:string,pub:string|null,vc:number}[]> = new Map();
 
       for (const v of videos) {
-        const kws = extractKeywordsFromVideo(v);
-        const unique = new Set(kws);
+        const ngrams = extractNgramsFromVideo(v);
+        const unique = new Set(ngrams);
         const ch = v.channel_title || "";
         const lite = {id:v.video_id, title:v.title, thumb:v.thumbnail_url||"", ch, cat:v.category_id||"", pub:v.published_at, vc:v.view_count||0};
         const eng = (v.like_count||0) + (v.comment_count||0);
@@ -395,6 +395,38 @@ serve(async (req) => {
           if (arr.length < 10) arr.push(lite);
         }
       }
+
+      // Subsumption: prefer longer n-grams over shorter ones
+      // If "harry potter" has count >= 60% of "harry", remove "harry"
+      const multiWordTopics = [...kwCount.keys()].filter(k => k.includes(" "));
+      const subsumed = new Set<string>();
+      for (const longer of multiWordTopics) {
+        const longerCount = kwCount.get(longer) || 0;
+        if (longerCount < 5) continue;
+        const words = longer.split(" ");
+        for (const word of words) {
+          const wordCount = kwCount.get(word) || 0;
+          if (wordCount > 0 && longerCount >= wordCount * 0.4) {
+            subsumed.add(word);
+          }
+        }
+      }
+      // Also subsume bigrams into trigrams
+      for (const longer of multiWordTopics) {
+        const parts = longer.split(" ");
+        if (parts.length !== 3) continue;
+        const longerCount = kwCount.get(longer) || 0;
+        if (longerCount < 5) continue;
+        const bi1 = `${parts[0]} ${parts[1]}`;
+        const bi2 = `${parts[1]} ${parts[2]}`;
+        for (const bi of [bi1, bi2]) {
+          const biCount = kwCount.get(bi) || 0;
+          if (biCount > 0 && longerCount >= biCount * 0.4) {
+            subsumed.add(bi);
+          }
+        }
+      }
+      console.log(`${country}: ${subsumed.size} topics subsumed by longer n-grams`);
 
       // Apply filters
       let blacklisted = 0, channelBias = 0, channelName = 0;
