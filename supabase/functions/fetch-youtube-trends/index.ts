@@ -356,7 +356,7 @@ serve(async (req) => {
             if (enrichedRows.length > 0) {
               const { error } = await supabase
                 .from("youtube_trends_enriched")
-                .upsert(enrichedRows, { onConflict: "video_id" });
+                .upsert(enrichedRows, { onConflict: "video_id,fetch_date" });
               if (error) console.error(`Enriched upsert error:`, error.message);
               phase2Videos += enrichedRows.length;
             }
