@@ -68,7 +68,8 @@ const HARD_BLACKLIST = new Set([
   "shows","him","wait","money","smart","kind","jokes","star","update","gets",
   "easy","friend","kid","steal","dubble","tamil", "ice","cream","fruit","mother","dogs","skit","science","revenge",
 "lost","cartoon","dad","prototype","unexpected","different","troll",
-"bölümler","oyunu","kendi","fazla","öğrenci","sistemi","dicle","abd"
+"bölümler","oyunu","kendi","fazla","öğrenci","sistemi","dicle","abd","stories","tools","guy","poor","ball","wife","husband","something",
+"super","happened","bunlar","del","geldi","yanlış","anne"
 ]);
 
 const SOFT_BLACKLIST = new Set([
