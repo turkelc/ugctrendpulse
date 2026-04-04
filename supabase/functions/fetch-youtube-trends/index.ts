@@ -261,39 +261,26 @@ serve(async (req) => {
     // ═══════════════════════════════════════════
     console.log("=== PHASE 3: Aggregation ===");
 
-    // Fetch all videos from both tables
+    // Fetch all videos from both tables — skip description to save memory
+    const LITE_COLS = "video_id, title, tags, view_count, like_count, comment_count, thumbnail_url, channel_title, category_id, published_at";
     const allVideos: Map<string, any[]> = new Map();
     for (const country of COUNTRIES) {
       const dedupMap = new Map<string, any>();
 
-      // Fetch from youtube_trends_raw
-      let offset = 0;
-      while (true) {
-        const { data, error } = await supabase
-          .from("youtube_trends_raw")
-          .select("video_id, title, description, tags, view_count, like_count, comment_count, thumbnail_url, channel_title, category_id, published_at")
-          .eq("country_code", country)
-          .range(offset, offset + 999);
-        if (error) { console.error("Raw fetch error:", error.message); break; }
-        if (!data || data.length === 0) break;
-        for (const v of data) { if (!dedupMap.has(v.video_id)) dedupMap.set(v.video_id, v); }
-        offset += 1000;
-        if (data.length < 1000) break;
-      }
-
-      // Fetch from youtube_trends_enriched
-      offset = 0;
-      while (true) {
-        const { data, error } = await supabase
-          .from("youtube_trends_enriched")
-          .select("video_id, title, description, tags, view_count, like_count, comment_count, thumbnail_url, channel_title, category_id, published_at")
-          .eq("country_code", country)
-          .range(offset, offset + 999);
-        if (error) { console.error("Enriched fetch error:", error.message); break; }
-        if (!data || data.length === 0) break;
-        for (const v of data) { if (!dedupMap.has(v.video_id)) dedupMap.set(v.video_id, v); }
-        offset += 1000;
-        if (data.length < 1000) break;
+      for (const table of ["youtube_trends_raw", "youtube_trends_enriched"] as const) {
+        let offset = 0;
+        while (true) {
+          const { data, error } = await supabase
+            .from(table)
+            .select(LITE_COLS)
+            .eq("country_code", country)
+            .range(offset, offset + 999);
+          if (error) { console.error(`${table} fetch error:`, error.message); break; }
+          if (!data || data.length === 0) break;
+          for (const v of data) { if (!dedupMap.has(v.video_id)) dedupMap.set(v.video_id, v); }
+          offset += 1000;
+          if (data.length < 1000) break;
+        }
       }
 
       allVideos.set(country, [...dedupMap.values()]);
