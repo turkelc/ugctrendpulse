@@ -40,7 +40,6 @@ const TOPIC_BLACKLIST = new Set([
   "aaj","natak","shortsviral","shortsfeed","kpop","kpopdemon","kpopdemonhunters",
   "original","feed","story","moment","make","cute",
   "fragman","videoları","ronaldo","messi","türkçe","rumi","march","people","food",
-  // More noise removals
   "foryou","pov","relatable","funniest","viralvideo","viralshorts","check","play",
   "find","down","laugh","phone","songs","games","animals","entertainment",
   "böyle","tanıtım","büyük","oldu","trend","eğlenceli","burak","liya","şey",
@@ -50,6 +49,20 @@ const TOPIC_BLACKLIST = new Set([
   "trendingshorts","naya","car","iphone","çocuk","sahneleri","şaka",
   "mehmet","murat","dünya","araba","fragmanı","april","school","fruit",
   "twist","meme",
+  // Generic English verbs & noise
+  "anlar","girl","ring","shot","boy","join","content","screen","other","try",
+  "beat","here","aur","support","everything","old","shows","look","come","back",
+  "take","give","keep","stay","move","turn","walk","run","call","tell",
+  "ask","feel","seem","leave","bring","start","stop","open","close","change",
+  "follow","lose","win","miss","break","hold","stand","fall","meet","sit",
+  "rest","catch","drop","push","pull","pick","cut","set","put","let","say",
+  "know","think","want","need","hate","hear","read","write","speak","talk",
+  "learn","teach","study","work","eat","drink","sleep","wake","cry","smile",
+  "sing","jump","drive","fly","swim","fight","build","buy","sell","pay",
+  "send","receive","share","hide","help","hurt","kill","save","protect",
+  "attack","defend","escape","enter","exit","arrive","pass","cross","climb",
+  "rise","grow","shrink","expand","contract","spin","bend","stretch","lift",
+  "carry","throw","hit","kick",
 ]);
 
 // Latin (a-z, àáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿ) and Turkish (çğıöşüÇĞİÖŞÜ)
