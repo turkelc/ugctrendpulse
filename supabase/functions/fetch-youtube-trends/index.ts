@@ -513,7 +513,8 @@ serve(async (req) => {
             video_id: v.id, title: v.title, thumbnail_url: v.thumb,
             url: `https://www.youtube.com/watch?v=${v.id}`,
             channel_title: v.ch,
-            channel_url: v.ch ? `https://www.youtube.com/@${v.ch.replace(/\s+/g, "")}` : "",
+            channel_id: v.chId || null,
+            channel_url: v.chId ? `https://www.youtube.com/channel/${v.chId}` : (v.ch ? `https://www.youtube.com/@${v.ch.replace(/\s+/g, "")}` : ""),
           }));
 
           const catFreq: Record<string, number> = {};
