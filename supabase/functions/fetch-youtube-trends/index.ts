@@ -349,8 +349,8 @@ serve(async (req) => {
               if (error) console.error(`Enriched upsert error:`, error.message);
               phase2Videos += enrichedRows.length;
             }
-          } catch (e) {
-            console.error(`Search error ${country}/${keyword}:`, e.message);
+          } catch (e: any) {
+            console.error(`Search error ${country}/${keyword}:`, e?.message);
           }
         }
       }
