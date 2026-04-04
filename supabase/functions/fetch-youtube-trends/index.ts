@@ -58,6 +58,13 @@ const TOPIC_BLACKLIST = new Set([
 "hack","hacks","trick","tips","diy","how","tutorial",
 "pop","rap","rnb","jazz","rock","metal","punk","folk",
 "yapım","yapımı","yapımevi","videosu","videoları","bölümü",
+  "facts","bro","speed","friends","ideas","media","used","idea",
+"everyone","nin","gün","mart","adam","seek","nisan","beni",
+"iran","asmr","usa","caught","jax","drama","history","animation",
+"trump","america","world","global","nation","country","city",
+"samsung","iphone","apple","android","phone","tech","device",
+"kedi","köpek","sport","kız","final","efsane","olmak","maç",
+"seek","samsung",
   // Generic English verbs & noise
   "anlar","girl","ring","shot","boy","join","content","screen","other","try",
   "beat","here","aur","support","everything","old","shows","look","come","back",
