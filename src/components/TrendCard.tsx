@@ -70,7 +70,7 @@ export function TrendCard({ trend }: TrendCardProps) {
   const isYouTube = trend.platform === "youtube";
 
   const previewVideos = trend.relatedVideos
-    .filter((video) => Boolean(video.url))
+    .filter((video) => (isTikTok ? video.url.includes("/video/") : Boolean(video.url)))
     .slice(0, 3);
   const topChannels = [...new Map(trend.relatedVideos.map((v) => [v.channel_title, v])).values()]
     .filter((video) => video.channel_title)
