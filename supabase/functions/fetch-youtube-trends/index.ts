@@ -343,7 +343,7 @@ serve(async (req) => {
     // ═══════════════════════════════════════════
     console.log("=== PHASE 3: Aggregation ===");
 
-    const LITE_COLS = "video_id, title, tags, view_count, like_count, comment_count, thumbnail_url, channel_title, category_id, published_at";
+    const LITE_COLS = "video_id, title, tags, view_count, like_count, comment_count, thumbnail_url, channel_title, channel_id, category_id, published_at";
     const allVideos: Map<string, any[]> = new Map();
     for (const country of COUNTRIES) {
       const dedupMap = new Map<string, any>();
