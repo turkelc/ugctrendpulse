@@ -235,41 +235,7 @@ export function useTrends() {
 
       const { data, error: dbError } = await query;
       if (dbError) throw new Error(dbError.message);
-
-      let rows = data;
-
-      if (!rows || rows.length === 0) {
-        setTrends([]);
-        setError("No trends found for this selection.");
-        return;
-      }
-
-        rows = rows.filter((row) => {
-          if (row.country_code !== countryCode) return false;
-          if (filters.platform !== "all" && row.platform !== filters.platform) return false;
-          if (row.platform === "tiktok" && !isTopicAllowedForCountry(row.topic, row.country_code ?? countryCode)) {
-            return false;
-          }
-
-          return true;
-        });
-
-        if (rows.length === 0) {
-          setTrends([]);
-          setError("No trends found for this selection.");
-          return;
-        }
-
-        let mapped = rows.map(mapRow);
-
-      if (filters.onlyNew) {
-        mapped = mapped.filter((t) => t.isNew);
-      }
-
-      // Re-rank
-      mapped = mapped.map((t, i) => ({ ...t, rank: i + 1 }));
-
-      setTrends(mapped.slice(0, 50));
+      processRows(data, filters, countryCode);
     } catch (err) {
       console.error("Error fetching trends:", err);
       setError(err instanceof Error ? err.message : "Failed to fetch trends");
@@ -277,6 +243,39 @@ export function useTrends() {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const processRows = (data: any[] | null, filters: TrendFilters, countryCode: string) => {
+    let rows = data;
+    if (!rows || rows.length === 0) {
+      setTrends([]);
+      setError("No trends found for this selection.");
+      return;
+    }
+
+    rows = rows.filter((row) => {
+      if (row.country_code !== countryCode) return false;
+      if (filters.platform !== "all" && row.platform !== filters.platform) return false;
+      if (row.platform === "tiktok" && !isTopicAllowedForCountry(row.topic, row.country_code ?? countryCode)) {
+        return false;
+      }
+      return true;
+    });
+
+    if (rows.length === 0) {
+      setTrends([]);
+      setError("No trends found for this selection.");
+      return;
+    }
+
+    let mapped = rows.map(mapRow);
+
+    if (filters.onlyNew) {
+      mapped = mapped.filter((t) => t.isNew);
+    }
+
+    mapped = mapped.map((t, i) => ({ ...t, rank: i + 1 }));
+    setTrends(mapped.slice(0, 50));
   };
 
   return { trends, isLoading, error, analyzeTrends, categories, fetchCategories };
