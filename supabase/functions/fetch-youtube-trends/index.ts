@@ -436,8 +436,12 @@ serve(async (req) => {
           // Min 5 videos
           if (count < 5) return false;
 
-          // Blacklist filter (post-normalization)
-          if (TOPIC_BLACKLIST.has(kw)) { blacklisted++; return false; }
+          // Subsumed by longer n-gram
+          if (subsumed.has(kw)) return false;
+
+          // Blacklist filter — check each word in multi-word topics too
+          const words = kw.split(" ");
+          if (words.some(w => TOPIC_BLACKLIST.has(w))) { blacklisted++; return false; }
 
           // Channel bias: must have >= 2 unique channels
           const channels = kwChannels.get(kw);
