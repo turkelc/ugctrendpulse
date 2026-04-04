@@ -307,6 +307,7 @@ serve(async (req) => {
               title: item.snippet?.title || "",
               description: item.snippet?.description || "",
               channel_title: item.snippet?.channelTitle || "",
+              channel_id: item.snippet?.channelId || null,
               category_id: item.snippet?.categoryId || "",
               tags: item.snippet?.tags || [],
               view_count: parseInt(item.statistics?.viewCount || "0", 10),
