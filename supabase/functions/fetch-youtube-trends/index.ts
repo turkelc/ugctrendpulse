@@ -538,31 +538,7 @@ serve(async (req) => {
 
         topicSummary.set(`${country}/p${period}`, topicsForPeriod.length);
 
-        // Category diversity: max 3 topics per category in top 10
-        const catCount: Record<string, number> = {};
-        const diversified: typeof topicsForPeriod = [];
-        const deferred: typeof topicsForPeriod = [];
-        for (const entry of topicsForPeriod) {
-          const vids = kwVideos.get(entry[0]) || [];
-          const catFreqTmp: Record<string, number> = {};
-          for (const v of vids) { if (v.cat) catFreqTmp[v.cat] = (catFreqTmp[v.cat] || 0) + 1; }
-          const topCatEntry = Object.entries(catFreqTmp).sort((a, b) => b[1] - a[1])[0];
-          const cat = topCatEntry ? (CATEGORY_MAP[topCatEntry[0]] || topCatEntry[0]) : "General";
-          if (diversified.length < 10) {
-            if ((catCount[cat] || 0) >= 3) {
-              deferred.push(entry);
-            } else {
-              catCount[cat] = (catCount[cat] || 0) + 1;
-              diversified.push(entry);
-            }
-          } else {
-            diversified.push(entry);
-          }
-        }
-        // Insert deferred items after position 10
-        const finalTopics = [...diversified, ...deferred];
-
-        const rows = finalTopics.map(([kw, count], idx) => {
+        const rows = topicsForPeriod.map(([kw, count], idx) => {
           const vids = kwVideos.get(kw) || [];
           // Channel diversity: max 2 videos per channel, sorted by views desc
           const sorted = vids.sort((a, b) => b.vc - a.vc);
