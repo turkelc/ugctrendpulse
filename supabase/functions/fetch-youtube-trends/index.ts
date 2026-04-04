@@ -28,61 +28,61 @@ const ALL_STOPWORDS = new Set([...EN_STOPWORDS, ...TR_STOPWORDS]);
 const URL_JUNK = new Set("https,http,www,com,org,net,youtube,youtu,watch,twitter,instagram,facebook,tiktok,twitch,discord,patreon,spotify,apple,amazon,google,linkedin,reddit,tumblr,snapchat,whatsapp,telegram,bit,goo,linktr,href,html,php,asp,jpg,png,gif,svg,mp4,mp3,wav,pdf,doc,utm,source,medium,campaign,ref,aff,merch,store,shop,bio,linkinbio,beacons,carrd".split(","));
 
 // Post-normalization blacklist — applied AFTER keyword extraction
-const TOPIC_BLACKLIST = new Set([
-  "funny","comedy","edit","full","show","love","videos","dizi","yeni","türkiye",
-  "shortvideo","ytshorts","youtubeshorts","moments","world","game","made","one",
-  "don","home","fun","dance","movie","ranking","family","papa","mehndi","dizisi",
-  "videolar","futbol","serial","hindi","dangal","newepisode","shorts","short",
-  "video","music","song","new","like","subscribe","watch","best","top","good",
-  "great","amazing","awesome","official","live","stream","clip","clips","reaction",
-  "reactions","review","highlights","compilation","vlog","daily","trending","viral",
-  "fyp","reels","tiktok","instagram","youtube","gaming","gameplay",
-  "aaj","natak","shortsviral","shortsfeed","kpop","kpopdemon","kpopdemonhunters",
-  "original","feed","story","moment","make","cute",
-  "fragman","videoları","ronaldo","messi","türkçe","rumi","march","people","food",
-  "foryou","pov","relatable","funniest","viralvideo","viralshorts","check","play",
-  "find","down","laugh","phone","songs","games","animals","entertainment",
-  "böyle","tanıtım","büyük","oldu","trend","eğlenceli","burak","liya","şey",
-  "ilk","biker","dizileri","dog","humor","couple","bubble","memes",
-  "test","var","con","normal","değil","scenes","status","little","pro",
-  "use","them","see","sound","mom","latest","film","ice","cream",
-  "trendingshorts","naya","car","iphone","çocuk","sahneleri","şaka",
-  "mehmet","murat","dünya","araba","fragmanı","april","school","fruit",
-  "twist","meme", "fail","team","baba","videosu","hack","pop","automobile","soccer",
-"zeynep","ahmet","kaya","yapım","yapim","zeynep","berk","enes",
-"burak","emre","ali","can","cem","ömer","omar","malik","nina",
-"sara","anna","kate","jack","mike","john","jake","alex","sam",
-"max","ben","tom","joe","bob","dan","kim","lee","ray","roy",
-"soccer","football","cricket","baseball","hockey","tennis",
-"auto","automobile","cars","vehicles","bikes","motors",
-"hack","hacks","trick","tips","diy","how","tutorial",
-"pop","rap","rnb","jazz","rock","metal","punk","folk",
-"yapım","yapımı","yapımevi","videosu","videoları","bölümü",
-  "facts","bro","speed","friends","ideas","media","used","idea",
-"everyone","nin","gün","mart","adam","seek","nisan","beni",
-"iran","asmr","usa","caught","jax","drama","history","animation",
-"trump","america","world","global","nation","country","city",
-"samsung","iphone","apple","android","phone","tech","device",
-"kedi","köpek","sport","kız","final","efsane","olmak","maç",
-"seek","samsung", "hilarious","scene","way","even","didn","won","part2","funnyvideo",
-"police","creative","respect","drones","cats","emotional","satisfying",
-"commentary","girlfriend","romantic","wedding","shortsvideo","şakalar",
-"sahneler","duygusal","yorumları","turkish","tek","den","erkan",
-"goal","art","yemek","şakalar",
-  // Generic English verbs & noise
-  "anlar","girl","ring","shot","boy","join","content","screen","other","try",
-  "beat","here","aur","support","everything","old","shows","look","come","back",
-  "take","give","keep","stay","move","turn","walk","run","call","tell",
-  "ask","feel","seem","leave","bring","start","stop","open","close","change",
-  "follow","lose","win","miss","break","hold","stand","fall","meet","sit",
-  "rest","catch","drop","push","pull","pick","cut","set","put","let","say",
+const HARD_BLACKLIST = new Set([
+  "funny","comedy","edit","full","show","videos","dizi","yeni","türkiye",
+  "shortvideo","ytshorts","youtubeshorts","moments","made","one",
+  "don","dance","movie","ranking","family","papa","mehndi","dizisi","videolar",
+  "futbol","serial","hindi","dangal","newepisode","shorts","short","video",
+  "music","song","new","like","subscribe","watch","best","top","good","great",
+  "amazing","awesome","official","live","stream","clip","clips","reaction",
+  "reactions","review","highlights","compilation","vlog","daily","trending",
+  "viral","fyp","reels","tiktok","instagram","youtube","gaming","gameplay",
+  "aaj","natak","shortsviral","shortsfeed","kpopdemon","kpopdemonhunters",
+  "feed","story","moment","fragman","videoları","ronaldo","messi","türkçe",
+  "rumi","march","people","food","foryou","pov","relatable","funniest",
+  "viralvideo","viralshorts","laugh","phone","songs","games","animals", "kesfet", "benionecikar", "fyp",
+  "entertainment","böyle","tanıtım","büyük","oldu","trend","eğlenceli",
+  "burak","liya","şey","ilk","biker","dizileri","dog","humor","couple",
+  "memes","test","var","sound","mom","latest","film",
+  "trendingshorts","naya","iphone","çocuk","sahneleri","şaka","mehmet",
+  "murat","dünya","araba","fragmanı","april","school","twist","meme",
+  "fail","team","baba","videosu","hack","pop","automobile","soccer","zeynep",
+  "ahmet","kaya","yapım","yapim","berk","enes","emre","ali","can","cem",
+  "ömer","omar","malik","nina","sara","anna","kate","jack","mike","john",
+  "jake","alex","sam","max","ben","tom","joe","bob","dan","kim","lee",
+  "ray","roy","football","cricket","baseball","hockey","tennis","auto",
+  "cars","vehicles","bikes","motors","trick","diy","how",
+  "tutorial","rap","rnb","jazz","rock","metal","punk","folk","yapımı",
+  "yapımevi","bölümü","facts","bro","speed","friends","ideas","media",
+  "used","idea","everyone","mart","nisan","iran","asmr","usa","caught",
+  "jax","drama","history","animation","trump","america","global","nation",
+  "country","city","samsung","android","tech","device","kedi","köpek",
+  "sport","kız","final","efsane","olmak","maç","hilarious","didn","won",
+  "part2","funnyvideo","police","creative","respect","drones","cats",
+  "emotional","satisfying","commentary","girlfriend",
+  "shortsvideo","şakalar","sahneler","duygusal","yorumları","turkish","tek",
+  "den","erkan","goal","art","yemek","other","try","here","aur","everything",
+  "shows","him","wait","money","smart","kind","jokes","star","update","gets",
+  "easy","friend","kid","steal","dubble","tamil",
+]);
+
+const SOFT_BLACKLIST = new Set([
+  "bubble","gum","fruit","original","flavor","flavors", "world","kpop","ice","cream",
+  "girl","boy","ring","shot","gone","man","woman","life","time","home",
+  "car","water","game","show","love","fun","run","win","lose","play", "tips",
+  "make","take","give","keep","stop","start","look","come","back","call", "hacks",
+  "tell","ask","feel","seem","leave","bring","open","close","change","romantic","wedding",
+  "follow","miss","break","hold","stand","fall","meet","sit","rest",
+  "catch","drop","push","pull","pick","cut","set","put","let","say",
   "know","think","want","need","hate","hear","read","write","speak","talk",
   "learn","teach","study","work","eat","drink","sleep","wake","cry","smile",
   "sing","jump","drive","fly","swim","fight","build","buy","sell","pay",
   "send","receive","share","hide","help","hurt","kill","save","protect",
   "attack","defend","escape","enter","exit","arrive","pass","cross","climb",
   "rise","grow","shrink","expand","contract","spin","bend","stretch","lift",
-  "carry","throw","hit","kick",
+  "carry","throw","hit","kick","scene","way","even","old","little","cute",
+  "normal","con","pro","use","them","see","down","find","check","beat",
+  "support","screen","join","content","anlar","seek","beni","adam","nin","gün",
 ]);
 
 // Latin (a-z, àáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿ) and Turkish (çğıöşüÇĞİÖŞÜ)
@@ -478,14 +478,17 @@ serve(async (req) => {
           if (subsumed.has(kw)) return false;
 
           // Blacklist filter — only block unigrams; multi-word topics pass through
-          const words = kw.split(" ");
+  const words = kw.split(" ");
           if (words.length === 1) {
-            // Exact match
-            if (TOPIC_BLACKLIST.has(kw)) { blacklisted++; return false; }
-            // Turkish suffix matching: block if any blacklist entry (4+ chars) is a prefix
-            for (const bl of TOPIC_BLACKLIST) {
+            if (HARD_BLACKLIST.has(kw) || SOFT_BLACKLIST.has(kw)) { blacklisted++; return false; }
+            for (const bl of HARD_BLACKLIST) {
               if (bl.length >= 4 && kw.startsWith(bl) && kw !== bl) { blacklisted++; return false; }
             }
+            for (const bl of SOFT_BLACKLIST) {
+              if (bl.length >= 4 && kw.startsWith(bl) && kw !== bl) { blacklisted++; return false; }
+            }
+          } else {
+            if (words.some(w => HARD_BLACKLIST.has(w))) { blacklisted++; return false; }
           }
 
           // Channel bias: must have >= 2 unique channels
