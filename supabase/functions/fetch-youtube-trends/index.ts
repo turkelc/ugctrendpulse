@@ -176,7 +176,7 @@ serve(async (req) => {
             .range(offset, offset + 999);
           if (error || !data || data.length === 0) break;
           for (const v of data) {
-            const kws = extractKeywordsFromVideo(v);
+            const kws = extractKeywordsFromVideo(v, true);
             const unique = new Set(kws);
             for (const kw of unique) freq.set(kw, (freq.get(kw) || 0) + 1);
           }
