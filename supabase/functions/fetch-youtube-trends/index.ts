@@ -212,7 +212,14 @@ serve(async (req) => {
           if (data.length < 1000) break;
         }
 
-        const sorted = [...freq.entries()].sort((a, b) => b[1] - a[1]).slice(0, 49);
+        // Dynamic: slice based on available quota after Phase 1
+        const remainingQuota = 9900 - quotaUsed;
+        const maxSearchCalls = Math.floor(remainingQuota / 100);
+        const perCountry = Math.floor(maxSearchCalls / COUNTRIES.length);
+        const keywordLimit = Math.min(perCountry, 49);
+        console.log(`Dynamic quota: ${remainingQuota} remaining, ${keywordLimit} keywords per country`);
+
+        const sorted = [...freq.entries()].sort((a, b) => b[1] - a[1]).slice(0, keywordLimit);
         topKeywords.set(country, sorted.map(([kw]) => kw));
         console.log(`${country} top keywords: ${sorted.slice(0, 10).map(([k, v]) => `${k}(${v})`).join(", ")}...`);
       }
