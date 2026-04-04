@@ -59,17 +59,54 @@ function isLatinOrTurkish(word: string): boolean {
   return LATIN_TURKISH_RE.test(word);
 }
 
-function extractKeywords(text: string): string[] {
+function extractCleanTokens(text: string): string[] {
   const cleaned = text.replace(/https?:\/\/[^\s]+/g, " ").toLowerCase();
-  const tokens = cleaned.split(/[\s\p{P}\p{S}]+/u).filter(Boolean);
-  return tokens.filter(t =>
-    t.length >= 3 &&
+  return cleaned.split(/[\s\p{P}\p{S}]+/u).filter(Boolean);
+}
+
+function isValidToken(t: string): boolean {
+  return t.length >= 3 &&
     !/^\d+$/.test(t) &&
     !ALL_STOPWORDS.has(t) &&
     !URL_JUNK.has(t) &&
     !/^[a-z]{1,2}\d+/.test(t) &&
-    isLatinOrTurkish(t)
-  );
+    isLatinOrTurkish(t);
+}
+
+function extractKeywords(text: string): string[] {
+  return extractCleanTokens(text).filter(isValidToken);
+}
+
+/** Extract unigrams, bigrams, and trigrams from text */
+function extractNgrams(text: string): string[] {
+  const allTokens = extractCleanTokens(text);
+  // Build valid token sequences, preserving order but marking invalid positions
+  const valid: (string | null)[] = allTokens.map(t => isValidToken(t) ? t : null);
+  
+  const ngrams: string[] = [];
+  
+  for (let i = 0; i < valid.length; i++) {
+    if (!valid[i]) continue;
+    // Unigram
+    ngrams.push(valid[i]!);
+    // Bigram — both tokens must be valid and consecutive
+    if (i + 1 < valid.length && valid[i + 1]) {
+      ngrams.push(`${valid[i]} ${valid[i + 1]}`);
+      // Trigram
+      if (i + 2 < valid.length && valid[i + 2]) {
+        ngrams.push(`${valid[i]} ${valid[i + 1]} ${valid[i + 2]}`);
+      }
+    }
+  }
+  return ngrams;
+}
+
+function extractNgramsFromVideo(item: any, includeDescription = false): string[] {
+  const parts: string[] = [];
+  if (item.title) parts.push(item.title);
+  if (item.tags && Array.isArray(item.tags)) parts.push(item.tags.join(" "));
+  if (includeDescription && item.description) parts.push(item.description);
+  return extractNgrams(parts.join(" "));
 }
 
 function extractKeywordsFromVideo(item: any, includeDescription = false): string[] {
