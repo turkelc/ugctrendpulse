@@ -66,7 +66,9 @@ const HARD_BLACKLIST = new Set([
   "shortsvideo","şakalar","sahneler","duygusal","yorumları","turkish","tek",
   "den","erkan","goal","art","yemek","other","try","here","aur","everything",
   "shows","him","wait","money","smart","kind","jokes","star","update","gets",
-  "easy","friend","kid","steal","dubble","tamil",
+  "easy","friend","kid","steal","dubble","tamil", "ice","cream","fruit","mother","dogs","skit","science","revenge",
+"lost","cartoon","dad","prototype","unexpected","different","troll",
+"bölümler","oyunu","kendi","fazla","öğrenci","sistemi","dicle","abd"
 ]);
 
 const SOFT_BLACKLIST = new Set([
@@ -85,7 +87,7 @@ const SOFT_BLACKLIST = new Set([
   "rise","grow","shrink","expand","contract","spin","bend","stretch","lift",
   "carry","throw","hit","kick","scene","way","even","old","little","cute",
   "normal","con","pro","use","them","see","down","find","check","beat",
-  "support","screen","join","content","anlar","seek","beni","adam","nin","gün",
+  "support","screen","join","content","anlar","seek","beni","adam","nin","gün", "poppy","playtime","serdar","erdoğan"
 ]);
 
 // Latin (a-z, àáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿ) and Turkish (çğıöşüÇĞİÖŞÜ)
