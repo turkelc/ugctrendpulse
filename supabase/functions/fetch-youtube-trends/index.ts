@@ -45,6 +45,11 @@ const TOPIC_BLACKLIST = new Set([
   "find","down","laugh","phone","songs","games","animals","entertainment",
   "böyle","tanıtım","büyük","oldu","trend","eğlenceli","burak","liya","şey",
   "ilk","biker","dizileri","dog","humor","couple","bubble","memes",
+  "test","var","con","normal","değil","scenes","status","little","pro",
+  "use","them","see","sound","mom","latest","film","ice","cream",
+  "trendingshorts","naya","car","iphone","çocuk","sahneleri","şaka",
+  "mehmet","murat","dünya","araba","fragmanı","april","school","fruit",
+  "twist","meme",
 ]);
 
 // Latin (a-z, àáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿ) and Turkish (çğıöşüÇĞİÖŞÜ)
