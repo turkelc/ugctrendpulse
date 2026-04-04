@@ -149,41 +149,89 @@ export function useTrends() {
     try {
       const countryCode = COUNTRY_MAP[filters.country] || "US";
       const period = parseInt(filters.period, 10);
+      const isTikTokOnly = filters.platform === "tiktok";
 
-      // Find the most recent fetch_date for this platform+country+period
-      let dateQuery = supabase
-        .from("platform_trends")
-        .select("fetch_date")
-        .eq("country_code", countryCode)
-        .eq("period", period);
+      let query;
 
-      if (filters.platform !== "all") {
-        dateQuery = dateQuery.eq("platform", filters.platform);
+      if (isTikTokOnly) {
+        // TikTok: no date filter — data is static until Apify credits restore
+        query = supabase
+          .from("platform_trends")
+          .select("*")
+          .eq("platform", "tiktok")
+          .eq("country_code", countryCode)
+          .eq("period", period)
+          .order("rank", { ascending: true })
+          .limit(200);
+      } else {
+        // YouTube / all: find most recent fetch_date
+        let dateQuery = supabase
+          .from("platform_trends")
+          .select("fetch_date")
+          .eq("country_code", countryCode)
+          .eq("period", period);
+
+        if (filters.platform !== "all") {
+          dateQuery = dateQuery.eq("platform", filters.platform);
+        } else {
+          // For "all", use YouTube's latest date (TikTok added separately)
+          dateQuery = dateQuery.eq("platform", "youtube");
+        }
+
+        const { data: dateRows, error: dateErr } = await dateQuery
+          .order("fetch_date", { ascending: false })
+          .limit(1);
+
+        if (dateErr) throw new Error(dateErr.message);
+
+        if (!dateRows || dateRows.length === 0) {
+          setTrends([]);
+          setError("No trends found for this selection.");
+          return;
+        }
+
+        const latestDate = dateRows[0].fetch_date;
+
+        if (filters.platform === "all") {
+          // Fetch YouTube by date + TikTok without date, merge later
+          const [ytRes, ttRes] = await Promise.all([
+            applyPlatformTrendFilters(
+              supabase.from("platform_trends").select("*"),
+              { ...filters, platform: "youtube" },
+              countryCode,
+              period,
+            )
+              .eq("fetch_date", latestDate)
+              .order("rank", { ascending: true })
+              .limit(200),
+            supabase
+              .from("platform_trends")
+              .select("*")
+              .eq("platform", "tiktok")
+              .eq("country_code", countryCode)
+              .eq("period", period)
+              .order("rank", { ascending: true })
+              .limit(200),
+          ]);
+
+          if (ytRes.error) throw new Error(ytRes.error.message);
+          if (ttRes.error) throw new Error(ttRes.error.message);
+
+          const combined = [...(ytRes.data || []), ...(ttRes.data || [])];
+          processRows(combined, filters, countryCode);
+          return;
+        }
+
+        query = applyPlatformTrendFilters(
+          supabase.from("platform_trends").select("*"),
+          filters,
+          countryCode,
+          period,
+        )
+          .eq("fetch_date", latestDate)
+          .order("rank", { ascending: true })
+          .limit(200);
       }
-
-      const { data: dateRows, error: dateErr } = await dateQuery
-        .order("fetch_date", { ascending: false })
-        .limit(1);
-
-      if (dateErr) throw new Error(dateErr.message);
-
-      if (!dateRows || dateRows.length === 0) {
-        setTrends([]);
-        setError("No trends found for this selection.");
-        return;
-      }
-
-      const latestDate = dateRows[0].fetch_date;
-
-      let query = applyPlatformTrendFilters(
-        supabase.from("platform_trends").select("*"),
-        filters,
-        countryCode,
-        period,
-      )
-        .eq("fetch_date", latestDate)
-        .order("rank", { ascending: true })
-        .limit(200);
 
       const { data, error: dbError } = await query;
       if (dbError) throw new Error(dbError.message);
