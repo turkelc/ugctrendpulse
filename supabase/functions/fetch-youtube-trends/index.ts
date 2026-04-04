@@ -37,7 +37,27 @@ const TOPIC_BLACKLIST = new Set([
   "great","amazing","awesome","official","live","stream","clip","clips","reaction",
   "reactions","review","highlights","compilation","vlog","daily","trending","viral",
   "fyp","reels","tiktok","instagram","youtube","gaming","gameplay",
+  "aaj","natak","shortsviral","shortsfeed","kpop","kpopdemon","kpopdemonhunters",
+  "original","feed","story","moment","make","cute",
+  "fragman","videoları","ronaldo","messi","türkçe","rumi","march","people","food",
+  // More noise removals
+  "foryou","pov","relatable","funniest","viralvideo","viralshorts","check","play",
+  "find","down","laugh","phone","songs","games","animals","entertainment",
+  "böyle","tanıtım","büyük","oldu","trend","eğlenceli","burak","liya","şey",
+  "ilk","biker","dizileri","dog","humor","couple","bubble","memes",
+  "test","var","con","normal","değil","scenes","status","little","pro",
+  "use","them","see","sound","mom","latest","film","ice","cream",
+  "trendingshorts","naya","car","iphone","çocuk","sahneleri","şaka",
+  "mehmet","murat","dünya","araba","fragmanı","april","school","fruit",
+  "twist","meme",
 ]);
+
+// Latin (a-z, àáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿ) and Turkish (çğıöşüÇĞİÖŞÜ)
+const LATIN_TURKISH_RE = /^[a-zA-ZàáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞŸçğıöşüÇĞİÖŞÜ0-9]+$/;
+
+function isLatinOrTurkish(word: string): boolean {
+  return LATIN_TURKISH_RE.test(word);
+}
 
 function extractKeywords(text: string): string[] {
   const cleaned = text.replace(/https?:\/\/[^\s]+/g, " ").toLowerCase();
@@ -47,7 +67,8 @@ function extractKeywords(text: string): string[] {
     !/^\d+$/.test(t) &&
     !ALL_STOPWORDS.has(t) &&
     !URL_JUNK.has(t) &&
-    !/^[a-z]{1,2}\d+/.test(t)
+    !/^[a-z]{1,2}\d+/.test(t) &&
+    isLatinOrTurkish(t)
   );
 }
 
@@ -200,7 +221,14 @@ serve(async (req) => {
           if (data.length < 1000) break;
         }
 
-        const sorted = [...freq.entries()].sort((a, b) => b[1] - a[1]).slice(0, 49);
+        // Dynamic: slice based on available quota after Phase 1
+        const remainingQuota = 9900 - quotaUsed;
+        const maxSearchCalls = Math.floor(remainingQuota / 100);
+        const perCountry = Math.floor(maxSearchCalls / COUNTRIES.length);
+        const keywordLimit = Math.min(perCountry, 49);
+        console.log(`Dynamic quota: ${remainingQuota} remaining, ${keywordLimit} keywords per country`);
+
+        const sorted = [...freq.entries()].sort((a, b) => b[1] - a[1]).slice(0, keywordLimit);
         topKeywords.set(country, sorted.map(([kw]) => kw));
         console.log(`${country} top keywords: ${sorted.slice(0, 10).map(([k, v]) => `${k}(${v})`).join(", ")}...`);
       }
