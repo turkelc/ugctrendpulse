@@ -477,9 +477,16 @@ serve(async (req) => {
           // Subsumed by longer n-gram
           if (subsumed.has(kw)) return false;
 
-          // Blacklist filter — check each word in multi-word topics too
+          // Blacklist filter — only block unigrams; multi-word topics pass through
           const words = kw.split(" ");
-          if (words.some(w => TOPIC_BLACKLIST.has(w))) { blacklisted++; return false; }
+          if (words.length === 1) {
+            // Exact match
+            if (TOPIC_BLACKLIST.has(kw)) { blacklisted++; return false; }
+            // Turkish suffix matching: block if any blacklist entry (4+ chars) is a prefix
+            for (const bl of TOPIC_BLACKLIST) {
+              if (bl.length >= 4 && kw.startsWith(bl) && kw !== bl) { blacklisted++; return false; }
+            }
+          }
 
           // Channel bias: must have >= 2 unique channels
           const channels = kwChannels.get(kw);
