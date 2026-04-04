@@ -538,9 +538,43 @@ serve(async (req) => {
 
         topicSummary.set(`${country}/p${period}`, topicsForPeriod.length);
 
-        const rows = topicsForPeriod.map(([kw, count], idx) => {
+        // Category diversity: max 3 topics per category in top 10
+        const catCount: Record<string, number> = {};
+        const diversified: typeof topicsForPeriod = [];
+        const deferred: typeof topicsForPeriod = [];
+        for (const entry of topicsForPeriod) {
+          const vids = kwVideos.get(entry[0]) || [];
+          const catFreqTmp: Record<string, number> = {};
+          for (const v of vids) { if (v.cat) catFreqTmp[v.cat] = (catFreqTmp[v.cat] || 0) + 1; }
+          const topCatEntry = Object.entries(catFreqTmp).sort((a, b) => b[1] - a[1])[0];
+          const cat = topCatEntry ? (CATEGORY_MAP[topCatEntry[0]] || topCatEntry[0]) : "General";
+          if (diversified.length < 10) {
+            if ((catCount[cat] || 0) >= 3) {
+              deferred.push(entry);
+            } else {
+              catCount[cat] = (catCount[cat] || 0) + 1;
+              diversified.push(entry);
+            }
+          } else {
+            diversified.push(entry);
+          }
+        }
+        // Insert deferred items after position 10
+        const finalTopics = [...diversified, ...deferred];
+
+        const rows = finalTopics.map(([kw, count], idx) => {
           const vids = kwVideos.get(kw) || [];
-          const topVids = vids.sort((a, b) => b.vc - a.vc).slice(0, 6);
+          // Channel diversity: max 2 videos per channel, sorted by views desc
+          const sorted = vids.sort((a, b) => b.vc - a.vc);
+          const chCounts: Record<string, number> = {};
+          const topVids: typeof sorted = [];
+          for (const v of sorted) {
+            const key = v.chId || v.ch.toLowerCase();
+            if ((chCounts[key] || 0) >= 2) continue;
+            chCounts[key] = (chCounts[key] || 0) + 1;
+            topVids.push(v);
+            if (topVids.length >= 6) break;
+          }
 
           const relatedVideos = topVids.map(v => ({
             video_id: v.id, title: v.title, thumbnail_url: v.thumb,
