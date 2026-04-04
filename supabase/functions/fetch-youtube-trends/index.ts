@@ -201,6 +201,7 @@ serve(async (req) => {
               title: item.snippet?.title || "",
               description: item.snippet?.description || "",
               channel_title: item.snippet?.channelTitle || "",
+              channel_id: item.snippet?.channelId || null,
               category_id: item.snippet?.categoryId || "",
               tags: item.snippet?.tags || [],
               view_count: parseInt(item.statistics?.viewCount || "0", 10),
@@ -306,6 +307,7 @@ serve(async (req) => {
               title: item.snippet?.title || "",
               description: item.snippet?.description || "",
               channel_title: item.snippet?.channelTitle || "",
+              channel_id: item.snippet?.channelId || null,
               category_id: item.snippet?.categoryId || "",
               tags: item.snippet?.tags || [],
               view_count: parseInt(item.statistics?.viewCount || "0", 10),
@@ -341,7 +343,7 @@ serve(async (req) => {
     // ═══════════════════════════════════════════
     console.log("=== PHASE 3: Aggregation ===");
 
-    const LITE_COLS = "video_id, title, tags, view_count, like_count, comment_count, thumbnail_url, channel_title, category_id, published_at";
+    const LITE_COLS = "video_id, title, tags, view_count, like_count, comment_count, thumbnail_url, channel_title, channel_id, category_id, published_at";
     const allVideos: Map<string, any[]> = new Map();
     for (const country of COUNTRIES) {
       const dedupMap = new Map<string, any>();
@@ -376,20 +378,23 @@ serve(async (req) => {
       const kwViews: Map<string, number> = new Map();
       const kwEngagement: Map<string, number> = new Map();
       const kwChannels: Map<string, Set<string>> = new Map(); // unique channels per keyword
-      const kwVideos: Map<string, {id:string,title:string,thumb:string,ch:string,cat:string,pub:string|null,vc:number}[]> = new Map();
+      const kwVideos: Map<string, {id:string,title:string,thumb:string,ch:string,chId:string,cat:string,pub:string|null,vc:number}[]> = new Map();
 
       for (const v of videos) {
         const ngrams = extractNgramsFromVideo(v);
         const unique = new Set(ngrams);
         const ch = v.channel_title || "";
-        const lite = {id:v.video_id, title:v.title, thumb:v.thumbnail_url||"", ch, cat:v.category_id||"", pub:v.published_at, vc:v.view_count||0};
+        const chId = v.channel_id || "";
+        const lite = {id:v.video_id, title:v.title, thumb:v.thumbnail_url||"", ch, chId, cat:v.category_id||"", pub:v.published_at, vc:v.view_count||0};
         const eng = (v.like_count||0) + (v.comment_count||0);
         for (const kw of unique) {
           kwCount.set(kw, (kwCount.get(kw)||0) + 1);
           kwViews.set(kw, (kwViews.get(kw)||0) + (v.view_count||0));
           kwEngagement.set(kw, (kwEngagement.get(kw)||0) + eng);
           if (!kwChannels.has(kw)) kwChannels.set(kw, new Set());
-          if (ch) kwChannels.get(kw)!.add(ch.toLowerCase());
+          // Prefer channel_id for uniqueness, fall back to channel_title
+          const channelKey = chId || ch.toLowerCase();
+          if (channelKey) kwChannels.get(kw)!.add(channelKey);
           if (!kwVideos.has(kw)) kwVideos.set(kw, []);
           const arr = kwVideos.get(kw)!;
           if (arr.length < 10) arr.push(lite);
@@ -508,7 +513,8 @@ serve(async (req) => {
             video_id: v.id, title: v.title, thumbnail_url: v.thumb,
             url: `https://www.youtube.com/watch?v=${v.id}`,
             channel_title: v.ch,
-            channel_url: v.ch ? `https://www.youtube.com/@${v.ch.replace(/\s+/g, "")}` : "",
+            channel_id: v.chId || null,
+            channel_url: v.chId ? `https://www.youtube.com/channel/${v.chId}` : (v.ch ? `https://www.youtube.com/@${v.ch.replace(/\s+/g, "")}` : ""),
           }));
 
           const catFreq: Record<string, number> = {};
