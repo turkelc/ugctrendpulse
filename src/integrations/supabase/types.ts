@@ -134,6 +134,63 @@ export type Database = {
         }
         Relationships: []
       }
+      youtube_trends_enriched: {
+        Row: {
+          category_id: string | null
+          channel_title: string | null
+          comment_count: number | null
+          country_code: string
+          description: string | null
+          fetch_date: string
+          fetched_at: string
+          id: string
+          like_count: number | null
+          published_at: string | null
+          source: string | null
+          tags: Json | null
+          thumbnail_url: string | null
+          title: string
+          video_id: string
+          view_count: number | null
+        }
+        Insert: {
+          category_id?: string | null
+          channel_title?: string | null
+          comment_count?: number | null
+          country_code: string
+          description?: string | null
+          fetch_date?: string
+          fetched_at?: string
+          id?: string
+          like_count?: number | null
+          published_at?: string | null
+          source?: string | null
+          tags?: Json | null
+          thumbnail_url?: string | null
+          title: string
+          video_id: string
+          view_count?: number | null
+        }
+        Update: {
+          category_id?: string | null
+          channel_title?: string | null
+          comment_count?: number | null
+          country_code?: string
+          description?: string | null
+          fetch_date?: string
+          fetched_at?: string
+          id?: string
+          like_count?: number | null
+          published_at?: string | null
+          source?: string | null
+          tags?: Json | null
+          thumbnail_url?: string | null
+          title?: string
+          video_id?: string
+          view_count?: number | null
+        }
+        Relationships: []
+      }
       youtube_trends_raw: {
         Row: {
           category_id: string | null
