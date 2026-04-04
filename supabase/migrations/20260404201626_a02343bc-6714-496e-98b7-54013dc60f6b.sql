@@ -1,0 +1,1 @@
+ALTER TABLE platform_trends ADD CONSTRAINT platform_trends_platform_country_topic_category_date_key UNIQUE (platform, country_code, topic, category, fetch_date);
