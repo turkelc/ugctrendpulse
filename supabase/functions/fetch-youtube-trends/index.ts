@@ -69,7 +69,7 @@ const HARD_BLACKLIST = new Set([
   "easy","friend","kid","steal","dubble","tamil", "ice","cream","fruit","mother","dogs","skit","science","revenge",
 "lost","cartoon","dad","prototype","unexpected","different","troll",
 "bölümler","oyunu","kendi","fazla","öğrenci","sistemi","dicle","abd","stories","tools","guy","poor","ball","wife","husband","something",
-"super","happened","bunlar","del","geldi","yanlış","anne"
+"super","happened","bunlar","del","geldi","yanlış","anne", "keşfetbeniöneçıkar","beauty","model","system","tiktok","tik tok", "highlight","cinematic","accuracy","popular" "bollywood","mobil","okul","şarkıları","animal", "konuşanlar","atvturkiye","savaş",
 ]);
 
 const SOFT_BLACKLIST = new Set([
@@ -88,7 +88,8 @@ const SOFT_BLACKLIST = new Set([
   "rise","grow","shrink","expand","contract","spin","bend","stretch","lift",
   "carry","throw","hit","kick","scene","way","even","old","little","cute",
   "normal","con","pro","use","them","see","down","find","check","beat",
-  "support","screen","join","content","anlar","seek","beni","adam","nin","gün", "poppy","playtime","serdar","erdoğan"
+  "support","screen","join","content","anlar","seek","beni","adam","nin","nın","gün", "poppy","playtime","serdar","erdoğan",
+  "chocolate","shopping","competition","pranks"
 ]);
 
 // Latin (a-z, àáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿ) and Turkish (çğıöşüÇĞİÖŞÜ)
