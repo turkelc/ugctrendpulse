@@ -43,7 +43,7 @@ const HARD_BLACKLIST = new Set([
   "viralvideo","viralshorts","laugh","phone","songs","games","animals", "kesfet", "benionecikar", "fyp",
   "entertainment","böyle","tanıtım","büyük","oldu","trend","eğlenceli",
   "burak","liya","şey","ilk","biker","dizileri","dog","humor","couple",
-  "memes","test","var","sound","mom","latest","film",
+  "memes","test","var","sound","mom","latest","film", "değil",
   "trendingshorts","naya","iphone","çocuk","sahneleri","şaka","mehmet",
   "murat","dünya","araba","fragmanı","april","school","twist","meme",
   "fail","team","baba","videosu","hack","pop","automobile","soccer","zeynep",
