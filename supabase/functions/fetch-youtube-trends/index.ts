@@ -37,10 +37,14 @@ const TOPIC_BLACKLIST = new Set([
   "great","amazing","awesome","official","live","stream","clip","clips","reaction",
   "reactions","review","highlights","compilation","vlog","daily","trending","viral",
   "fyp","reels","tiktok","instagram","youtube","gaming","gameplay",
-  // New additions
   "aaj","natak","shortsviral","shortsfeed","kpop","kpopdemon","kpopdemonhunters",
   "original","feed","story","moment","make","cute",
   "fragman","videoları","ronaldo","messi","türkçe","rumi","march","people","food",
+  // More noise removals
+  "foryou","pov","relatable","funniest","viralvideo","viralshorts","check","play",
+  "find","down","laugh","phone","songs","games","animals","entertainment",
+  "böyle","tanıtım","büyük","oldu","trend","eğlenceli","burak","liya","şey",
+  "ilk","biker","dizileri","dog","humor","couple","bubble","memes",
 ]);
 
 // Latin (a-z, àáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿ) and Turkish (çğıöşüÇĞİÖŞÜ)
