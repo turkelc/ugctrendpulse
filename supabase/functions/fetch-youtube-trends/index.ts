@@ -29,7 +29,7 @@ const URL_JUNK = new Set("https,http,www,com,org,net,youtube,youtu,watch,twitter
 
 // Post-normalization blacklist — applied AFTER keyword extraction
 const HARD_BLACKLIST = new Set([
-  "funny","comedy","edit","full","show","videos","dizi","yeni","türkiye",
+  "funny","comedy","edit","show","videos","dizi","yeni","türkiye",
   "shortvideo","ytshorts","youtubeshorts","moments","made","one",
   "don","dance","movie","ranking","family","papa","mehndi","dizisi","videolar",
   "futbol","serial","hindi","dangal","newepisode","shorts","short","video",
@@ -40,10 +40,10 @@ const HARD_BLACKLIST = new Set([
   "aaj","natak","shortsviral","shortsfeed","kpopdemon","kpopdemonhunters",
   "feed","story","moment","fragman","videoları","ronaldo","messi","türkçe",
   "rumi","march","people","food","foryou","pov","relatable","funniest",
-  "viralvideo","viralshorts","laugh","phone","songs","games","animals", "kesfet", "benionecikar", "fyp",
+  "viralvideo","viralshorts","laugh","phone","songs","games","animals","kesfet","benionecikar",
   "entertainment","böyle","tanıtım","büyük","oldu","trend","eğlenceli",
   "burak","liya","şey","ilk","biker","dizileri","dog","humor","couple",
-  "memes","test","var","sound","mom","latest","film", "değil",
+  "memes","test","var","sound","mom","latest","film","değil",
   "trendingshorts","naya","iphone","çocuk","sahneleri","şaka","mehmet",
   "murat","dünya","araba","fragmanı","april","school","twist","meme",
   "fail","team","baba","videosu","hack","pop","automobile","soccer","zeynep",
@@ -59,29 +59,29 @@ const HARD_BLACKLIST = new Set([
   "country","city","samsung","android","tech","device","kedi","köpek",
   "sport","kız","final","efsane","olmak","maç","hilarious","didn","won",
   "part2","funnyvideo","police","creative","respect","drones","cats",
-  "emotional","satisfying","commentary","girlfriend","hard","tried","que","pipe","hero","david","believe","thought","face",
-"favorite","doesn","problem","iyilik","hikaye","takip","etti","ending",
-"ilginç","yok","şok","kerem","found","wait","him","gets","update",
-"star","jokes","kind","smart","money","easy","kid","steal","gone",
+  "emotional","satisfying","commentary","girlfriend","tried","que","pipe","hero","david","believe","thought","face",
+  "favorite","doesn","problem","iyilik","hikaye","takip","etti","ending",
+  "ilginç","yok","şok","kerem","found","wait","him","gets","update",
+  "star","jokes","kind","smart","money","easy","kid","steal","gone",
   "shortsvideo","şakalar","sahneler","duygusal","yorumları","turkish","tek",
   "den","erkan","goal","art","yemek","other","try","here","aur","everything",
   "shows","him","wait","money","smart","kind","jokes","star","update","gets",
-  "easy","friend","kid","steal","dubble","tamil", "ice","cream","fruit","mother","dogs","skit","science","revenge",
-"lost","cartoon","dad","prototype","unexpected","different","troll",
-"bölümler","oyunu","kendi","fazla","öğrenci","sistemi","dicle","abd","stories","tools","guy","poor","ball","wife","husband","something",
-"super","happened","bunlar","del","geldi","yanlış","anne","keşfetbeniöneçıkar","beauty","model","system","tiktok","tik tok","highlight","cinematic",
+  "easy","friend","kid","steal","dubble","tamil","ice","cream","fruit","mother","dogs","skit","science","revenge",
+  "cartoon","dad","prototype","unexpected","different","troll",
+  "bölümler","oyunu","kendi","fazla","öğrenci","sistemi","dicle","abd","stories","tools","guy","poor","ball","wife","husband","something",
+  "super","happened","bunlar","del","geldi","yanlış","anne","keşfetbeniöneçıkar","beauty","model","system","tiktok","tik tok","highlight","cinematic",
   "accuracy","popular","bollywood","mobil","okul","şarkıları","animal","konuşanlar","atvturkiye","savaş",
-  "olarak", "görunce", "bozo", "hediye", "gerçek", "siyaset", "aboneol", "altın", "çıktı", "haller", "korku", "çıkan", "dram", "içerik", "şeyi", "program", "herkes", "bana",
-  "allah", "tik tok", "azra", "niye", "bile",
-  "wheel", "candy", "color", "reality", "status", "classic", "online", "nature", "lol", "scary", "cooking", "skills", "galaxy",
-  "görünce", "volleyball", "sosyal", "medya", "asker", "teknoloji", "ramazan", "camping"
+  "olarak","görunce","bozo","hediye","gerçek","siyaset","aboneol","altın","çıktı","haller","korku","çıkan","dram","içerik","şeyi","program","herkes","bana",
+  "allah","tik tok","azra","niye","bile",
+  "wheel","candy","color","reality","status","classic","online","nature","lol","scary","cooking","skills","galaxy",
+  "görünce","volleyball","sosyal","medya","asker","teknoloji","ramazan","camping"
 ]);
 
 const SOFT_BLACKLIST = new Set([
-  "bubble","gum","fruit","original","flavor","flavors", "world","kpop","ice","cream",
+  "bubble","gum","fruit","original","flavor","flavors","world","kpop","ice","cream",
   "girl","boy","ring","shot","gone","man","woman","life","time","home",
-  "car","water","game","show","love","fun","run","win","lose","play", "tips",
-  "make","take","give","keep","stop","start","look","come","back","call", "hacks",
+  "car","water","game","show","love","fun","run","win","lose","play","tips",
+  "make","take","give","keep","stop","start","look","come","back","call","hacks",
   "tell","ask","feel","seem","leave","bring","open","close","change","romantic","wedding",
   "follow","miss","break","hold","stand","fall","meet","sit","rest",
   "catch","drop","push","pull","pick","cut","set","put","let","say",
@@ -93,8 +93,15 @@ const SOFT_BLACKLIST = new Set([
   "rise","grow","shrink","expand","contract","spin","bend","stretch","lift",
   "carry","throw","hit","kick","scene","way","even","old","little","cute",
   "normal","con","pro","use","them","see","down","find","check","beat",
-  "support","screen","join","content","anlar","seek","beni","adam","nin","nın","gün", "poppy","playtime","serdar","erdoğan",
-  "chocolate","shopping","competition","pranks"
+  "support","screen","join","content","anlar","seek","beni","adam","nin","nın","gün","poppy","playtime","serdar","erdoğan",
+  "chocolate","shopping","competition","pranks",
+  // Moved from HARD — allowed in bigrams/trigrams
+  "bad","big","small","hot","cold","fast","slow","hard","white","black","red","blue","green",
+  "dark","bright","heavy","light","long","short","tall","wide","deep","high","low",
+  "thick","thin","rich","clean","dirty","full","empty","strong","weak","young",
+  "head","there","host","doctor","craft","action","chaos","dangerous","arrest",
+  "strange","weird","happy","sad","angry","scared","dead","alive","sick","healthy",
+  "lost","broken","siblings"
 ]);
 
 // Latin (a-z, àáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿ) and Turkish (çğıöşüÇĞİÖŞÜ)
@@ -513,6 +520,44 @@ serve(async (req) => {
       filterStats.set(country, { blacklisted, channelBias, channelName });
       console.log(`${country} filters: ${blacklisted} blacklisted, ${channelBias} channel-bias, ${channelName} channel-name`);
 
+      // Video overlap deduplication: if two topics share >60% of video_ids, keep longer n-gram
+      const topicVideoSets = new Map<string, Set<string>>();
+      for (const [kw] of filteredKws) {
+        const vids = kwVideos.get(kw) || [];
+        topicVideoSets.set(kw, new Set(vids.map(v => v.id)));
+      }
+      const overlapRemoved = new Set<string>();
+      const sortedForDedup = filteredKws.map(([kw]) => kw);
+      for (let i = 0; i < sortedForDedup.length; i++) {
+        if (overlapRemoved.has(sortedForDedup[i])) continue;
+        const setA = topicVideoSets.get(sortedForDedup[i])!;
+        for (let j = i + 1; j < sortedForDedup.length; j++) {
+          if (overlapRemoved.has(sortedForDedup[j])) continue;
+          const setB = topicVideoSets.get(sortedForDedup[j])!;
+          const minSize = Math.min(setA.size, setB.size);
+          if (minSize === 0) continue;
+          let shared = 0;
+          for (const id of setA) { if (setB.has(id)) shared++; }
+          const overlapRatio = shared / minSize;
+          if (overlapRatio > 0.6) {
+            const kwA = sortedForDedup[i];
+            const kwB = sortedForDedup[j];
+            const wordsA = kwA.split(" ").length;
+            const wordsB = kwB.split(" ").length;
+            if (wordsA > wordsB) { overlapRemoved.add(kwB); }
+            else if (wordsB > wordsA) { overlapRemoved.add(kwA); break; }
+            else {
+              // Same length: keep higher video_count
+              if ((kwCount.get(kwA)||0) >= (kwCount.get(kwB)||0)) { overlapRemoved.add(kwB); }
+              else { overlapRemoved.add(kwA); break; }
+            }
+          }
+        }
+      }
+      const deduplicatedKws = filteredKws.filter(([kw]) => !overlapRemoved.has(kw));
+      console.log(`${country}: ${overlapRemoved.size} topics removed by video overlap dedup (${filteredKws.length} -> ${deduplicatedKws.length})`);
+
+
       // Delete existing youtube platform_trends for this country and today
       const { error: delErr } = await supabase
         .from("platform_trends")
@@ -523,7 +568,7 @@ serve(async (req) => {
       if (delErr) console.error(`Delete error ${country}:`, delErr.message);
 
       // Insert ONE row per topic (no period loop)
-      const topicsToInsert = filteredKws.slice(0, 200);
+      const topicsToInsert = deduplicatedKws.slice(0, 200);
       topicSummary.set(country, topicsToInsert.length);
 
       const rows = topicsToInsert.map(([kw, count], idx) => {
