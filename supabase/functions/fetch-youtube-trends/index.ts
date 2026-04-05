@@ -573,28 +573,28 @@ serve(async (req) => {
       console.log(`${country}: ${overlapRemoved.size} topics removed by video overlap dedup (${filteredKws.length} -> ${deduplicatedKws.length})`);
 
       // Person-name filter for TR Entertainment trigrams
+      // Heuristic: if a trigram is Entertainment-only AND none of its words appear
+      // as standalone trending topics (low unigram frequency), it's likely a cast-name
+      // sliding-window artifact from tags like #urazkaygılaroğlu #sümeyyeakçıl
       if (country === "TR") {
         let personNameRemoved = 0;
-        deduplicatedKws = deduplicatedKws.filter(([kw]) => {
+        const deduplicatedKwSet = new Set(deduplicatedKws.map(([kw]) => kw));
+        deduplicatedKws = deduplicatedKws.filter(([kw, count]) => {
           const words = kw.split(" ");
           if (words.length < 3) return true; // only trigrams
           const vids = kwVideos.get(kw) || [];
           if (vids.length === 0) return true;
-          // Check if ALL videos are Entertainment (category_id "24")
-          const allEntertainment = vids.every(v => v.cat === "24");
-          if (!allEntertainment) return true;
-          // Check if all words of the topic appear capitalized in the majority of video titles
-          // (i.e., it's a person name from cast listings)
-          let capitalizedCount = 0;
-          for (const v of vids) {
-            const titleWords = v.title.split(/[\s\p{P}\p{S}]+/u).filter(Boolean);
-            const allWordsCapitalized = words.every(w => {
-              const cap = w.charAt(0).toUpperCase() + w.slice(1);
-              return titleWords.some(tw => tw === cap || tw === cap.toUpperCase() || tw === w.toUpperCase());
-            });
-            if (allWordsCapitalized) capitalizedCount++;
-          }
-          if (capitalizedCount >= vids.length * 0.7) {
+          // Check if majority of videos are Entertainment (category_id "24")
+          const entCount = vids.filter(v => v.cat === "24").length;
+          if (entCount < vids.length * 0.8) return true;
+          // Check if the individual words have low standalone frequency
+          // (person names rarely trend as unigrams)
+          const allWordsLowFreq = words.every(w => {
+            const unigramCount = kwCount.get(w) || 0;
+            // Word doesn't exist as a standalone topic, or has very low count
+            return !deduplicatedKwSet.has(w) && unigramCount < count * 2;
+          });
+          if (allWordsLowFreq) {
             personNameRemoved++;
             return false;
           }
