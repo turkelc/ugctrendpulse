@@ -95,6 +95,10 @@ const SOFT_BLACKLIST = new Set([
   "normal","con","pro","use","them","see","down","find","check","beat",
   "support","screen","join","content","anlar","seek","beni","adam","nin","nın","gün","poppy","playtime","serdar","erdoğan",
   "chocolate","shopping","competition","pranks",
+  // Directional / relational — allowed in bigrams/trigrams
+  "than","brother","cop","word","own","hand","again","sister","right","left",
+  "front","back","side","top","bottom","inside","outside",
+  "son","daughter","father","wife","husband","couple","friend","enemy","pets","animal",
   // Moved from HARD — allowed in bigrams/trigrams
   "bad","big","small","hot","cold","fast","slow","hard","white","black","red","blue","green",
   "dark","bright","heavy","light","long","short","tall","wide","deep","high","low",
@@ -116,8 +120,14 @@ function extractCleanTokens(text: string): string[] {
   return cleaned.split(/[\s\p{P}\p{S}]+/u).filter(Boolean);
 }
 
-function isValidToken(t: string): boolean {
-  return t.length >= 3 &&
+// Turkish 2-char tokens that should still be filtered out
+const TR_2CHAR_EXCEPTIONS = new Set(["bu","de","da","ki","mi","mu","mü","mı","ve","ya","bi","ne","şu",
+  "me","el","se","yt","us","ın","go","ev","ok","al","az","öz","üç","ön","ay","ak","at","iç",
+  "so","do","yo","no","oh","le","la","ye","sa","lo","ke","ge","ha","4k"]);
+
+function isValidToken(t: string, countryCode?: string): boolean {
+  const minLen = (countryCode === "TR" && t.length === 2 && !TR_2CHAR_EXCEPTIONS.has(t) && isLatinOrTurkish(t)) ? 2 : 3;
+  return t.length >= minLen &&
     !/^\d+$/.test(t) &&
     !ALL_STOPWORDS.has(t) &&
     !URL_JUNK.has(t) &&
@@ -125,15 +135,15 @@ function isValidToken(t: string): boolean {
     isLatinOrTurkish(t);
 }
 
-function extractKeywords(text: string): string[] {
-  return extractCleanTokens(text).filter(isValidToken);
+function extractKeywords(text: string, countryCode?: string): string[] {
+  return extractCleanTokens(text).filter(t => isValidToken(t, countryCode));
 }
 
 /** Extract unigrams, bigrams, and trigrams from text */
-function extractNgrams(text: string): string[] {
+function extractNgrams(text: string, countryCode?: string): string[] {
   const allTokens = extractCleanTokens(text);
   // Build valid token sequences, preserving order but marking invalid positions
-  const valid: (string | null)[] = allTokens.map(t => isValidToken(t) ? t : null);
+  const valid: (string | null)[] = allTokens.map(t => isValidToken(t, countryCode) ? t : null);
   
   const ngrams: string[] = [];
   
@@ -153,12 +163,12 @@ if (i + 1 < valid.length && valid[i + 1] && valid[i] !== valid[i + 1]) {
   return ngrams;
 }
 
-function extractNgramsFromVideo(item: any, includeDescription = false): string[] {
+function extractNgramsFromVideo(item: any, includeDescription = false, countryCode?: string): string[] {
   const parts: string[] = [];
   if (item.title) parts.push(item.title);
   if (item.tags && Array.isArray(item.tags)) parts.push(item.tags.join(" "));
   if (includeDescription && item.description) parts.push(item.description);
-  return extractNgrams(parts.join(" "));
+  return extractNgrams(parts.join(" "), countryCode);
 }
 
 function extractKeywordsFromVideo(item: any, includeDescription = false): string[] {
@@ -310,7 +320,7 @@ serve(async (req) => {
             .range(offset, offset + 999);
           if (error || !data || data.length === 0) break;
           for (const v of data) {
-            const kws = extractNgramsFromVideo(v, false);
+            const kws = extractNgramsFromVideo(v, false, country);
             const unique = new Set(kws);
             for (const kw of unique) freq.set(kw, (freq.get(kw) || 0) + 1);
           }
@@ -432,7 +442,7 @@ serve(async (req) => {
       const kwVideos: Map<string, {id:string,title:string,thumb:string,ch:string,chId:string,cat:string,pub:string|null,vc:number}[]> = new Map();
 
       for (const v of videos) {
-        const ngrams = extractNgramsFromVideo(v);
+        const ngrams = extractNgramsFromVideo(v, false, country);
         const unique = new Set(ngrams);
         const ch = v.channel_title || "";
         const chId = v.channel_id || "";
@@ -499,7 +509,12 @@ serve(async (req) => {
               if (bl.length >= 4 && kw.startsWith(bl) && kw !== bl) { blacklisted++; return false; }
             }
           } else {
+            // Check individual words against HARD_BLACKLIST
             if (words.some(w => HARD_BLACKLIST.has(w))) { blacklisted++; return false; }
+            // Check multi-word HARD_BLACKLIST entries (e.g. "tik tok") against the full topic
+            for (const bl of HARD_BLACKLIST) {
+              if (bl.includes(" ") && kw.includes(bl)) { blacklisted++; return false; }
+            }
           }
 
           const channels = kwChannels.get(kw);
@@ -539,7 +554,7 @@ serve(async (req) => {
           let shared = 0;
           for (const id of setA) { if (setB.has(id)) shared++; }
           const overlapRatio = shared / minSize;
-          if (overlapRatio > 0.6) {
+          if (overlapRatio > 0.4) {
             const kwA = sortedForDedup[i];
             const kwB = sortedForDedup[j];
             const wordsA = kwA.split(" ").length;
