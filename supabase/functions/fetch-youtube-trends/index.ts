@@ -161,12 +161,12 @@ if (i + 1 < valid.length && valid[i + 1] && valid[i] !== valid[i + 1]) {
   return ngrams;
 }
 
-function extractNgramsFromVideo(item: any, includeDescription = false): string[] {
+function extractNgramsFromVideo(item: any, includeDescription = false, countryCode?: string): string[] {
   const parts: string[] = [];
   if (item.title) parts.push(item.title);
   if (item.tags && Array.isArray(item.tags)) parts.push(item.tags.join(" "));
   if (includeDescription && item.description) parts.push(item.description);
-  return extractNgrams(parts.join(" "));
+  return extractNgrams(parts.join(" "), countryCode);
 }
 
 function extractKeywordsFromVideo(item: any, includeDescription = false): string[] {
