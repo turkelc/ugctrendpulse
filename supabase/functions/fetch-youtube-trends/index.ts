@@ -120,8 +120,12 @@ function extractCleanTokens(text: string): string[] {
   return cleaned.split(/[\s\p{P}\p{S}]+/u).filter(Boolean);
 }
 
-function isValidToken(t: string): boolean {
-  return t.length >= 3 &&
+// Turkish 2-char tokens that should still be filtered out
+const TR_2CHAR_EXCEPTIONS = new Set(["bu","de","da","ki","mi","mu","mü","mı","ve","ya","bi","ne","şu"]);
+
+function isValidToken(t: string, countryCode?: string): boolean {
+  const minLen = (countryCode === "TR" && t.length === 2 && !TR_2CHAR_EXCEPTIONS.has(t) && isLatinOrTurkish(t)) ? 2 : 3;
+  return t.length >= minLen &&
     !/^\d+$/.test(t) &&
     !ALL_STOPWORDS.has(t) &&
     !URL_JUNK.has(t) &&
