@@ -29,7 +29,7 @@ const URL_JUNK = new Set("https,http,www,com,org,net,youtube,youtu,watch,twitter
 
 // Post-normalization blacklist — applied AFTER keyword extraction
 const HARD_BLACKLIST = new Set([
-  "funny","comedy","edit","full","show","videos","dizi","yeni","türkiye",
+  "funny","comedy","edit","show","videos","dizi","yeni","türkiye",
   "shortvideo","ytshorts","youtubeshorts","moments","made","one",
   "don","dance","movie","ranking","family","papa","mehndi","dizisi","videolar",
   "futbol","serial","hindi","dangal","newepisode","shorts","short","video",
@@ -40,10 +40,10 @@ const HARD_BLACKLIST = new Set([
   "aaj","natak","shortsviral","shortsfeed","kpopdemon","kpopdemonhunters",
   "feed","story","moment","fragman","videoları","ronaldo","messi","türkçe",
   "rumi","march","people","food","foryou","pov","relatable","funniest",
-  "viralvideo","viralshorts","laugh","phone","songs","games","animals", "kesfet", "benionecikar", "fyp",
+  "viralvideo","viralshorts","laugh","phone","songs","games","animals","kesfet","benionecikar",
   "entertainment","böyle","tanıtım","büyük","oldu","trend","eğlenceli",
   "burak","liya","şey","ilk","biker","dizileri","dog","humor","couple",
-  "memes","test","var","sound","mom","latest","film", "değil",
+  "memes","test","var","sound","mom","latest","film","değil",
   "trendingshorts","naya","iphone","çocuk","sahneleri","şaka","mehmet",
   "murat","dünya","araba","fragmanı","april","school","twist","meme",
   "fail","team","baba","videosu","hack","pop","automobile","soccer","zeynep",
@@ -59,22 +59,22 @@ const HARD_BLACKLIST = new Set([
   "country","city","samsung","android","tech","device","kedi","köpek",
   "sport","kız","final","efsane","olmak","maç","hilarious","didn","won",
   "part2","funnyvideo","police","creative","respect","drones","cats",
-  "emotional","satisfying","commentary","girlfriend","hard","tried","que","pipe","hero","david","believe","thought","face",
-"favorite","doesn","problem","iyilik","hikaye","takip","etti","ending",
-"ilginç","yok","şok","kerem","found","wait","him","gets","update",
-"star","jokes","kind","smart","money","easy","kid","steal","gone",
+  "emotional","satisfying","commentary","girlfriend","tried","que","pipe","hero","david","believe","thought","face",
+  "favorite","doesn","problem","iyilik","hikaye","takip","etti","ending",
+  "ilginç","yok","şok","kerem","found","wait","him","gets","update",
+  "star","jokes","kind","smart","money","easy","kid","steal","gone",
   "shortsvideo","şakalar","sahneler","duygusal","yorumları","turkish","tek",
   "den","erkan","goal","art","yemek","other","try","here","aur","everything",
   "shows","him","wait","money","smart","kind","jokes","star","update","gets",
-  "easy","friend","kid","steal","dubble","tamil", "ice","cream","fruit","mother","dogs","skit","science","revenge",
-"lost","cartoon","dad","prototype","unexpected","different","troll",
-"bölümler","oyunu","kendi","fazla","öğrenci","sistemi","dicle","abd","stories","tools","guy","poor","ball","wife","husband","something",
-"super","happened","bunlar","del","geldi","yanlış","anne","keşfetbeniöneçıkar","beauty","model","system","tiktok","tik tok","highlight","cinematic",
+  "easy","friend","kid","steal","dubble","tamil","ice","cream","fruit","mother","dogs","skit","science","revenge",
+  "cartoon","dad","prototype","unexpected","different","troll",
+  "bölümler","oyunu","kendi","fazla","öğrenci","sistemi","dicle","abd","stories","tools","guy","poor","ball","wife","husband","something",
+  "super","happened","bunlar","del","geldi","yanlış","anne","keşfetbeniöneçıkar","beauty","model","system","tiktok","tik tok","highlight","cinematic",
   "accuracy","popular","bollywood","mobil","okul","şarkıları","animal","konuşanlar","atvturkiye","savaş",
-  "olarak", "görunce", "bozo", "hediye", "gerçek", "siyaset", "aboneol", "altın", "çıktı", "haller", "korku", "çıkan", "dram", "içerik", "şeyi", "program", "herkes", "bana",
-  "allah", "tik tok", "azra", "niye", "bile",
-  "wheel", "candy", "color", "reality", "status", "classic", "online", "nature", "lol", "scary", "cooking", "skills", "galaxy",
-  "görünce", "volleyball", "sosyal", "medya", "asker", "teknoloji", "ramazan", "camping"
+  "olarak","görunce","bozo","hediye","gerçek","siyaset","aboneol","altın","çıktı","haller","korku","çıkan","dram","içerik","şeyi","program","herkes","bana",
+  "allah","tik tok","azra","niye","bile",
+  "wheel","candy","color","reality","status","classic","online","nature","lol","scary","cooking","skills","galaxy",
+  "görünce","volleyball","sosyal","medya","asker","teknoloji","ramazan","camping"
 ]);
 
 const SOFT_BLACKLIST = new Set([
