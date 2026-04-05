@@ -73,7 +73,11 @@ const HARD_BLACKLIST = new Set([
   "reality","lol","color","wheel","oil","wins","fan","yoksan","skills","olarak","görünce",
   "hediye","gerçek","siyaset","aboneol","altın","çıktı","korku","asker","çıkan","dram","komedi",
   "teknoloji","komikvideolar","içerik","kavga","şeyi","şey","program","herkes","güldüren yorumlar",
-  "bana"
+  "bana","full game","seconds","hours","battle","mumbai","indians","mumbai indians","srh","president",
+  "full episodes","episode","warning","air","being","getting","horror","truth","defense","prison",
+  "breaks down","strike","debate","solo","kamera arkası","arkası","saldırı","otomobil","orta doğu",
+  "saat","eğitim","ögretici","öğretici","oynanış","kanala","biliyor","biliyor muydunuz","biliyor musunuz",
+  "muydunuz","tamamen","dönem","dakika","son dakika"
 ]);
 
 const SOFT_BLACKLIST = new Set([
@@ -138,7 +142,7 @@ const SOFT_BLACKLIST = new Set([
   "wind","wise","with","within","without","woman","word","work","world","write","wrong","yapay","yavaş","yaşlı",
   "yellow","yeni","yeniden","yet","yeşil","you","young","your","yours","yourself","yumuşak","yuvarlak","zaten","zayıf",
   "zeki","zor","çabuk","çirkin","çocuk","çok","çürük","çıktı","ünlü","ılık","ıslak","şey","şeyi","şiddetli","şişman",
-  "şık"
+  "şık","mode","state","family","friendly","spring","guide","turkey"
 ]);
 
 // Latin (a-z, àáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿ) and Turkish (çğıöşüÇĞİÖŞÜ)
