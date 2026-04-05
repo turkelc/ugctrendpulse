@@ -509,8 +509,12 @@ serve(async (req) => {
               if (bl.length >= 4 && kw.startsWith(bl) && kw !== bl) { blacklisted++; return false; }
             }
           } else {
+            // Check individual words against HARD_BLACKLIST
             if (words.some(w => HARD_BLACKLIST.has(w))) { blacklisted++; return false; }
-          }
+            // Check multi-word HARD_BLACKLIST entries (e.g. "tik tok") against the full topic
+            for (const bl of HARD_BLACKLIST) {
+              if (bl.includes(" ") && kw.includes(bl)) { blacklisted++; return false; }
+            }
 
           const channels = kwChannels.get(kw);
           if (!channels || channels.size < 3) { channelBias++; return false; }
