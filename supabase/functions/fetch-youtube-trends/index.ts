@@ -602,6 +602,28 @@ serve(async (req) => {
         console.log(`TR: ${personNameRemoved} person-name n-grams removed`);
       }
 
+      // Duplicate view_count filter: if multiple multi-word topics have the exact same
+      // view_count (same underlying video set from cast tags), keep only the first one
+      {
+        const seenViewCounts = new Map<number, string>(); // viewCount -> first topic
+        let dupViewRemoved = 0;
+        deduplicatedKws = deduplicatedKws.filter(([kw]) => {
+          const words = kw.split(" ");
+          if (words.length < 2) return true; // only multi-word
+          const vc = kwViews.get(kw) || 0;
+          if (vc === 0) return true;
+          const existing = seenViewCounts.get(vc);
+          if (existing) {
+            // Same view_count as another multi-word topic = same video set
+            dupViewRemoved++;
+            return false;
+          }
+          seenViewCounts.set(vc, kw);
+          return true;
+        });
+        if (dupViewRemoved > 0) console.log(`${country}: ${dupViewRemoved} duplicate-viewcount topics removed`);
+      }
+
 
       // Delete existing youtube platform_trends for this country and today
       const { error: delErr } = await supabase
