@@ -440,7 +440,7 @@ serve(async (req) => {
       const kwVideos: Map<string, {id:string,title:string,thumb:string,ch:string,chId:string,cat:string,pub:string|null,vc:number}[]> = new Map();
 
       for (const v of videos) {
-        const ngrams = extractNgramsFromVideo(v);
+        const ngrams = extractNgramsFromVideo(v, false, country);
         const unique = new Set(ngrams);
         const ch = v.channel_title || "";
         const chId = v.channel_id || "";
