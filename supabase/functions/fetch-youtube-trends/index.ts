@@ -77,7 +77,7 @@ const HARD_BLACKLIST = new Set([
   "full episodes","episode","warning","air","being","getting","horror","truth","defense","prison",
   "breaks down","strike","debate","solo","kamera arkası","arkası","saldırı","otomobil","orta doğu",
   "saat","eğitim","ögretici","öğretici","oynanış","kanala","biliyor","biliyor muydunuz","biliyor musunuz",
-  "muydunuz","tamamen","dönem","dakika","son dakika"
+  "muydunuz","tamamen","dönem","dakika","son dakika","unutmayın","unutmayin","lütfen","unutmayin lütfen","unutmayın lütfen"
 ]);
 
 const SOFT_BLACKLIST = new Set([
