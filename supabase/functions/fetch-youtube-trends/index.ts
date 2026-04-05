@@ -72,7 +72,9 @@ const HARD_BLACKLIST = new Set([
 "super","happened","bunlar","del","geldi","yanlış","anne","keşfetbeniöneçıkar","beauty","model","system","tiktok","tik tok","highlight","cinematic",
   "accuracy","popular","bollywood","mobil","okul","şarkıları","animal","konuşanlar","atvturkiye","savaş",
   "olarak", "görunce", "bozo", "hediye", "gerçek", "siyaset", "aboneol", "altın", "çıktı", "haller", "korku", "çıkan", "dram", "içerik", "şeyi", "program", "herkes", "bana",
-  "allah", "tik tok", "azra", "niye", "bile"
+  "allah", "tik tok", "azra", "niye", "bile",
+  "wheel", "candy", "color", "reality", "status", "classic", "online", "nature", "lol", "scary", "cooking", "skills", "galaxy",
+  "görünce", "volleyball", "sosyal", "medya", "asker", "teknoloji", "ramazan", "camping"
 ]);
 
 const SOFT_BLACKLIST = new Set([
