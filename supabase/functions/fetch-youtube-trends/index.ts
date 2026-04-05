@@ -47,7 +47,7 @@ const HARD_BLACKLIST = new Set([
   "trendingshorts","naya","iphone","çocuk","sahneleri","şaka","mehmet",
   "murat","dünya","araba","fragmanı","april","school","twist","meme",
   "fail","team","baba","videosu","hack","pop","automobile","soccer","zeynep",
-  "ahmet","kaya","yapım","yapim","berk","enes","emre","ali","can","cem","helin","kandemir","hüseyin","avni","danyal","işın","özlem","cemre","baysel","ertuğrul","derya","ulusoy","demet","sümeyye","kaygılaroğlu","astepe","rojbin","erden",
+  "ahmet","kaya","yapım","yapim","berk","enes","emre","ali","can","cem","helin","kandemir","hüseyin","avni","danyal","işın","özlem","cemre","baysel","ertuğrul","derya","ulusoy","demet","sümeyye","kaygılaroğlu","astepe","rojbin","erden","süvarioğlu","cihat","conker","yıldırım",
   "ömer","omar","malik","nina","sara","anna","kate","jack","mike","john",
   "jake","alex","sam","max","ben","tom","joe","bob","dan","kim","lee",
   "ray","roy","football","cricket","baseball","hockey","tennis","auto",
