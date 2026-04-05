@@ -1,0 +1,2 @@
+ALTER TABLE public.youtube_trends_raw DROP CONSTRAINT youtube_trends_raw_video_id_key;
+ALTER TABLE public.youtube_trends_raw ADD CONSTRAINT youtube_trends_raw_video_id_fetch_date_key UNIQUE (video_id, fetch_date);
