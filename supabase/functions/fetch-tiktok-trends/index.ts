@@ -112,8 +112,20 @@ serve(async (req) => {
             : [];
 
           const industryName = (item.industryName as string) || null;
-          // Map TikTok industry names to categories
-          const category = industryName || "General";
+          // Unified category mapping
+          const TIKTOK_CATEGORY_MAP: Record<string, string> = {
+            "Games": "Gaming",
+            "News & Entertainment": "Entertainment",
+            "Sports & Outdoor": "Sports",
+            "Vehicle & Transportation": "Autos & Vehicles",
+            "Beauty & Personal Care": "Beauty & Personal Care",
+            "Apparel & Accessories": "Apparel & Accessories",
+            "Food & Beverage": "Food & Beverage",
+            "Pets": "Pets & Animals",
+            "General": "Entertainment",
+          };
+          const rawCat = industryName || "General";
+          const category = TIKTOK_CATEGORY_MAP[rawCat] || rawCat;
 
           return {
             platform: "tiktok",
