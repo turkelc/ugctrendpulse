@@ -133,8 +133,8 @@ function isValidToken(t: string, countryCode?: string): boolean {
     isLatinOrTurkish(t);
 }
 
-function extractKeywords(text: string): string[] {
-  return extractCleanTokens(text).filter(isValidToken);
+function extractKeywords(text: string, countryCode?: string): string[] {
+  return extractCleanTokens(text).filter(t => isValidToken(t, countryCode));
 }
 
 /** Extract unigrams, bigrams, and trigrams from text */
