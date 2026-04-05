@@ -525,8 +525,9 @@ serve(async (req) => {
         "madan","meden","yarak","yerek","maya","meye",
         "acak","ecek","arak","erek","ınca","ince",
         "ıyor","iyor","uyor","üyor",
-        "malı","meli",
+        "malı","meli","mayı","meyi",
         "mak","mek",
+        "yın","yin","yun","yün",
         "dı","di","du","dü","tı","ti","tu","tü",
         "ır","ir","ur","ür","ar","er","ma","me",
       ];
