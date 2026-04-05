@@ -540,8 +540,23 @@ serve(async (req) => {
       }
       console.log(`${country}: ${subsumed.size} topics subsumed by longer n-grams`);
 
+      // Turkish verb suffix filter (for TR only): block unigrams/bigrams whose last word ends with a verb suffix
+      const TR_VERB_SUFFIXES = [
+        "madan","meden","yarak","yerek","maya","meye",
+        "acak","ecek","arak","erek","ınca","ince",
+        "ıyor","iyor","uyor","üyor",
+        "malı","meli",
+        "mak","mek",
+        "dı","di","du","dü","tı","ti","tu","tü",
+        "ır","ir","ur","ür","ar","er","ma","me",
+      ];
+      function hasTurkishVerbSuffix(word: string): boolean {
+        if (word.length <= 3) return false;
+        return TR_VERB_SUFFIXES.some(s => word.endsWith(s));
+      }
+
       // Apply filters
-      let blacklisted = 0, channelBias = 0, channelName = 0;
+      let blacklisted = 0, channelBias = 0, channelName = 0, verbSuffix = 0;
 
       const filteredKws = [...kwCount.entries()]
         .filter(([kw, count]) => {
