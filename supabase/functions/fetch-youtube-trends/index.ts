@@ -515,6 +515,7 @@ serve(async (req) => {
             for (const bl of HARD_BLACKLIST) {
               if (bl.includes(" ") && kw.includes(bl)) { blacklisted++; return false; }
             }
+          }
 
           const channels = kwChannels.get(kw);
           if (!channels || channels.size < 3) { channelBias++; return false; }
