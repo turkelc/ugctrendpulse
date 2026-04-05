@@ -138,10 +138,10 @@ function extractKeywords(text: string, countryCode?: string): string[] {
 }
 
 /** Extract unigrams, bigrams, and trigrams from text */
-function extractNgrams(text: string): string[] {
+function extractNgrams(text: string, countryCode?: string): string[] {
   const allTokens = extractCleanTokens(text);
   // Build valid token sequences, preserving order but marking invalid positions
-  const valid: (string | null)[] = allTokens.map(t => isValidToken(t) ? t : null);
+  const valid: (string | null)[] = allTokens.map(t => isValidToken(t, countryCode) ? t : null);
   
   const ngrams: string[] = [];
   
