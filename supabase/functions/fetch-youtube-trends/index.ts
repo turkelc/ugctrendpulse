@@ -543,7 +543,7 @@ serve(async (req) => {
           let shared = 0;
           for (const id of setA) { if (setB.has(id)) shared++; }
           const overlapRatio = shared / minSize;
-          if (overlapRatio > 0.6) {
+          if (overlapRatio > 0.4) {
             const kwA = sortedForDedup[i];
             const kwB = sortedForDedup[j];
             const wordsA = kwA.split(" ").length;
