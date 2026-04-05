@@ -47,7 +47,7 @@ const HARD_BLACKLIST = new Set([
   "trendingshorts","naya","iphone","çocuk","sahneleri","şaka","mehmet",
   "murat","dünya","araba","fragmanı","april","school","twist","meme",
   "fail","team","baba","videosu","hack","pop","automobile","soccer","zeynep",
-  "ahmet","kaya","yapım","yapim","berk","enes","emre","ali","can","cem",
+  "ahmet","kaya","yapım","yapim","berk","enes","emre","ali","can","cem","helin","kandemir","hüseyin","avni","danyal","işın","özlem","cemre","baysel","ertuğrul","derya","ulusoy","demet","sümeyye","kaygılaroğlu","astepe","rojbin","erden","süvarioğlu","cihat","conker","yıldırım",
   "ömer","omar","malik","nina","sara","anna","kate","jack","mike","john",
   "jake","alex","sam","max","ben","tom","joe","bob","dan","kim","lee",
   "ray","roy","football","cricket","baseball","hockey","tennis","auto",
@@ -554,7 +554,7 @@ serve(async (req) => {
           let shared = 0;
           for (const id of setA) { if (setB.has(id)) shared++; }
           const overlapRatio = shared / minSize;
-          if (overlapRatio > 0.4) {
+          if (overlapRatio > 0.6) {
             const kwA = sortedForDedup[i];
             const kwB = sortedForDedup[j];
             const wordsA = kwA.split(" ").length;
@@ -569,8 +569,67 @@ serve(async (req) => {
           }
         }
       }
-      const deduplicatedKws = filteredKws.filter(([kw]) => !overlapRemoved.has(kw));
+      let deduplicatedKws = filteredKws.filter(([kw]) => !overlapRemoved.has(kw));
       console.log(`${country}: ${overlapRemoved.size} topics removed by video overlap dedup (${filteredKws.length} -> ${deduplicatedKws.length})`);
+
+      // Person-name filter for TR Entertainment bi/trigrams
+      // Heuristic: if a multi-word topic is Entertainment-only AND none of its words appear
+      // as standalone trending topics (low unigram frequency), it's likely a cast-name
+      // sliding-window artifact from tags like #urazkaygılaroğlu #sümeyyeakçıl
+      if (country === "TR") {
+        let personNameRemoved = 0;
+        const deduplicatedKwSet = new Set(deduplicatedKws.map(([kw]) => kw));
+        deduplicatedKws = deduplicatedKws.filter(([kw, count]) => {
+          const words = kw.split(" ");
+          if (words.length < 2) return true; // only bi/trigrams
+          const vids = kwVideos.get(kw) || [];
+          if (vids.length === 0) return true;
+          // Check if majority of videos are Entertainment (category_id "24")
+          const entCount = vids.filter(v => v.cat === "24").length;
+          if (entCount < vids.length * 0.8) return true;
+          // Check if the individual words have low standalone frequency
+          // (person names rarely trend as unigrams)
+          const allWordsLowFreq = words.every(w => {
+            const unigramCount = kwCount.get(w) || 0;
+            return !deduplicatedKwSet.has(w) && unigramCount < count * 5;
+          });
+          if (allWordsLowFreq) {
+            personNameRemoved++;
+            return false;
+          }
+          return true;
+        });
+        console.log(`TR: ${personNameRemoved} person-name n-grams removed`);
+      }
+
+      // Duplicate view_count filter for Entertainment multi-word topics:
+      // if multiple Entertainment multi-word topics have similar view_count (within 5%),
+      // they likely come from the same show's cast tags — keep only the first one
+      {
+        const seenEntViewCounts: { vc: number; kw: string }[] = [];
+        let dupViewRemoved = 0;
+        deduplicatedKws = deduplicatedKws.filter(([kw]) => {
+          const words = kw.split(" ");
+          if (words.length < 2) return true;
+          // Only apply to Entertainment topics
+          const vids = kwVideos.get(kw) || [];
+          const entCount = vids.filter(v => v.cat === "24").length;
+          if (entCount < vids.length * 0.7) return true; // not primarily Entertainment
+          const vc = kwViews.get(kw) || 0;
+          if (vc === 0) return true;
+          const isDup = seenEntViewCounts.some(s => {
+            const diff = Math.abs(s.vc - vc) / Math.max(s.vc, vc);
+            return diff < 0.05;
+          });
+          if (isDup) {
+            dupViewRemoved++;
+            return false;
+          }
+          seenEntViewCounts.push({ vc, kw });
+          return true;
+        });
+        if (dupViewRemoved > 0) console.log(`${country}: ${dupViewRemoved} duplicate-viewcount Entertainment topics removed`);
+      }
 
 
       // Delete existing youtube platform_trends for this country and today
