@@ -568,7 +568,7 @@ serve(async (req) => {
       if (delErr) console.error(`Delete error ${country}:`, delErr.message);
 
       // Insert ONE row per topic (no period loop)
-      const topicsToInsert = filteredKws.slice(0, 200);
+      const topicsToInsert = deduplicatedKws.slice(0, 200);
       topicSummary.set(country, topicsToInsert.length);
 
       const rows = topicsToInsert.map(([kw, count], idx) => {
