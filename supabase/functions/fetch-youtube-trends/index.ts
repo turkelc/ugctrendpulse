@@ -572,8 +572,8 @@ serve(async (req) => {
       let deduplicatedKws = filteredKws.filter(([kw]) => !overlapRemoved.has(kw));
       console.log(`${country}: ${overlapRemoved.size} topics removed by video overlap dedup (${filteredKws.length} -> ${deduplicatedKws.length})`);
 
-      // Person-name filter for TR Entertainment trigrams
-      // Heuristic: if a trigram is Entertainment-only AND none of its words appear
+      // Person-name filter for TR Entertainment bi/trigrams
+      // Heuristic: if a multi-word topic is Entertainment-only AND none of its words appear
       // as standalone trending topics (low unigram frequency), it's likely a cast-name
       // sliding-window artifact from tags like #urazkaygılaroğlu #sümeyyeakçıl
       if (country === "TR") {
@@ -581,7 +581,7 @@ serve(async (req) => {
         const deduplicatedKwSet = new Set(deduplicatedKws.map(([kw]) => kw));
         deduplicatedKws = deduplicatedKws.filter(([kw, count]) => {
           const words = kw.split(" ");
-          if (words.length < 3) return true; // only trigrams
+          if (words.length < 2) return true; // only bi/trigrams
           const vids = kwVideos.get(kw) || [];
           if (vids.length === 0) return true;
           // Check if majority of videos are Entertainment (category_id "24")
@@ -591,7 +591,6 @@ serve(async (req) => {
           // (person names rarely trend as unigrams)
           const allWordsLowFreq = words.every(w => {
             const unigramCount = kwCount.get(w) || 0;
-            // Word doesn't exist as a standalone topic, or has very low count
             return !deduplicatedKwSet.has(w) && unigramCount < count * 3;
           });
           if (allWordsLowFreq) {
@@ -600,7 +599,7 @@ serve(async (req) => {
           }
           return true;
         });
-        console.log(`TR: ${personNameRemoved} person-name trigrams removed`);
+        console.log(`TR: ${personNameRemoved} person-name n-grams removed`);
       }
 
 
