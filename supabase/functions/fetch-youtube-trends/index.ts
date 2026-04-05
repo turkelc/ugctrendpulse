@@ -739,7 +739,9 @@ serve(async (req) => {
         const catFreq: Record<string, number> = {};
         for (const v of vids) { if (v.cat) catFreq[v.cat] = (catFreq[v.cat] || 0) + 1; }
         const topCat = Object.entries(catFreq).sort((a, b) => b[1] - a[1])[0];
-        const category = topCat ? (CATEGORY_MAP[topCat[0]] || topCat[0]) : "General";
+        const rawCategory = topCat ? (CATEGORY_MAP[topCat[0]] || topCat[0]) : "General";
+        // YouTube categories already use unified names (no remapping needed)
+        const category = rawCategory;
 
         return {
           platform: "youtube", country_code: country, topic: kw, category,
