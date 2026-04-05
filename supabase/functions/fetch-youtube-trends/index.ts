@@ -605,8 +605,8 @@ serve(async (req) => {
         })
         .sort((a, b) => (kwViews.get(b[0])||0) - (kwViews.get(a[0])||0));
 
-      filterStats.set(country, { blacklisted, channelBias, channelName });
-      console.log(`${country} filters: ${blacklisted} blacklisted, ${channelBias} channel-bias, ${channelName} channel-name`);
+      filterStats.set(country, { blacklisted, channelBias, channelName, verbSuffix });
+      console.log(`${country} filters: ${blacklisted} blacklisted, ${channelBias} channel-bias, ${channelName} channel-name, ${verbSuffix} verb-suffix`);
 
       // Video overlap deduplication: if two topics share >60% of video_ids, keep longer n-gram
       const topicVideoSets = new Map<string, Set<string>>();
