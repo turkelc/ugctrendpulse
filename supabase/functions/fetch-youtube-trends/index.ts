@@ -602,28 +602,33 @@ serve(async (req) => {
         console.log(`TR: ${personNameRemoved} person-name n-grams removed`);
       }
 
-      // Duplicate view_count filter: if multiple multi-word topics have similar
-      // view_count (within 5%, same underlying video set from cast tags), keep only the first one
+      // Duplicate view_count filter for Entertainment multi-word topics:
+      // if multiple Entertainment multi-word topics have similar view_count (within 5%),
+      // they likely come from the same show's cast tags — keep only the first one
       {
-        const seenViewCounts: { vc: number; kw: string }[] = [];
+        const seenEntViewCounts: { vc: number; kw: string }[] = [];
         let dupViewRemoved = 0;
         deduplicatedKws = deduplicatedKws.filter(([kw]) => {
           const words = kw.split(" ");
           if (words.length < 2) return true;
+          // Only apply to Entertainment topics
+          const vids = kwVideos.get(kw) || [];
+          const entCount = vids.filter(v => v.cat === "24").length;
+          if (entCount < vids.length * 0.7) return true; // not primarily Entertainment
           const vc = kwViews.get(kw) || 0;
           if (vc === 0) return true;
-          const isDup = seenViewCounts.some(s => {
+          const isDup = seenEntViewCounts.some(s => {
             const diff = Math.abs(s.vc - vc) / Math.max(s.vc, vc);
-            return diff < 0.05; // within 5%
+            return diff < 0.05;
           });
           if (isDup) {
             dupViewRemoved++;
             return false;
           }
-          seenViewCounts.push({ vc, kw });
+          seenEntViewCounts.push({ vc, kw });
           return true;
         });
-        if (dupViewRemoved > 0) console.log(`${country}: ${dupViewRemoved} duplicate-viewcount topics removed`);
+        if (dupViewRemoved > 0) console.log(`${country}: ${dupViewRemoved} duplicate-viewcount Entertainment topics removed`);
       }
 
 
