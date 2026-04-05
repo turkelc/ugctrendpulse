@@ -67,7 +67,7 @@ const HARD_BLACKLIST = new Set([
   "siyaset","sizce","skills","skit","smart","soccer","something","song","songs","sonra",
   "sosyal","sound","speed","sport","star","status","steal","stories","story","stream",
   "subscribe","super","system","sümeyye","süresince","sürpriz","süvarioğlu","sırasında","takip","tamil",
-  "tanıtım","taşacakbudeniz","team","tech","tek","teknoloji","tennis","test","thought","tiktok",
+  "tanıtım","taşacakbudeniz","team","tech","tek","teknoloji","tennis","test","thought","tik tok","tiktok",
   "tom","tools","top","trend","trending","trendingshorts","tried","troll","trump","try",
   "turkish","twist","türkçe","ulusoy","unexpected","update","usa","used","var","vasıtasıyla",
   "vehicles","veya","veyahut","video","videolar","videoları","videos","videosu","viral","viralshorts",
