@@ -42,23 +42,23 @@ const HARD_BLACKLIST = new Set([
   "didn","different","disney","diye","dizi","dizileri","dizisi","doesn","doesnt","dog","dogs","don",
   "dolayı","doğru","dram","drama","drones","dubble","duygusal","dünyanın","easy","edit","efendi",
   "efsane","emotional","emre","ending","enes","entertainment","erden","erkan","ertuğrul","esnasında",
-  "etti","everyone","everything","explained","eğlence","eğlenceli","facts","fail","fakat","favorite","fazla",
+  "etti","everyone","everything","explained","explore","eğlence","eğlenceli","facts","fail","fakat","favorite","fazla",
   "feed","fenomen","ferdi","film","final","folk","folgen","food","football","foryou","found",
   "fragman","fragmanı","friends","funniest","funny","funnyvideo","futbol","fyp","galaxy","gameplay",
-  "games","gaming","geldi","gerek","gerçek","gets","girlfriend","global","gmail","goal","going","gol","gone",
+  "games","gaming","gelen","geldi","gerek","gerçek","gets","girlfriend","global","gmail","goal","going","gol","gone",
   "good","great","güncel","guy","göre","görünce","gül","güldür","güldüren","hack","hakkında",
   "halbuki","haller","hangi","happened","hediye","helin","hem","here","herkes","hero","hindi",
   "highlight","highlights","hikaye","hilarious","history","hockey","humor","hüseyin","idea","ideas",
-  "iken","ile","ilgili","ilginç","ilk","instagram","iphone","iran","ister","itibaren",
+  "iken","ile","ilgili","ilginç","ilk","instagram","international","interview","iphone","iran","ister","itibaren",
   "iyilik","içerik","için","işın","jack","jake","japanese","jax","jazz","joe",
-  "john","jokes","kadar","kandemir","kanalı","karşı","karşın","kate","kavga","kaya","kaygılaroğlu",
-  "kedi","kendi","kere","kerem","kesfet","kez","keşfetbeniöneçıkar","kid","kim","kings","komedi",
+  "john","jokes","kadar","kaç","kandemir","kanalı","karşı","karşın","kate","kavga","kaya","kaygılaroğlu",
+  "kedi","kendi","kere","kerem","kesfet","keşfetteyiz","kez","keşfetbeniöneçıkar","kid","kim","kings","komedi",
   "komik","komikvideolar","konuşanlar","korku","kpopdemon","kpopdemonhunters","köpek","kıyasla","kız","kızı","lakin",
-  "latest","laugh","lee","like","line","live","liya","lol","look","made","malik","march","mart","max",
+  "latest","laugh","lee","like","line","live","liya","lol","look","machine","made","malik","march","mart","max",
   "maç","media","medya","mehmet","meme","memes","messi","metal","mike","mizah",
   "mobil","model","mom","moment","moments","money","mother","motorcycle","motors","movie","murat",
-  "music","nasıl","natak","nation","nature","naya","nazaran","nedeniyle","nina","niye",
-  "official","olay","okul","olarak","olmak","omar","online","other","oysa","oyunu","parodi",
+  "music","nasıl","natak","nation","nature","naya","nazaran","nedeniyle","nina","nisan","niye",
+  "official","olay","okul","olarak","olmak","omar","online","other","oysa","oyunu","para","parodi",
   "part2","people","phone","pipe","police","poor","pop","popular","pov","prens",
   "problem","program","prototype","punk","que","ramazan","ranking","rap","ray","rağmen","reaction",
   "reactions","reacts","reality","reels","relatable","rescue","respect","revenge","review","rnb","rock","rojbin",
@@ -67,11 +67,11 @@ const HARD_BLACKLIST = new Set([
   "siyaset","sizce","skills","skit","smart","soccer","something","song","songs","sonra",
   "sosyal","sound","speed","sport","star","status","steal","stories","story","stream","street",
   "subscribe","super","system","sümeyye","süresince","sürpriz","süvarioğlu","sırasında","takip","tamil",
-  "tanıtım","taşacakbudeniz","team","tech","tek","teknoloji","telefon","tennis","test","thought","tik tok","tiktok",
+  "tanıtım","taşacakbudeniz","team","teaser","tech","tek","teknoloji","telefon","tennis","test","thought","tik tok","tiktok",
   "tom","tools","top","tr","trend","trending","trendingshorts","trick","tried","troll","trump","try","turned",
   "turkish","twist","türkçe","türkiye","un","ulusoy","unexpected","update","usa","used","var","vasıtasıyla",
   "vehicles","veya","veyahut","video","videolar","videoları","videos","videosu","viral","viralshorts",
-  "viralvideo","vlog","volleyball","wait","watch","went","wheel","won","yahut","yanlış","yapim","yaptı",
+  "viralvideo","vlog","volleyball","wait","watch","went","wheel","won","yahut","yanlış","yapim","yapılır","yaptı",
   "yapım","yapımevi","yapımı","yemek","yok","yorumları","youtube","youtubeshorts","ytshorts","yönelik",
   "yüzünden","yıldırım","zeynep","çıkan","çıktı","ömer","önce","özet","özlem","öğrenci",
   "şaka","şakalar","şarkıları","şey","şeyi","şok"
@@ -569,7 +569,8 @@ serve(async (req) => {
           }
 
           const channels = kwChannels.get(kw);
-          if (!channels || channels.size < 3) { channelBias++; return false; }
+          const minChannels = words.length >= 2 ? 5 : 3; // Stricter for bigrams/trigrams to filter slogans
+          if (!channels || channels.size < minChannels) { channelBias++; return false; }
 
           const normKw = normalizeForComparison(kw);
           const vids = kwVideos.get(kw) || [];
