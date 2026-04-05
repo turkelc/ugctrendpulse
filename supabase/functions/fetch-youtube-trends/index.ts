@@ -520,6 +520,44 @@ serve(async (req) => {
       filterStats.set(country, { blacklisted, channelBias, channelName });
       console.log(`${country} filters: ${blacklisted} blacklisted, ${channelBias} channel-bias, ${channelName} channel-name`);
 
+      // Video overlap deduplication: if two topics share >60% of video_ids, keep longer n-gram
+      const topicVideoSets = new Map<string, Set<string>>();
+      for (const [kw] of filteredKws) {
+        const vids = kwVideos.get(kw) || [];
+        topicVideoSets.set(kw, new Set(vids.map(v => v.id)));
+      }
+      const overlapRemoved = new Set<string>();
+      const sortedForDedup = filteredKws.map(([kw]) => kw);
+      for (let i = 0; i < sortedForDedup.length; i++) {
+        if (overlapRemoved.has(sortedForDedup[i])) continue;
+        const setA = topicVideoSets.get(sortedForDedup[i])!;
+        for (let j = i + 1; j < sortedForDedup.length; j++) {
+          if (overlapRemoved.has(sortedForDedup[j])) continue;
+          const setB = topicVideoSets.get(sortedForDedup[j])!;
+          const minSize = Math.min(setA.size, setB.size);
+          if (minSize === 0) continue;
+          let shared = 0;
+          for (const id of setA) { if (setB.has(id)) shared++; }
+          const overlapRatio = shared / minSize;
+          if (overlapRatio > 0.6) {
+            const kwA = sortedForDedup[i];
+            const kwB = sortedForDedup[j];
+            const wordsA = kwA.split(" ").length;
+            const wordsB = kwB.split(" ").length;
+            if (wordsA > wordsB) { overlapRemoved.add(kwB); }
+            else if (wordsB > wordsA) { overlapRemoved.add(kwA); break; }
+            else {
+              // Same length: keep higher video_count
+              if ((kwCount.get(kwA)||0) >= (kwCount.get(kwB)||0)) { overlapRemoved.add(kwB); }
+              else { overlapRemoved.add(kwA); break; }
+            }
+          }
+        }
+      }
+      const deduplicatedKws = filteredKws.filter(([kw]) => !overlapRemoved.has(kw));
+      console.log(`${country}: ${overlapRemoved.size} topics removed by video overlap dedup (${filteredKws.length} -> ${deduplicatedKws.length})`);
+
+
       // Delete existing youtube platform_trends for this country and today
       const { error: delErr } = await supabase
         .from("platform_trends")
