@@ -121,7 +121,9 @@ function extractCleanTokens(text: string): string[] {
 }
 
 // Turkish 2-char tokens that should still be filtered out
-const TR_2CHAR_EXCEPTIONS = new Set(["bu","de","da","ki","mi","mu","mü","mı","ve","ya","bi","ne","şu"]);
+const TR_2CHAR_EXCEPTIONS = new Set(["bu","de","da","ki","mi","mu","mü","mı","ve","ya","bi","ne","şu",
+  "me","el","se","yt","us","ın","go","ev","ok","al","az","öz","üç","ön","ay","ak","at","iç",
+  "so","do","yo","no","oh","le","la","ye","sa","lo","ke","ge","ha","4k"]);
 
 function isValidToken(t: string, countryCode?: string): boolean {
   const minLen = (countryCode === "TR" && t.length === 2 && !TR_2CHAR_EXCEPTIONS.has(t) && isLatinOrTurkish(t)) ? 2 : 3;
