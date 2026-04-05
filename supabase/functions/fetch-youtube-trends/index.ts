@@ -78,10 +78,10 @@ const HARD_BLACKLIST = new Set([
 ]);
 
 const SOFT_BLACKLIST = new Set([
-  "bubble","gum","fruit","original","flavor","flavors", "world","kpop","ice","cream",
+  "bubble","gum","fruit","original","flavor","flavors","world","kpop","ice","cream",
   "girl","boy","ring","shot","gone","man","woman","life","time","home",
-  "car","water","game","show","love","fun","run","win","lose","play", "tips",
-  "make","take","give","keep","stop","start","look","come","back","call", "hacks",
+  "car","water","game","show","love","fun","run","win","lose","play","tips",
+  "make","take","give","keep","stop","start","look","come","back","call","hacks",
   "tell","ask","feel","seem","leave","bring","open","close","change","romantic","wedding",
   "follow","miss","break","hold","stand","fall","meet","sit","rest",
   "catch","drop","push","pull","pick","cut","set","put","let","say",
@@ -93,8 +93,15 @@ const SOFT_BLACKLIST = new Set([
   "rise","grow","shrink","expand","contract","spin","bend","stretch","lift",
   "carry","throw","hit","kick","scene","way","even","old","little","cute",
   "normal","con","pro","use","them","see","down","find","check","beat",
-  "support","screen","join","content","anlar","seek","beni","adam","nin","nın","gün", "poppy","playtime","serdar","erdoğan",
-  "chocolate","shopping","competition","pranks"
+  "support","screen","join","content","anlar","seek","beni","adam","nin","nın","gün","poppy","playtime","serdar","erdoğan",
+  "chocolate","shopping","competition","pranks",
+  // Moved from HARD — allowed in bigrams/trigrams
+  "bad","big","small","hot","cold","fast","slow","hard","white","black","red","blue","green",
+  "dark","bright","heavy","light","long","short","tall","wide","deep","high","low",
+  "thick","thin","rich","clean","dirty","full","empty","strong","weak","young",
+  "head","there","host","doctor","craft","action","chaos","dangerous","arrest",
+  "strange","weird","happy","sad","angry","scared","dead","alive","sick","healthy",
+  "lost","broken","siblings"
 ]);
 
 // Latin (a-z, àáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿ) and Turkish (çğıöşüÇĞİÖŞÜ)
