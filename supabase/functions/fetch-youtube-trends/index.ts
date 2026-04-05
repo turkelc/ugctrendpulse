@@ -583,6 +583,12 @@ serve(async (req) => {
             }
           }
 
+          // Turkish verb suffix filter: block if last word ends with a verb suffix (TR only, unigrams & bigrams)
+          if (country === "TR" && words.length <= 2) {
+            const lastWord = words[words.length - 1];
+            if (hasTurkishVerbSuffix(lastWord)) { verbSuffix++; return false; }
+          }
+
           const channels = kwChannels.get(kw);
           const minChannels = words.length >= 2 ? 5 : 3; // Stricter for bigrams/trigrams to filter slogans
           if (!channels || channels.size < minChannels) { channelBias++; return false; }
