@@ -557,14 +557,19 @@ serve(async (req) => {
           } else {
             // Check individual words against HARD_BLACKLIST
             if (words.some(w => HARD_BLACKLIST.has(w))) { blacklisted++; return false; }
-            // Check multi-word HARD_BLACKLIST entries (e.g. "tik tok") against the full topic
+            // Check multi-word HARD_BLACKLIST entries against the full topic
             for (const bl of HARD_BLACKLIST) {
               if (bl.includes(" ") && kw.includes(bl)) { blacklisted++; return false; }
             }
+            // Check multi-word SOFT_BLACKLIST entries (exact match blocks the topic)
+            if (SOFT_BLACKLIST.has(kw)) { blacklisted++; return false; }
+            for (const bl of SOFT_BLACKLIST) {
+              if (bl.includes(" ") && kw === bl) { blacklisted++; return false; }
+            }
           }
 
-          // Turkish verb suffix filter: block if last word ends with a verb suffix (TR only, unigrams & bigrams)
-          if (country === "TR" && words.length <= 2) {
+          // Turkish verb suffix filter: block if last word ends with a verb suffix (TR only)
+          if (country === "TR" && words.length <= 3) {
             const lastWord = words[words.length - 1];
             if (hasTurkishVerbSuffix(lastWord)) { verbSuffix++; return false; }
           }
