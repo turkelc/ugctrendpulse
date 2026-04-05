@@ -74,7 +74,9 @@ const HARD_BLACKLIST = new Set([
   "viralvideo","vlog","volleyball","wait","watch","wheel","won","yahut","yanlış","yapim",
   "yapım","yapımevi","yapımı","yemek","yok","yorumları","youtube","youtubeshorts","ytshorts","yönelik",
   "yüzünden","yıldırım","zeynep","çıkan","çıktı","ömer","önce","özet","özlem","öğrenci",
-  "şaka","şakalar","şarkıları","şey","şeyi","şok",
+  "şaka","şakalar","şarkıları","şey","şeyi","şok", "hindi","don't","made","ranking","böyle","araba","mart","turned","broke","class",
+"biggest","reacts","line","look","trick","movie","türkiye","dünyanın","telefon",
+"olay","tr","analiz","kanalı","sevgi"
 ]);
 
 const SOFT_BLACKLIST = new Set([
@@ -162,7 +164,10 @@ function isLatinOrTurkish(word: string): boolean {
 }
 
 function extractCleanTokens(text: string): string[] {
-  const cleaned = text.replace(/https?:\/\/[^\s]+/g, " ").toLowerCase();
+  const cleaned = text
+    .replace(/https?:\/\/[^\s]+/g, " ")
+    .replace(/\w+'\w+/g, " ")  // remove entire contraction: don't→" ", can't→" "
+    .toLowerCase();
   return cleaned.split(/[\s\p{P}\p{S}]+/u).filter(Boolean);
 }
 
