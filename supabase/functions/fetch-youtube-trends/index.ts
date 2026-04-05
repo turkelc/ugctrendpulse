@@ -95,6 +95,10 @@ const SOFT_BLACKLIST = new Set([
   "normal","con","pro","use","them","see","down","find","check","beat",
   "support","screen","join","content","anlar","seek","beni","adam","nin","nın","gün","poppy","playtime","serdar","erdoğan",
   "chocolate","shopping","competition","pranks",
+  // Directional / relational — allowed in bigrams/trigrams
+  "than","brother","cop","word","own","hand","again","sister","right","left",
+  "front","back","side","top","bottom","inside","outside",
+  "son","daughter","father","wife","husband","couple","friend","enemy","pets","animal",
   // Moved from HARD — allowed in bigrams/trigrams
   "bad","big","small","hot","cold","fast","slow","hard","white","black","red","blue","green",
   "dark","bright","heavy","light","long","short","tall","wide","deep","high","low",
