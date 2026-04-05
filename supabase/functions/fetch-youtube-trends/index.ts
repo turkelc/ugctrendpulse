@@ -592,7 +592,7 @@ serve(async (req) => {
           const allWordsLowFreq = words.every(w => {
             const unigramCount = kwCount.get(w) || 0;
             // Word doesn't exist as a standalone topic, or has very low count
-            return !deduplicatedKwSet.has(w) && unigramCount < count * 2;
+            return !deduplicatedKwSet.has(w) && unigramCount < count * 3;
           });
           if (allWordsLowFreq) {
             personNameRemoved++;
