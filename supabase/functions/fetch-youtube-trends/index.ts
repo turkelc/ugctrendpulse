@@ -569,8 +569,39 @@ serve(async (req) => {
           }
         }
       }
-      const deduplicatedKws = filteredKws.filter(([kw]) => !overlapRemoved.has(kw));
+      let deduplicatedKws = filteredKws.filter(([kw]) => !overlapRemoved.has(kw));
       console.log(`${country}: ${overlapRemoved.size} topics removed by video overlap dedup (${filteredKws.length} -> ${deduplicatedKws.length})`);
+
+      // Person-name filter for TR Entertainment trigrams
+      if (country === "TR") {
+        let personNameRemoved = 0;
+        deduplicatedKws = deduplicatedKws.filter(([kw]) => {
+          const words = kw.split(" ");
+          if (words.length < 3) return true; // only trigrams
+          const vids = kwVideos.get(kw) || [];
+          if (vids.length === 0) return true;
+          // Check if ALL videos are Entertainment (category_id "24")
+          const allEntertainment = vids.every(v => v.cat === "24");
+          if (!allEntertainment) return true;
+          // Check if all words of the topic appear capitalized in the majority of video titles
+          // (i.e., it's a person name from cast listings)
+          let capitalizedCount = 0;
+          for (const v of vids) {
+            const titleWords = v.title.split(/[\s\p{P}\p{S}]+/u).filter(Boolean);
+            const allWordsCapitalized = words.every(w => {
+              const cap = w.charAt(0).toUpperCase() + w.slice(1);
+              return titleWords.some(tw => tw === cap || tw === cap.toUpperCase() || tw === w.toUpperCase());
+            });
+            if (allWordsCapitalized) capitalizedCount++;
+          }
+          if (capitalizedCount >= vids.length * 0.7) {
+            personNameRemoved++;
+            return false;
+          }
+          return true;
+        });
+        console.log(`TR: ${personNameRemoved} person-name trigrams removed`);
+      }
 
 
       // Delete existing youtube platform_trends for this country and today
