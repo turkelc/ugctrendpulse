@@ -591,7 +591,7 @@ serve(async (req) => {
           // (person names rarely trend as unigrams)
           const allWordsLowFreq = words.every(w => {
             const unigramCount = kwCount.get(w) || 0;
-            return !deduplicatedKwSet.has(w) && unigramCount < count * 3;
+            return !deduplicatedKwSet.has(w) && unigramCount < count * 5;
           });
           if (allWordsLowFreq) {
             personNameRemoved++;
