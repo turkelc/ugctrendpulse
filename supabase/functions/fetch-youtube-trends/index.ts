@@ -68,7 +68,12 @@ const HARD_BLACKLIST = new Set([
   "videosu","viral","viralshorts","viralvideo","volleyball","wait","watch","went","wheel","won","yahut","yanlış",
   "yapim","yaptı","yapılır","yapım","yapımevi","yapımı","yemek","yok","yorumları","youtube","youtubeshorts","ytshorts",
   "yönelik","yüzünden","yıldırım","zeynep","çıkan","ömer","önce","özet","özlem","öğrenci","şaka","şakalar","şarkıları",
-  "şok"
+  "şok","word","own","hand","than","cop","analysis","host","arrest","vlogs","vlogs family","chaos",
+  "dangerous","white","action","craft","there","bad","head","classic","status","scary","online",
+  "reality","lol","color","wheel","oil","wins","fan","yoksan","skills","olarak","görünce",
+  "hediye","gerçek","siyaset","aboneol","altın","çıktı","korku","asker","çıkan","dram","komedi",
+  "teknoloji","komikvideolar","içerik","kavga","şeyi","şey","program","herkes","güldüren yorumlar",
+  "bana"
 ]);
 
 const SOFT_BLACKLIST = new Set([
