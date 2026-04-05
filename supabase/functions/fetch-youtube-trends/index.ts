@@ -569,7 +569,8 @@ serve(async (req) => {
           }
 
           const channels = kwChannels.get(kw);
-          if (!channels || channels.size < 3) { channelBias++; return false; }
+          const minChannels = words.length >= 2 ? 5 : 3; // Stricter for bigrams/trigrams to filter slogans
+          if (!channels || channels.size < minChannels) { channelBias++; return false; }
 
           const normKw = normalizeForComparison(kw);
           const vids = kwVideos.get(kw) || [];
