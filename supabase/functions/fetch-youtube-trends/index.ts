@@ -540,8 +540,23 @@ serve(async (req) => {
       }
       console.log(`${country}: ${subsumed.size} topics subsumed by longer n-grams`);
 
+      // Turkish verb suffix filter (for TR only): block unigrams/bigrams whose last word ends with a verb suffix
+      const TR_VERB_SUFFIXES = [
+        "madan","meden","yarak","yerek","maya","meye",
+        "acak","ecek","arak","erek","ınca","ince",
+        "ıyor","iyor","uyor","üyor",
+        "malı","meli",
+        "mak","mek",
+        "dı","di","du","dü","tı","ti","tu","tü",
+        "ır","ir","ur","ür","ar","er","ma","me",
+      ];
+      function hasTurkishVerbSuffix(word: string): boolean {
+        if (word.length <= 3) return false;
+        return TR_VERB_SUFFIXES.some(s => word.endsWith(s));
+      }
+
       // Apply filters
-      let blacklisted = 0, channelBias = 0, channelName = 0;
+      let blacklisted = 0, channelBias = 0, channelName = 0, verbSuffix = 0;
 
       const filteredKws = [...kwCount.entries()]
         .filter(([kw, count]) => {
@@ -568,6 +583,12 @@ serve(async (req) => {
             }
           }
 
+          // Turkish verb suffix filter: block if last word ends with a verb suffix (TR only, unigrams & bigrams)
+          if (country === "TR" && words.length <= 2) {
+            const lastWord = words[words.length - 1];
+            if (hasTurkishVerbSuffix(lastWord)) { verbSuffix++; return false; }
+          }
+
           const channels = kwChannels.get(kw);
           const minChannels = words.length >= 2 ? 5 : 3; // Stricter for bigrams/trigrams to filter slogans
           if (!channels || channels.size < minChannels) { channelBias++; return false; }
@@ -584,8 +605,8 @@ serve(async (req) => {
         })
         .sort((a, b) => (kwViews.get(b[0])||0) - (kwViews.get(a[0])||0));
 
-      filterStats.set(country, { blacklisted, channelBias, channelName });
-      console.log(`${country} filters: ${blacklisted} blacklisted, ${channelBias} channel-bias, ${channelName} channel-name`);
+      filterStats.set(country, { blacklisted, channelBias, channelName, verbSuffix });
+      console.log(`${country} filters: ${blacklisted} blacklisted, ${channelBias} channel-bias, ${channelName} channel-name, ${verbSuffix} verb-suffix`);
 
       // Video overlap deduplication: if two topics share >60% of video_ids, keep longer n-gram
       const topicVideoSets = new Map<string, Set<string>>();
