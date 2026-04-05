@@ -602,23 +602,25 @@ serve(async (req) => {
         console.log(`TR: ${personNameRemoved} person-name n-grams removed`);
       }
 
-      // Duplicate view_count filter: if multiple multi-word topics have the exact same
-      // view_count (same underlying video set from cast tags), keep only the first one
+      // Duplicate view_count filter: if multiple multi-word topics have similar
+      // view_count (within 5%, same underlying video set from cast tags), keep only the first one
       {
-        const seenViewCounts = new Map<number, string>(); // viewCount -> first topic
+        const seenViewCounts: { vc: number; kw: string }[] = [];
         let dupViewRemoved = 0;
         deduplicatedKws = deduplicatedKws.filter(([kw]) => {
           const words = kw.split(" ");
-          if (words.length < 2) return true; // only multi-word
+          if (words.length < 2) return true;
           const vc = kwViews.get(kw) || 0;
           if (vc === 0) return true;
-          const existing = seenViewCounts.get(vc);
-          if (existing) {
-            // Same view_count as another multi-word topic = same video set
+          const isDup = seenViewCounts.some(s => {
+            const diff = Math.abs(s.vc - vc) / Math.max(s.vc, vc);
+            return diff < 0.05; // within 5%
+          });
+          if (isDup) {
             dupViewRemoved++;
             return false;
           }
-          seenViewCounts.set(vc, kw);
+          seenViewCounts.push({ vc, kw });
           return true;
         });
         if (dupViewRemoved > 0) console.log(`${country}: ${dupViewRemoved} duplicate-viewcount topics removed`);
