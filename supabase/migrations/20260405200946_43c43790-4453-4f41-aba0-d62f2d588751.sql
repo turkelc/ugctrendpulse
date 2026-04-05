@@ -1,0 +1,1 @@
+DELETE FROM public.platform_trends WHERE platform = 'youtube' AND country_code IN ('TR', 'US');
