@@ -142,7 +142,7 @@ const SOFT_BLACKLIST = new Set([
   "wind","wise","with","within","without","woman","word","work","world","write","wrong","yapay","yavaş","yaşlı",
   "yellow","yeni","yeniden","yet","yeşil","you","young","your","yours","yourself","yumuşak","yuvarlak","zaten","zayıf",
   "zeki","zor","çabuk","çirkin","çocuk","çok","çürük","çıktı","ünlü","ılık","ıslak","şey","şeyi","şiddetli","şişman",
-  "şık"
+  "şık","mode","state","family","friendly","spring","guide","turkey"
 ]);
 
 // Latin (a-z, àáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿ) and Turkish (çğıöşüÇĞİÖŞÜ)
