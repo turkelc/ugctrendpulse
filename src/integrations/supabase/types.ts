@@ -14,6 +14,48 @@ export type Database = {
   }
   public: {
     Tables: {
+      instagram_reels: {
+        Row: {
+          category: string | null
+          clean_caption: string | null
+          hashtag_topic: string | null
+          hashtags: string[] | null
+          id: string
+          image_url: string | null
+          platform: string
+          post_url: string | null
+          scraped_at: string | null
+          username: string | null
+          view_count: number | null
+        }
+        Insert: {
+          category?: string | null
+          clean_caption?: string | null
+          hashtag_topic?: string | null
+          hashtags?: string[] | null
+          id?: string
+          image_url?: string | null
+          platform?: string
+          post_url?: string | null
+          scraped_at?: string | null
+          username?: string | null
+          view_count?: number | null
+        }
+        Update: {
+          category?: string | null
+          clean_caption?: string | null
+          hashtag_topic?: string | null
+          hashtags?: string[] | null
+          id?: string
+          image_url?: string | null
+          platform?: string
+          post_url?: string | null
+          scraped_at?: string | null
+          username?: string | null
+          view_count?: number | null
+        }
+        Relationships: []
+      }
       platform_trends: {
         Row: {
           category: string | null
@@ -131,6 +173,33 @@ export type Database = {
           trending_histogram?: Json | null
           video_count?: number | null
           view_count?: number | null
+        }
+        Relationships: []
+      }
+      trending_hashtags: {
+        Row: {
+          category: string | null
+          hashtag: string
+          id: string
+          reel_count: number | null
+          scraped_date: string | null
+          total_views: number | null
+        }
+        Insert: {
+          category?: string | null
+          hashtag: string
+          id?: string
+          reel_count?: number | null
+          scraped_date?: string | null
+          total_views?: number | null
+        }
+        Update: {
+          category?: string | null
+          hashtag?: string
+          id?: string
+          reel_count?: number | null
+          scraped_date?: string | null
+          total_views?: number | null
         }
         Relationships: []
       }
