@@ -34,6 +34,7 @@ serve(async (req) => {
     const supabase = createClient(supabaseUrl, supabaseKey);
 
     const payload = await req.json();
+    console.log("Raw payload:", JSON.stringify(payload).slice(0, 5000));
 
     // Bright Data sends an array of posts or a single object
     const posts = Array.isArray(payload) ? payload : [payload];
