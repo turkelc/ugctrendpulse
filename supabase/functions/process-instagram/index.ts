@@ -6,13 +6,61 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-function parseViewCount(raw: string | number): number {
-  if (typeof raw === "number") {
-    // Bright Data sometimes sends 2.2 meaning 2.2M, or 579 meaning 579K
-    // We'll handle this contextually from caption parsing
-    return raw;
-  }
-  const s = String(raw).trim().toUpperCase();
+// --- Category mapping from hashtag_topic ---
+const CATEGORY_MAP: Record<string, string> = {
+  cooking: "Food & Beverage",
+  food: "Food & Beverage",
+  recipe: "Food & Beverage",
+  recipes: "Food & Beverage",
+  baking: "Food & Beverage",
+  dessert: "Food & Beverage",
+  chef: "Food & Beverage",
+  yemek: "Food & Beverage",
+  fitness: "Sports",
+  gym: "Sports",
+  workout: "Sports",
+  sport: "Sports",
+  sports: "Sports",
+  football: "Sports",
+  basketball: "Sports",
+  beauty: "Beauty & Personal Care",
+  makeup: "Beauty & Personal Care",
+  skincare: "Beauty & Personal Care",
+  fashion: "Apparel & Accessories",
+  style: "Apparel & Accessories",
+  outfit: "Apparel & Accessories",
+  gaming: "Gaming",
+  games: "Gaming",
+  game: "Gaming",
+  music: "Music",
+  singer: "Music",
+  dance: "Music",
+  travel: "Travel & Events",
+  pets: "Pets & Animals",
+  dogs: "Pets & Animals",
+  cats: "Pets & Animals",
+  animals: "Pets & Animals",
+  comedy: "Comedy",
+  funny: "Comedy",
+  komedi: "Comedy",
+  education: "Education",
+  learn: "Education",
+  tutorial: "Education",
+  tech: "Science & Technology",
+  technology: "Science & Technology",
+  teknoloji: "Science & Technology",
+  diy: "How-to & Style",
+  howto: "How-to & Style",
+  craft: "How-to & Style",
+};
+
+function mapCategory(hashtagTopic: string | null): string | null {
+  if (!hashtagTopic) return null;
+  return CATEGORY_MAP[hashtagTopic.toLowerCase()] || null;
+}
+
+function parseViewCount(raw: string): number {
+  const s = raw.trim().toUpperCase();
   const match = s.match(/^([\d.]+)\s*([MKB])?$/);
   if (!match) return 0;
   const num = parseFloat(match[1]);
@@ -41,8 +89,6 @@ function cleanCaption(text: string): string {
 
 function extractHashtagTopic(inputUrl: string): string | null {
   if (!inputUrl) return null;
-  // e.g. https://www.instagram.com/explore/tags/food/ → food
-  // or https://www.instagram.com/popular/cooking → cooking
   const segments = inputUrl.replace(/\/+$/, "").split("/");
   const last = segments[segments.length - 1];
   return last ? last.toLowerCase() : null;
@@ -58,46 +104,48 @@ function parseCreatorsFromCaption(caption: string): CreatorEntry[] {
   if (!caption) return [];
 
   // Pattern: username username VIEW_COUNT content...
-  // VIEW_COUNT is like 2.2M, 579K, 142K, 36.5K, 3M, etc.
-  // The username is repeated twice, then view count with M/K/B suffix
-  const creatorPattern = /(\S+)\s+\1\s+([\d.]+[MKBmkb])\s/g;
-  
+  // Username may be truncated with "..." (e.g. katewilltryan... katewilltryan...)
+  // We match: WORD SPACE SAME_WORD SPACE DIGITS[.DIGITS][MKBmkb] SPACE
+  // Using a non-backreference approach to handle truncated names
+  const creatorPattern = /([\w][\w.]*(?:\.{3})?)\s+\1\s+([\d.]+[MKBmkb])\s/g;
+
   const creators: CreatorEntry[] = [];
-  const matches: { index: number; username: string; viewStr: string }[] = [];
+  const matchPositions: { index: number; fullMatchLen: number; username: string; viewStr: string }[] = [];
 
   let m;
   while ((m = creatorPattern.exec(caption)) !== null) {
-    matches.push({
+    const rawUsername = m[1].replace(/\.{3,}$/, ""); // strip trailing ellipsis
+    matchPositions.push({
       index: m.index,
-      username: m[1].replace(/\.{3,}$/, ""), // remove trailing dots from truncated names
+      fullMatchLen: m[0].length,
+      username: rawUsername,
       viewStr: m[2],
     });
   }
 
-  if (matches.length === 0) return [];
+  if (matchPositions.length === 0) return [];
 
-  for (let i = 0; i < matches.length; i++) {
-    const current = matches[i];
-    const contentStart = current.index + caption.slice(current.index).match(/(\S+)\s+\1\s+[\d.]+[MKBmkb]\s/)![0].length;
-    const contentEnd = i + 1 < matches.length ? matches[i + 1].index : caption.length;
-    const rawContent = caption.slice(contentStart, contentEnd).trim();
+  for (let i = 0; i < matchPositions.length; i++) {
+    const current = matchPositions[i];
+    const contentStart = current.index + current.fullMatchLen;
+    const contentEnd = i + 1 < matchPositions.length ? matchPositions[i + 1].index : caption.length;
+    let rawContent = caption.slice(contentStart, contentEnd).trim();
 
-    // The content is often duplicated (caption repeated twice). Take first half if duplicated.
-    let content = rawContent;
-    const halfLen = Math.floor(content.length / 2);
-    if (halfLen > 20) {
-      const firstHalf = content.slice(0, halfLen).trim();
-      const secondHalf = content.slice(halfLen).trim();
-      // Check if second half starts similarly to first half (fuzzy dedup)
-      if (secondHalf.startsWith(firstHalf.slice(0, Math.min(30, firstHalf.length)))) {
-        content = firstHalf;
+    // Deduplicate: caption text is often repeated twice
+    const halfLen = Math.floor(rawContent.length / 2);
+    if (halfLen > 15) {
+      const firstHalf = rawContent.slice(0, halfLen).trim();
+      const secondHalf = rawContent.slice(halfLen).trim();
+      const compareLen = Math.min(25, firstHalf.length);
+      if (compareLen > 5 && secondHalf.startsWith(firstHalf.slice(0, compareLen))) {
+        rawContent = firstHalf;
       }
     }
 
     creators.push({
       username: current.username,
       viewCount: parseViewCount(current.viewStr),
-      captionText: content,
+      captionText: rawContent,
     });
   }
 
@@ -124,28 +172,33 @@ serve(async (req) => {
 
     for (const group of hashtagGroups) {
       const posts = group.posts || [];
-      const hashtagTopic = extractHashtagTopic(group.input?.url || "") || 
+      const hashtagTopic = extractHashtagTopic(group.input?.url || "") ||
                            (group.hashtag ? group.hashtag.toLowerCase() : null);
+      const category = mapCategory(hashtagTopic);
 
-      console.log(`Processing group "${group.hashtag}" with ${posts.length} posts, topic: ${hashtagTopic}`);
+      console.log(`Processing group "${group.hashtag}" with ${posts.length} posts, topic: ${hashtagTopic}, category: ${category}`);
 
       for (const post of posts) {
         const caption = (post.caption as string) || "";
+        const postImageUrl = (post.image_url as string) || null;
+        const postUrl = (post.post_url as string) || null;
         const creators = parseCreatorsFromCaption(caption);
 
+        console.log(`Post ${postUrl}: parsed ${creators.length} creators from caption (len=${caption.length})`);
+
         if (creators.length === 0) {
-          // Fallback: insert the post as-is if we can't parse creators
+          // Fallback: insert the post as-is
           const hashtags = extractHashtags(caption);
           rows.push({
             platform: "instagram",
             username: null,
-            view_count: typeof post.view_count === "number" ? post.view_count : 0,
+            view_count: 0,
             hashtags: hashtags.length > 0 ? hashtags : null,
             clean_caption: cleanCaption(caption),
-            post_url: post.post_url || null,
-            image_url: post.image_url || null,
+            post_url: postUrl,
+            image_url: postImageUrl,
             hashtag_topic: hashtagTopic,
-            category: null,
+            category,
             scraped_at: new Date().toISOString(),
           });
           continue;
@@ -159,10 +212,10 @@ serve(async (req) => {
             view_count: creator.viewCount,
             hashtags: hashtags.length > 0 ? hashtags : null,
             clean_caption: cleanCaption(creator.captionText),
-            post_url: post.post_url || null,
-            image_url: post.image_url || null,
+            post_url: postUrl,
+            image_url: postImageUrl,
             hashtag_topic: hashtagTopic,
-            category: null,
+            category,
             scraped_at: new Date().toISOString(),
           });
         }
@@ -170,6 +223,9 @@ serve(async (req) => {
     }
 
     console.log(`Total rows to insert: ${rows.length}`);
+    if (rows.length > 0) {
+      console.log("Sample row:", JSON.stringify(rows[0]));
+    }
 
     // Insert in batches of 50
     let inserted = 0;
