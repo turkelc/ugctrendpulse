@@ -104,7 +104,7 @@ const BLACKLIST = new Set([
   // Turkish — Advertisement
   "reklam","reklamdegil","isbirligi","sponsorlu","tanitim",
   // Turkish — generic engagement
-  "kesfet","keşfet","keşfetteyiz","işbirliği",
+  "kesfet","keşfet","keşfetteyiz","kesfetteyiz","işbirliği","benionecikar","beniöneçıkar",
 ].map(normalizeTr));
 
 serve(async (req) => {
