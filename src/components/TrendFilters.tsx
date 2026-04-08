@@ -13,6 +13,7 @@ const PLATFORMS: { label: string; value: Platform }[] = [
   { label: "All", value: "all" },
   { label: "TikTok", value: "tiktok" },
   { label: "YouTube", value: "youtube" },
+  { label: "Instagram", value: "instagram" },
 ];
 
 export function TrendFilters({ filters, onFiltersChange, categories }: TrendFiltersProps) {

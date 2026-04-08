@@ -26,7 +26,7 @@ export interface TrendVideo {
   likes: number;
 }
 
-export type Platform = "tiktok" | "youtube" | "all";
+export type Platform = "tiktok" | "youtube" | "instagram" | "all";
 
 export interface RankHistoryPoint {
   date: string;
