@@ -86,11 +86,14 @@ const HARD_BLACKLIST = new Set([
   "maçı","evi","atan","arkadaş","tarihi","garip","hoca","anı","kahkaha","yer","şarkı",
   "motor","ateş","atv","spor","gol","evde","yine",
   // More Turkish names
-  "kezban","atakan","kemal","sunal","kemal sunal",
+  "kezban","atakan","kemal","sunal","kemal sunal","ibrahim","sıla","ümit","özat","ümit özat",
+  "güllervegünahlar","cemrebaysel","muratyıldırım","stormgoretti",
   "nasıl","neden","çünkü","olan","oldu","olur","oluyor","değil","artık","zaten","hep","hiç","bile","sadece",
   "yani","şimdi","sonra","önce","hem","ya","ki","mi","mı","mu","mü","reklam","satisfying",
   // Generic English words
-  "off","end","bigger"
+  "off","end","bigger",
+  // Content/production terms
+  "bölüm","sezon","yeni","video","izle","full","official","hd","ft","feat","prod","mix","cover","live","tour","vs","ep","pt"
 ]);
 
 const SOFT_BLACKLIST = new Set([
@@ -194,13 +197,20 @@ function isValidToken(t: string, countryCode?: string): boolean {
     isLatinOrTurkish(t);
 }
 
-function extractNgrams(text: string, countryCode?: string): string[] {
+// Number words to filter
+const NUMBER_WORDS = new Set("one,two,three,four,five,six,seven,eight,nine,ten,eleven,twelve,thirteen,fourteen,fifteen,sixteen,seventeen,eighteen,nineteen,twenty,hundred,thousand,million,billion,bir,iki,üç,dört,beş,altı,yedi,sekiz,dokuz,on,yirmi,otuz,kırk,elli,yüz,bin,milyon,milyar,first,second,third,fourth,fifth".split(","));
+
+function extractNgrams(text: string, countryCode?: string, unigramsAllowed = true): string[] {
   const allTokens = extractCleanTokens(text);
-  const valid: (string | null)[] = allTokens.map(t => isValidToken(t, countryCode) ? t : null);
+  const valid: (string | null)[] = allTokens.map(t => {
+    if (!isValidToken(t, countryCode)) return null;
+    if (NUMBER_WORDS.has(t)) return null;
+    return t;
+  });
   const ngrams: string[] = [];
   for (let i = 0; i < valid.length; i++) {
     if (!valid[i]) continue;
-    ngrams.push(valid[i]!);
+    if (unigramsAllowed) ngrams.push(valid[i]!);
     if (i + 1 < valid.length && valid[i + 1] && valid[i] !== valid[i + 1]) {
       ngrams.push(`${valid[i]} ${valid[i + 1]}`);
       if (i + 2 < valid.length && valid[i + 2]) {
@@ -234,11 +244,19 @@ function hasTurkishChars(text: string): boolean {
 }
 
 function extractNgramsFromVideo(item: any, includeDescription = false, countryCode?: string): string[] {
-  const parts: string[] = [];
-  if (item.title) parts.push(item.title);
-  if (item.tags && Array.isArray(item.tags)) parts.push(item.tags.join(" "));
-  if (includeDescription && item.description) parts.push(item.description);
-  return extractNgrams(parts.join(" "), countryCode);
+  const hasTags = item.tags && Array.isArray(item.tags) && item.tags.length > 0;
+
+  if (hasTags) {
+    // Tags available → use tags as keywords, no title
+    const tagText = item.tags.join(" ");
+    return extractNgrams(tagText, countryCode, true);
+  } else {
+    // No tags → extract bigrams + trigrams from title only (no unigrams - too noisy)
+    const parts: string[] = [];
+    if (item.title) parts.push(item.title);
+    if (includeDescription && item.description) parts.push(item.description);
+    return extractNgrams(parts.join(" "), countryCode, false);
+  }
 }
 
 function normalizeForComparison(s: string): string {
