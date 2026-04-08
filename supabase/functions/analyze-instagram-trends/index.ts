@@ -15,22 +15,91 @@ const BLACKLIST = new Set([
   "fypage","foryoupage","pour","pourtoi","parati","xyzbca","xyzabc","capcut",
   "reelitfeelit","reelkarofeelkaro","fbreels","insta","instareels","instadaily",
   "instapost","instagramreels","kesfet","kesif","kesifte","trend","fypシ",
-  "fyppage","fypviral",
-  // Old blacklist items
-  "reelsfeed","viralpost","instafood","instafit",
+  "fyppage","fypviral","reelsfeed","viralpost","instafood","instafit",
   "photooftheday","picoftheday","throwback","tbt",
   // Generic / lifestyle
-  "food","foodie","recipe","cooking","baking","healthyfood","vegan",
-  "foodphotography","homecooking","foodtok","yummy","restaurant","cafe","coffee",
-  "fashion","ootd","outfit","streetwear","style","music","travel","sports",
-  "gaming","beauty","skincare","makeup","fitness","gym","workout","motivation",
-  "moda","yemek","spor","muzik","seyahat","araba","egitim","teknoloji",
   "lifestyle","inspiration","mindset","selflove",
   "love","life","happy","fun","good","best","new","top","hot","cool",
   "amazing","awesome","beautiful","cute","nice","wow","lol","omg",
-  // Turkish scraping topics / generics
-  "tatli","kahve","kahvalti","nepisirsem","vejetaryen","sagliklibeslenme",
-  "tarif","yemektarifleri","datespot",
+  "contentcreator","influencer","lifeupdate","storytime","family",
+  "vlog","dayinmylife",
+  // Food & Beverage
+  "food","foodie","recipe","cooking","baking","healthyfood","vegan",
+  "foodphotography","homecooking","foodtok","yummy","restaurant","cafe","coffee",
+  // Beauty & Personal Care
+  "skincare","makeup","beauty","skincareroutine","glowup","selfcare",
+  "nailart","hairstyle","grwm","cosmetics",
+  // Pets & Animals
+  "pets","dogsofinstagram","catsofinstagram","puppy","kitten","doglife",
+  "catlife","petcare","wildlife","animals","dogs","cats",
+  // Gaming
+  "gaming","roblox","minecraft","valorant","fortnite","playstation","xbox",
+  "gta","pokemon","esports","streamer","videogames","gameplay",
+  // Entertainment
+  "celebrity","popculture","netflix","tvshow","series","movies","trailer",
+  "reaction","fandom","drama","streaming","watchlist",
+  // Music
+  "newmusic","music","pop","rnb","edm","rap","spotify","song","livemusic",
+  "beats","artist","concert",
+  // Travel & Events
+  "travel","wanderlust","adventure","vacation","travelphotography",
+  "backpacking","cityguide","roadtrip","hiddengems","holiday","tourist","trip",
+  // Sports
+  "sports","football","basketball","soccer","nba","fitness","running","gym",
+  "workout","athlete","gymmotivation","weightloss","motivation",
+  // Education
+  "study","lifehacks","didyouknow","history","howto","tips","language",
+  "studytok","learnontiktok","school","schooltok","college",
+  // How-to & Style
+  "diy","tutorial","homedesign","interiordesign","crafts","homemade","satisfying",
+  // Science & Technology
+  "science","tech","ai","space","innovation","gadgets","coding","programming",
+  "robotics","future","startup","engineering","data",
+  // Advertisement
+  "ad","ads","notanad","noad","partnership",
+  // Apparel & Accessories
+  "fashion","ootd","outfit","streetwear","style","lookbook","sneakers",
+  "accessories","menswear","womenswear","outfitinspo",
+  // Turkish — Apparel
+  "moda","kombin","sokakmodasi","sporayakkabi","stil","tarz","giyim",
+  "aksesuar","hazirlan","kadinmodasi","gununkombini","stilonerisi",
+  // Turkish — Beauty
+  "ciltbakimi","makyaj","guzellik","oje","manikur","sacbakimi","kozmetik",
+  "sacmodeli","bakim",
+  // Turkish — Pets
+  "kopek","kedi","evcilhayvan","yavrukopek","yavrukedi","hayvansevgisi","patidostu",
+  // Turkish — Gaming
+  "oyun","mobiloyun","valorantturkish","yayinci","konsol",
+  // Turkish — Entertainment
+  "turkdizileri","turkdizi","dizi","film","filmonerisi","dizionerisi",
+  "kanald","nowtv","magazin","tiyatro","sinema","oyuncu",
+  // Turkish — Food
+  "yemek","yemektarifleri","tarif","kahve","kahvalti","tatli","nepisirsem",
+  "vejetaryen","sagliklibeslenme",
+  // Turkish — Music
+  "turkcemuzik","muzik","sarki","turkcerap","canlimuzik","konser","sanatci",
+  "sarkici","yenisarki",
+  // Turkish — Travel
+  "seyahat","gezi","tatil","gezgin","gezilecekyerler","gezirehberi",
+  "rotalar","yolculuk","tur","doga",
+  // Turkish — Sports
+  "spor","futbolcu","superlig","basketbol","motivasyon","kosu","antrenman",
+  "sporsalonu","sporcu","zayiflama","diyet","saglikliyasam","vucutgelistirme",
+  // Turkish — Autos
+  "araba","otomobil","motorsiklet","surucu","modifiye","elektrikliaraba",
+  "kamyon","trafik",
+  // Turkish — Education
+  "egitim","ogrenci","ders","bilgi","tarih","okul","universite","sinav","kutuphane",
+  // Turkish — How-to
+  "kendinyap","elisi","evdekorasyon","pratik","dekorasyon","tasarim","pratikbilgiler",
+  // Turkish — People & Blogs
+  "gunluk","yasam","ilham","aile","hikaye",
+  // Turkish — Science & Tech
+  "teknoloji","yapayzeka","yazilim","bilisim","bilim","uzay","inovasyon",
+  "girisim","robot","kodlama",
+  // Turkish — Advertisement
+  "reklam","reklamdegil","isbirligi","sponsorlu","tanitim",
+  // Turkish — generic engagement
   "kesfet","keşfet","keşfetteyiz","işbirliği",
 ]);
 
