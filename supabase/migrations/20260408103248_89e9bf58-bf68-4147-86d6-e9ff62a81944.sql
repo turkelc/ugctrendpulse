@@ -1,0 +1,1 @@
+UPDATE instagram_reels SET category = 'Food & Beverage' WHERE hashtag_topic = 'foodtok' AND (category IS NULL OR category = '');
