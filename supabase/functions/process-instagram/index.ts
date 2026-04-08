@@ -122,7 +122,7 @@ function parseCreatorsFromCaption(caption: string): CreatorEntry[] {
 
   // Pattern: USERNAME USERNAME VIEW_COUNT content...
   // \S+ captures any non-whitespace (handles dots, ellipsis, special chars)
-  const creatorPattern = /(\S+)\s+\1\s+([\d.,]+[BbMmKk]?[Nn]?)\s/g;
+  const creatorPattern = /(\S+)\s+\1\s+(\S+)\s/g;
 
   const creators: CreatorEntry[] = [];
   const matchPositions: { index: number; fullMatchLen: number; username: string; viewStr: string }[] = [];
@@ -203,8 +203,20 @@ serve(async (req) => {
         console.log(`Post ${postUrl}: parsed ${creators.length} creators from caption (len=${caption.length})`);
 
         if (creators.length === 0) {
-          // Skip posts where no creator could be parsed
-          console.log(`Skipping post ${postUrl}: no creators parsed`);
+          // Fallback: insert the post as-is with null username
+          const hashtags = extractHashtags(caption);
+          rows.push({
+            platform: "instagram",
+            username: null,
+            view_count: 0,
+            hashtags: hashtags.length > 0 ? hashtags : null,
+            clean_caption: cleanCaption(caption),
+            post_url: postUrl,
+            image_url: postImageUrl,
+            hashtag_topic: hashtagTopic,
+            category,
+            scraped_at: new Date().toISOString(),
+          });
           continue;
         }
 
