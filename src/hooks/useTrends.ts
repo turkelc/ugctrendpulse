@@ -114,52 +114,6 @@ export function useTrends() {
     };
   };
 
-  /** Aggregate YouTube rows by topic across date range, build rank history */
-  const aggregateYouTubeByDateRange = (rows: any[]): any[] => {
-    const topicMap = new Map<string, {
-      rows: any[];
-      totalViews: number;
-      totalVideos: number;
-      totalEngagement: number;
-      rankHistory: { date: string; rank: number }[];
-    }>();
-
-    for (const row of rows) {
-      const key = `${row.topic}||${row.category}`;
-      if (!topicMap.has(key)) {
-        topicMap.set(key, { rows: [], totalViews: 0, totalVideos: 0, totalEngagement: 0, rankHistory: [] });
-      }
-      const entry = topicMap.get(key)!;
-      entry.rows.push(row);
-      entry.totalViews += Number(row.view_count ?? 0);
-      entry.totalVideos += (row.video_count ?? 0);
-      entry.totalEngagement += Number(row.engagement_count ?? 0);
-      entry.rankHistory.push({ date: row.fetch_date, rank: row.rank ?? 0 });
-    }
-
-    // Build aggregated rows sorted by total views
-    const aggregated = [...topicMap.entries()]
-      .sort((a, b) => b[1].totalViews - a[1].totalViews)
-      .map(([_key, entry], idx) => {
-        // Use the most recent row as the base for related_videos etc.
-        const latest = entry.rows.sort((a: any, b: any) =>
-          (b.fetch_date || "").localeCompare(a.fetch_date || "")
-        )[0];
-
-        const rankHistory = entry.rankHistory.sort((a, b) => a.date.localeCompare(b.date));
-
-        return {
-          ...latest,
-          rank: idx + 1,
-          view_count: entry.totalViews,
-          video_count: entry.totalVideos,
-          engagement_count: entry.totalEngagement,
-          trending_histogram: rankHistory, // Repurpose as rank history
-        };
-      });
-
-    return aggregated;
-  };
 
   const analyzeTrends = async (filters: TrendFilters) => {
     setIsLoading(true);
