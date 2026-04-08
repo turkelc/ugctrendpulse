@@ -161,6 +161,14 @@ export function TrendCard({ trend }: TrendCardProps) {
           </div>
         )}
 
+        {/* YouTube rank trendline */}
+        {isYouTube && trend.rankHistory && trend.rankHistory.length >= 2 && (
+          <div className="pt-1">
+            <p className="text-xs text-muted-foreground mb-1">{t("card.trend")}</p>
+            <SparkLine data={trend.rankHistory.map(p => p.rank)} inverted />
+          </div>
+        )}
+
         {/* Example Videos (from related_videos) */}
         {previewVideos.length > 0 && (
           <div className="pt-2 border-t border-border/50 space-y-3">
