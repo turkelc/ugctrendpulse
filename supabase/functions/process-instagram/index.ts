@@ -82,7 +82,7 @@ const CATEGORY_MAP: Record<string, string> = {
   tips: "Education", language: "Education", studytok: "Education", learnontiktok: "Education",
   school: "Education", schooltok: "Education", egitim: "Education", ogrenci: "Education",
   ders: "Education", bilgi: "Education", tarih: "Education", okul: "Education", universite: "Education",
-  sinav: "Education", kutuphane: "Education",
+  sinav: "Education", kutuphane: "Education", college: "Education",
   // How-to & Style
   diy: "How-to & Style", tutorial: "How-to & Style", howto: "How-to & Style",
   homedesign: "How-to & Style", interiordesign: "How-to & Style", crafts: "How-to & Style",
@@ -91,7 +91,7 @@ const CATEGORY_MAP: Record<string, string> = {
   dekorasyon: "How-to & Style", tasarim: "How-to & Style", pratikbilgiler: "How-to & Style",
   // People & Blogs
   vlog: "People & Blogs", dayinmylife: "People & Blogs", storytime: "People & Blogs",
-  aesthetic: "People & Blogs", family: "People & Blogs", college: "People & Blogs",
+  aesthetic: "People & Blogs", family: "People & Blogs",
   motivation: "People & Blogs", mindset: "People & Blogs", selflove: "People & Blogs",
   inspiration: "People & Blogs", contentcreator: "People & Blogs", influencer: "People & Blogs",
   lifeupdate: "People & Blogs", gunluk: "People & Blogs", yasam: "People & Blogs", ilham: "People & Blogs",
