@@ -458,6 +458,9 @@ serve(async (req) => {
             if (country === "TR" && words.length <= 3) {
               const lastWord = words[words.length - 1];
               if (hasTurkishVerbSuffix(lastWord)) { verbSuffix++; return false; }
+              // Filter unigrams with Turkish noun suffixes
+              if (words.length === 1 && hasTurkishNounSuffix(kw)) { verbSuffix++; return false; }
+            }
             }
 
             const channels = kwChannels.get(kw);
