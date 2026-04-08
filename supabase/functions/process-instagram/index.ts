@@ -73,17 +73,18 @@ function parseViewCount(raw: string): number {
   if (!raw) return 0;
   const s = raw.trim();
 
-  // Check for suffix: B, M, Mn, K, k
+  // "120 k", "86,1 B", "1,3 Mn", "2.2M", "579K" — with optional space before suffix
   const suffixMatch = s.match(/^([\d.,]+)\s*(B|Mn|M|K|k)$/i);
   if (suffixMatch) {
-    const num = parseFloat(suffixMatch[1].replace(/,/g, ""));
+    // Normalize: replace comma with dot for decimal parsing
+    const num = parseFloat(suffixMatch[1].replace(/,/g, "."));
     const suffix = suffixMatch[2].toUpperCase();
     if (suffix === "B") return Math.round(num * 1_000_000_000);
     if (suffix === "M" || suffix === "MN") return Math.round(num * 1_000_000);
     if (suffix === "K") return Math.round(num * 1_000);
   }
 
-  // No suffix — strip dots and commas, parse as integer
+  // No suffix — "3.640", "9,695" → strip separators, parse as integer
   const cleaned = s.replace(/[.,]/g, "");
   const parsed = parseInt(cleaned, 10);
   return isNaN(parsed) ? 0 : parsed;
@@ -121,17 +122,16 @@ interface CreatorEntry {
 function parseCreatorsFromCaption(caption: string): CreatorEntry[] {
   if (!caption) return [];
 
-  // Pattern: USERNAME USERNAME VIEW_COUNT content...
-  // \S+ captures any non-whitespace (handles dots, ellipsis, special chars)
-  const creatorPattern = /(\S+)\s+\1\s+(\S+)\s/g;
+  // Pattern: username username VIEW_COUNT content...
+  // Username may be truncated with "..." (e.g. katewilltryan... katewilltryan...)
+  const creatorPattern = /([\w][\w.]*(?:\.{3})?)\s+\1\s+([\d.,]+\s*[BbMmKk]?[Nn]?)\s/g;
 
   const creators: CreatorEntry[] = [];
   const matchPositions: { index: number; fullMatchLen: number; username: string; viewStr: string }[] = [];
 
   let m;
   while ((m = creatorPattern.exec(caption)) !== null) {
-    const rawUsername = m[1].replace(/\.{3,}$/, "").replace(/^@/, "");
-    if (!rawUsername || rawUsername.length < 2) continue;
+    const rawUsername = m[1].replace(/\.{3,}$/, "");
     matchPositions.push({
       index: m.index,
       fullMatchLen: m[0].length,
