@@ -50,6 +50,14 @@ serve(async (req) => {
 
     console.log(`Fetched ${allTrends.length} instagram_trends rows for ${targetDate}`);
 
+    // Filter out blacklisted keywords before processing
+    const beforeFilter = allTrends.length;
+    allTrends = allTrends.filter((row: any) => {
+      const kw = (row.keyword || "").toLowerCase().trim();
+      return !IG_KEYWORD_BLACKLIST.has(kw);
+    });
+    console.log(`Filtered ${beforeFilter - allTrends.length} blacklisted keywords, ${allTrends.length} remaining`);
+
     if (allTrends.length === 0) {
       return new Response(
         JSON.stringify({ success: true, message: "No data for this date", date: targetDate }),
