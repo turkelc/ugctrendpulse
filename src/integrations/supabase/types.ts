@@ -18,6 +18,7 @@ export type Database = {
         Row: {
           category: string | null
           clean_caption: string | null
+          country: string
           hashtag_topic: string | null
           hashtags: string[] | null
           id: string
@@ -31,6 +32,7 @@ export type Database = {
         Insert: {
           category?: string | null
           clean_caption?: string | null
+          country?: string
           hashtag_topic?: string | null
           hashtags?: string[] | null
           id?: string
@@ -44,6 +46,7 @@ export type Database = {
         Update: {
           category?: string | null
           clean_caption?: string | null
+          country?: string
           hashtag_topic?: string | null
           hashtags?: string[] | null
           id?: string
