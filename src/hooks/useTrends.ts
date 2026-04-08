@@ -114,6 +114,33 @@ export function useTrends() {
     };
   };
 
+  const getLatestYoutubeFetchDate = async (countryCode: string, period: number): Promise<string | null> => {
+    const { data } = await supabase
+      .from("platform_trends")
+      .select("fetch_date")
+      .eq("platform", "youtube")
+      .eq("country_code", countryCode)
+      .eq("period", period)
+      .order("fetch_date", { ascending: false })
+      .limit(1);
+    return data?.[0]?.fetch_date ?? null;
+  };
+
+  const buildYoutubeQuery = (countryCode: string, days: number, fetchDate: string, industry?: string) => {
+    let q = supabase
+      .from("platform_trends")
+      .select("*")
+      .eq("platform", "youtube")
+      .eq("country_code", countryCode)
+      .eq("period", days)
+      .eq("fetch_date", fetchDate)
+      .order("rank", { ascending: true })
+      .limit(200);
+    if (industry && industry !== "All Industries" && industry !== "All Categories") {
+      q = q.eq("category", industry);
+    }
+    return q;
+  };
 
   const analyzeTrends = async (filters: TrendFilters) => {
     setIsLoading(true);
@@ -124,21 +151,17 @@ export function useTrends() {
       const days = parseInt(filters.period, 10);
 
       if (filters.platform === "all") {
-        const [ytRes, ttRes] = await Promise.all([
-          (() => {
-            let q = supabase
-              .from("platform_trends")
-              .select("*")
-              .eq("platform", "youtube")
-              .eq("country_code", countryCode)
-              .eq("period", days)
-              .order("rank", { ascending: true })
-              .limit(200);
-            if (filters.industry && filters.industry !== "All Industries" && filters.industry !== "All Categories") {
-              q = q.eq("category", filters.industry);
-            }
-            return q;
-          })(),
+        const ytFetchDate = await getLatestYoutubeFetchDate(countryCode, days);
+
+        const queries: Promise<any>[] = [];
+
+        if (ytFetchDate) {
+          queries.push(buildYoutubeQuery(countryCode, days, ytFetchDate, filters.industry));
+        } else {
+          queries.push(Promise.resolve({ data: [], error: null }));
+        }
+
+        queries.push(
           supabase
             .from("platform_trends")
             .select("*")
@@ -146,8 +169,10 @@ export function useTrends() {
             .eq("country_code", countryCode)
             .eq("period", days)
             .order("rank", { ascending: true })
-            .limit(200),
-        ]);
+            .limit(200)
+        );
+
+        const [ytRes, ttRes] = await Promise.all(queries);
 
         if (ytRes.error) throw new Error(ytRes.error.message);
         if (ttRes.error) throw new Error(ttRes.error.message);
@@ -157,7 +182,20 @@ export function useTrends() {
         return;
       }
 
-      // Single platform (tiktok or youtube): both use period column now
+      if (filters.platform === "youtube") {
+        const ytFetchDate = await getLatestYoutubeFetchDate(countryCode, days);
+        if (!ytFetchDate) {
+          setTrends([]);
+          setError("No YouTube trends found for this selection.");
+          return;
+        }
+        const { data, error: dbError } = await buildYoutubeQuery(countryCode, days, ytFetchDate, filters.industry);
+        if (dbError) throw new Error(dbError.message);
+        processRows(data, filters, countryCode);
+        return;
+      }
+
+      // TikTok — no fetch_date filter needed
       let query = supabase
         .from("platform_trends")
         .select("*")
