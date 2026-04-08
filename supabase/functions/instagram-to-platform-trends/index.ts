@@ -6,6 +6,71 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
+const IG_KEYWORD_BLACKLIST = new Set([
+  // Beauty & Personal Care
+  "skincare","makeup","beauty","skincareroutine","glowup","selfcare","nailart","hairstyle","grwm","cosmetics",
+  // Pets & Animals
+  "pets","dogsofinstagram","catsofinstagram","puppy","kitten","doglife","catlife","petcare","wildlife","animals","dogs","cats",
+  // Gaming
+  "gaming","roblox","minecraft","valorant","fortnite","playstation","xbox","gta","pokemon","esports","streamer","videogames","gameplay",
+  // Entertainment
+  "celebrity","popculture","netflix","tvshow","series","movies","trailer","reaction","fandom","drama","streaming","watchlist",
+  // Food & Beverage
+  "food","foodie","recipe","cooking","baking","healthyfood","vegan","foodphotography","homecooking","foodtok","yummy","restaurant","cafe","coffee","datespot",
+  // Music
+  "newmusic","music","pop","rnb","edm","rap","spotify","song","livemusic","beats","artist","concert",
+  // Travel
+  "travel","wanderlust","explore","adventure","vacation","travelphotography","backpacking","cityguide","roadtrip","hiddengems","holiday","tourist","trip",
+  // Sports & Fitness
+  "sports","football","basketball","soccer","nba","fitness","running","gym","workout","athlete","gymmotivation","weightloss",
+  // Education
+  "study","lifehacks","didyouknow","history","howto","tips","language","studytok","learnontiktok","school","schooltok","college",
+  // DIY & How-to
+  "diy","tutorial","homedesign","interiordesign","crafts","homemade","satisfying",
+  // People & Blogs / Lifestyle
+  "vlog","dayinmylife","storytime","aesthetic","family","motivation","mindset","selflove","inspiration","contentcreator","influencer","lifeupdate",
+  // Science & Tech
+  "science","tech","ai","space","innovation","gadgets","coding","programming","robotics","future","startup","engineering","data",
+  // Ads
+  "ad","ads","notanad","noad","partnership",
+  // Fashion & Apparel
+  "fashion","ootd","outfit","streetwear","style","lookbook","sneakers","accessories","menswear","womenswear","outfitinspo",
+  // Turkish — Apparel
+  "moda","kombin","sokakmodasi","sporayakkabi","stil","tarz","giyim","aksesuar","hazirlan","kadinmodasi","gununkombini","stilonerisi",
+  // Turkish — Beauty
+  "ciltbakimi","makyaj","guzellik","oje","manikur","sacbakimi","kozmetik","sacmodeli","bakim",
+  // Turkish — Pets
+  "kopek","kedi","evcilhayvan","yavrukopek","yavrukedi","hayvansevgisi","patidostu",
+  // Turkish — Gaming
+  "oyun","mobiloyun","valorantturkish","yayinci","konsol",
+  // Turkish — Entertainment
+  "turkdizileri","turkdizi","dizi","film","filmonerisi","dizionerisi","kanald","nowtv","magazin","tiyatro","sinema","oyuncu",
+  // Turkish — Food
+  "yemek","yemektarifleri","tarif","kahve","kahvalti","tatli","nepisirsem","vejetaryen","sagliklibeslenme",
+  // Turkish — Music
+  "turkcemuzik","muzik","sarki","turkcerap","canlimuzik","konser","sanatci","sarkici","yenisarki",
+  // Turkish — Travel
+  "seyahat","gezi","tatil","gezgin","gezilecekyerler","gezirehberi","rotalar","yolculuk","tur","doga",
+  // Turkish — Sports
+  "spor","futbolcu","superlig","basketbol","motivasyon","kosu","antrenman","sporsalonu","sporcu","zayiflama","diyet","saglikliyasam","vucutgelistirme",
+  // Turkish — Autos
+  "araba","otomobil","motorsiklet","surucu","modifiye","elektrikliaraba","kamyon","trafik",
+  // Turkish — Education
+  "egitim","ogrenci","ders","bilgi","tarih","okul","universite","sinav","kutuphane",
+  // Turkish — DIY
+  "kendinyap","elisi","evdekorasyon","pratik","dekorasyon","tasarim","pratikbilgiler",
+  // Turkish — Lifestyle
+  "gunluk","yasam","ilham","aile","hikaye",
+  // Turkish — Science & Tech
+  "teknoloji","yapayzeka","yazilim","bilisim","bilim","uzay","inovasyon","girisim","robot","kodlama",
+  // Turkish — Ads
+  "reklam","reklamdegil","isbirligi","sponsorlu","tanitim",
+  // Generic / platform
+  "game","movie","cat","dog","video","photo","post","like","follow","share","comment",
+  "reels","reel","instagram","tiktok","shorts","fyp","viral","trending","foryoupage",
+  "instagood","explorepage","keşfet","keşfetteyiz","kesfet","kesfetteyiz","funny","viralvideos",
+]);
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -49,6 +114,14 @@ serve(async (req) => {
     }
 
     console.log(`Fetched ${allTrends.length} instagram_trends rows for ${targetDate}`);
+
+    // Filter out blacklisted keywords before processing
+    const beforeFilter = allTrends.length;
+    allTrends = allTrends.filter((row: any) => {
+      const kw = (row.keyword || "").toLowerCase().trim();
+      return !IG_KEYWORD_BLACKLIST.has(kw);
+    });
+    console.log(`Filtered ${beforeFilter - allTrends.length} blacklisted keywords, ${allTrends.length} remaining`);
 
     if (allTrends.length === 0) {
       return new Response(
