@@ -216,7 +216,43 @@ export function useTrends() {
     }
   };
 
-  const processRows = (data: any[] | null, filters: TrendFilters, countryCode: string) => {
+  const fetchYoutubeRankHistory = async (
+    topics: string[],
+    countryCode: string,
+    period: number
+  ): Promise<Map<string, { date: string; rank: number }[]>> => {
+    const result = new Map<string, { date: string; rank: number }[]>();
+    if (topics.length === 0) return result;
+
+    // Fetch all rank history rows for these topics in one query
+    let offset = 0;
+    const allRows: any[] = [];
+    while (true) {
+      const { data, error } = await supabase
+        .from("platform_trends")
+        .select("topic, fetch_date, rank")
+        .eq("platform", "youtube")
+        .eq("country_code", countryCode)
+        .eq("period", period)
+        .in("topic", topics)
+        .order("fetch_date", { ascending: true })
+        .range(offset, offset + 999);
+      if (error || !data || data.length === 0) break;
+      allRows.push(...data);
+      offset += 1000;
+      if (data.length < 1000) break;
+    }
+
+    for (const row of allRows) {
+      const key = row.topic as string;
+      if (!result.has(key)) result.set(key, []);
+      result.get(key)!.push({ date: row.fetch_date, rank: row.rank ?? 0 });
+    }
+
+    return result;
+  };
+
+  const processRows = async (data: any[] | null, filters: TrendFilters, countryCode: string) => {
     let rows = data;
     if (!rows || rows.length === 0) {
       setTrends([]);
@@ -246,7 +282,22 @@ export function useTrends() {
     }
 
     mapped = mapped.map((t, i) => ({ ...t, rank: i + 1 }));
-    setTrends(mapped.slice(0, 50));
+    mapped = mapped.slice(0, 50);
+
+    // Fetch rank history for YouTube trends
+    const ytTopics = mapped.filter((t) => t.platform === "youtube").map((t) => t.topic);
+    if (ytTopics.length > 0) {
+      const days = parseInt(filters.period, 10);
+      const historyMap = await fetchYoutubeRankHistory(ytTopics, countryCode, days);
+      mapped = mapped.map((t) => {
+        if (t.platform === "youtube" && historyMap.has(t.topic)) {
+          return { ...t, rankHistory: historyMap.get(t.topic)! };
+        }
+        return t;
+      });
+    }
+
+    setTrends(mapped);
   };
 
   return { trends, isLoading, error, analyzeTrends, categories, fetchCategories };
