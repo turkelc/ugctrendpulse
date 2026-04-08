@@ -73,18 +73,18 @@ function parseViewCount(raw: string): number {
   if (!raw) return 0;
   const s = raw.trim();
 
-  // "120 k", "86,1 B", "1,3 Mn", "2.2M", "579K" — with optional space before suffix
-  const suffixMatch = s.match(/^([\d.,]+)\s*(B|Mn|M|K|k)$/i);
+  // Supported formats: "2.2M", "579K", "120 k", "86,1 B", "1,3 Mn", "3.640", "9,695", "889K"
+  // B = Bin (Turkish thousand), K/k = thousand, M = Million, Mn = Million
+  const suffixMatch = s.match(/^([\d.,]+)\s*(Mn|M|K|k|B|b)$/);
   if (suffixMatch) {
     // Normalize: replace comma with dot for decimal parsing
     const num = parseFloat(suffixMatch[1].replace(/,/g, "."));
-    const suffix = suffixMatch[2].toUpperCase();
-    if (suffix === "B") return Math.round(num * 1_000_000_000);
-    if (suffix === "M" || suffix === "MN") return Math.round(num * 1_000_000);
-    if (suffix === "K") return Math.round(num * 1_000);
+    const suffix = suffixMatch[2];
+    if (suffix === "Mn" || suffix === "M") return Math.round(num * 1_000_000);
+    if (suffix === "K" || suffix === "k" || suffix === "B" || suffix === "b") return Math.round(num * 1_000);
   }
 
-  // No suffix — "3.640", "9,695" → strip separators, parse as integer
+  // No suffix — "3.640", "9,695", "8.731" → strip dots and commas, parse as integer
   const cleaned = s.replace(/[.,]/g, "");
   const parsed = parseInt(cleaned, 10);
   return isNaN(parsed) ? 0 : parsed;
