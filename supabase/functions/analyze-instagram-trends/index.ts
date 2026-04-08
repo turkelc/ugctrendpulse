@@ -6,6 +6,10 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
+const TR_CHAR_MAP: Record<string, string> = { ö: "o", ü: "u", ş: "s", ğ: "g", ı: "i", ç: "c", İ: "i" };
+const stripTurkish = (s: string) => s.replace(/[öüşğıçİ]/g, (ch) => TR_CHAR_MAP[ch] ?? ch);
+const normalizeTr = (s: string) => stripTurkish(s.replace(/^#/, "").toLowerCase().trim());
+
 const BLACKLIST = new Set([
   // Platform / engagement generics
   "fyp","viral","reels","trending","explore","foryou","instagram","shorts",
@@ -195,7 +199,7 @@ serve(async (req) => {
       const country = reel.country || "US";
 
       for (const raw of hashtags) {
-        const kw = raw.replace(/^#/, "").toLowerCase().trim();
+        const kw = normalizeTr(raw);
         if (!kw || dynamicBlacklist.has(kw)) continue;
 
         const key = `${kw}||${category}||${country}`;

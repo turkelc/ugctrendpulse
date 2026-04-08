@@ -6,12 +6,17 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
+const TR_CHAR_MAP: Record<string, string> = { ö: "o", ü: "u", ş: "s", ğ: "g", ı: "i", ç: "c", İ: "i" };
+const stripTurkish = (s: string) => s.replace(/[öüşğıçİ]/g, (ch) => TR_CHAR_MAP[ch] ?? ch);
+
 const normalizeKeyword = (value: string) =>
-  value
-    .toLocaleLowerCase("tr-TR")
-    .trim()
-    .replace(/^#/, "")
-    .replace(/\s+/g, " ");
+  stripTurkish(
+    value
+      .toLocaleLowerCase("tr-TR")
+      .trim()
+      .replace(/^#/, "")
+      .replace(/\s+/g, " "),
+  );
 
 const IG_KEYWORD_BLACKLIST = new Set([
   "skincare", "makeup", "beauty", "skincareroutine", "glowup", "selfcare", "nailart", "hairstyle", "grwm", "cosmetics",
