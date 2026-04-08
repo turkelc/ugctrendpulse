@@ -524,6 +524,7 @@ serve(async (req) => {
           const { error } = await supabase.from("platform_trends").insert(batch);
           if (error) console.error(`Insert error ${country} p${period}:`, error.message);
         }
+        console.log(`${country} period=${period}: ${rows.length} topics inserted`);
       }
     }
 
