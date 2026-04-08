@@ -392,7 +392,7 @@ serve(async (req) => {
           })
           .sort((a, b) => (kwViews.get(b[0])||0) - (kwViews.get(a[0])||0));
 
-        if (period === 7) filterStats.set(country, { blacklisted, channelBias, channelName, verbSuffix });
+        filterStats.set(country, { blacklisted, channelBias, channelName, verbSuffix });
 
         // Video overlap deduplication
         const topicVideoSets = new Map<string, Set<string>>();
