@@ -205,8 +205,9 @@ serve(async (req) => {
       const hashtagTopic = extractHashtagTopic(group.input?.url || "") ||
                            (group.hashtag ? group.hashtag.toLowerCase() : null);
       const category = mapCategory(hashtagTopic);
+      const country = mapCountry(hashtagTopic);
 
-      console.log(`Group "${group.hashtag}": ${posts.length} posts, topic=${hashtagTopic}, category=${category}`);
+      console.log(`Group "${group.hashtag}": ${posts.length} posts, topic=${hashtagTopic}, category=${category}, country=${country}`);
 
       for (const post of posts) {
         const caption = (post.caption as string) || "";
@@ -227,6 +228,7 @@ serve(async (req) => {
           image_url: imageUrl,
           hashtag_topic: hashtagTopic,
           category,
+          country,
           scraped_at: new Date().toISOString(),
         });
       }
