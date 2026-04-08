@@ -1,0 +1,1 @@
+ALTER TABLE public.instagram_reels ADD COLUMN country text NOT NULL DEFAULT 'US';
