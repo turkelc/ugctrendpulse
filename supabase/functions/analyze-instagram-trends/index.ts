@@ -14,6 +14,12 @@ const BLACKLIST = new Set([
   "fashion","ootd","outfit","streetwear","style","music","travel","sports",
   "gaming","beauty","skincare","makeup","fitness","gym","workout","motivation",
   "moda","yemek","spor","muzik","seyahat","araba","egitim","teknoloji",
+  "datespot","aesthetic","trendingreels","reelsviral","reelsinstagram",
+  "explorepage","reelsfeed","viralreels","viralvideo","viralpost",
+  "instadaily","instafood","instafit","photooftheday","picoftheday",
+  "throwback","tbt","lifestyle","inspiration","mindset","selflove",
+  "love","life","happy","fun","good","best","new","top","hot","cool",
+  "amazing","awesome","beautiful","cute","nice","wow","lol","omg",
 ]);
 
 serve(async (req) => {
@@ -96,8 +102,16 @@ serve(async (req) => {
 
     console.log(`Aggregated ${map.size} unique keyword+category+country combos`);
 
-    // Build rows
+    // Delete today's existing rows before upserting
     const today = new Date().toISOString().slice(0, 10);
+    const { error: delError } = await supabase
+      .from("instagram_trends")
+      .delete()
+      .eq("scraped_date", today);
+    if (delError) throw delError;
+    console.log(`Deleted existing rows for ${today}`);
+
+    // Build rows
     const rows = Array.from(map.values()).map((v) => ({
       keyword: v.keyword,
       category: v.category,
