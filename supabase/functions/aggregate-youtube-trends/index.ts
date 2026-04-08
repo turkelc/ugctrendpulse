@@ -198,7 +198,7 @@ function normalizeForComparison(s: string): string {
   return s.toLowerCase().replace(/[\s\p{P}\p{S}]+/gu, "");
 }
 
-const PERIODS = [7, 14, 30];
+
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
