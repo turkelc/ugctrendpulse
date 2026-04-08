@@ -51,6 +51,7 @@ const IG_KEYWORD_BLACKLIST = new Set([
   "game", "movie", "cat", "dog", "video", "photo", "post", "like", "follow", "share", "comment",
   "reels", "reel", "instagram", "tiktok", "shorts", "fyp", "viral", "trending", "foryoupage",
   "instagood", "explorepage", "keşfet", "keşfetteyiz", "kesfet", "kesfetteyiz", "funny", "viralvideos",
+  "benionecikar", "beniöneçıkar",
 ].map(normalizeKeyword));
 
 serve(async (req) => {
