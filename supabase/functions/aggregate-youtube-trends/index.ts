@@ -461,7 +461,6 @@ serve(async (req) => {
               // Filter unigrams with Turkish noun suffixes
               if (words.length === 1 && hasTurkishNounSuffix(kw)) { verbSuffix++; return false; }
             }
-            }
 
             const channels = kwChannels.get(kw);
             const minChannels = words.length >= 2 ? 5 : 3;
