@@ -76,6 +76,11 @@ const HARD_BLACKLIST = new Set([
   "muydunuz","tamamen","dönem","dakika","son dakika","unutmayın","unutmayin","lütfen","unutmayin lütfen","unutmayın lütfen",
   // Additional Turkish stop words that were leaking through
   "işte","kardeş","gibi","ama","daha","çok","bir","bu","ile","için","var","yok","ne","ben","sen","biz",
+  // Common Turkish first names to prevent name-based topics
+  "yılmaz","barış","ceren","mert","hakan","hasan","osman","fatih","serkan","sinan","volkan","tolga",
+  "deniz","selin","elif","ayşe","merve","ece","esra","tuğba","pınar","gizem","neslihan","başak",
+  "mustafa","ömer","yusuf","selim","kaan","arda","alp","baran","emir","koray","onur","umut",
+  "hakan","taner","caner","oğuz","polat","aras","yavuz","oğuzhan","gökhan","serhat","furkan","tuna",
   "nasıl","neden","çünkü","olan","oldu","olur","oluyor","değil","artık","zaten","hep","hiç","bile","sadece",
   "yani","şimdi","sonra","önce","hem","ya","ki","mi","mı","mu","mü","reklam","satisfying"
 ]);
