@@ -54,6 +54,61 @@ const IG_KEYWORD_BLACKLIST = new Set([
   "benionecikar", "beniöneçıkar",
 ].map(normalizeKeyword));
 
+const MAX_REELS_PER_KEYWORD = 6;
+
+/**
+ * Build a lookup: normalized_keyword+country → top reels (sorted by view_count desc).
+ * Single pass over all instagram_reels.
+ */
+async function buildReelLookup(supabase: any): Promise<Map<string, { url: string; thumbnail_url: string; view_count: number }[]>> {
+  const lookup = new Map<string, { url: string; thumbnail_url: string; view_count: number }[]>();
+  let from = 0;
+  const PAGE = 1000;
+
+  while (true) {
+    const { data, error } = await supabase
+      .from("instagram_reels")
+      .select("post_url, image_url, view_count, hashtags, country")
+      .not("post_url", "is", null)
+      .not("hashtags", "is", null)
+      .range(from, from + PAGE - 1);
+    if (error) throw error;
+    if (!data || data.length === 0) break;
+
+    for (const reel of data) {
+      const hashtags: string[] | null = reel.hashtags;
+      if (!hashtags || hashtags.length === 0 || !reel.post_url) continue;
+      const views = Number(reel.view_count) || 0;
+      const country = reel.country || "US";
+      const entry = { url: reel.post_url, thumbnail_url: reel.image_url || "", view_count: views };
+
+      for (const raw of hashtags) {
+        const nk = normalizeKeyword(raw);
+        if (!nk) continue;
+        const key = `${nk}||${country}`;
+        let list = lookup.get(key);
+        if (!list) {
+          list = [];
+          lookup.set(key, list);
+        }
+        // Keep sorted insertion: only keep top N
+        if (list.length < MAX_REELS_PER_KEYWORD) {
+          list.push(entry);
+          list.sort((a, b) => b.view_count - a.view_count);
+        } else if (views > list[list.length - 1].view_count) {
+          list[list.length - 1] = entry;
+          list.sort((a, b) => b.view_count - a.view_count);
+        }
+      }
+    }
+
+    if (data.length < PAGE) break;
+    from += PAGE;
+  }
+
+  return lookup;
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -78,6 +133,11 @@ serve(async (req) => {
 
     console.log(`Processing instagram_trends for date: ${targetDate}`);
 
+    // Step 1: Build reel lookup from instagram_reels (keyword+country → top 6 reels)
+    const reelLookup = await buildReelLookup(supabase);
+    console.log(`Reel lookup built: ${reelLookup.size} keyword+country combos`);
+
+    // Step 2: Fetch instagram_trends for the target date
     let allTrends: any[] = [];
     let from = 0;
     const PAGE = 1000;
@@ -96,6 +156,7 @@ serve(async (req) => {
 
     console.log(`Fetched ${allTrends.length} instagram_trends rows for ${targetDate}`);
 
+    // Step 3: Filter blacklisted keywords
     const beforeFilter = allTrends.length;
     allTrends = allTrends.filter((row: any) => {
       const kw = normalizeKeyword(row.keyword || "");
@@ -110,7 +171,7 @@ serve(async (req) => {
       );
     }
 
-    // Merge rows whose normalized keyword collides (e.g. köpek + kopek → kopek)
+    // Step 4: Merge rows whose normalized keyword collides
     const mergeMap = new Map<string, any>();
     for (const row of allTrends) {
       const nk = normalizeKeyword(row.keyword || "");
@@ -120,11 +181,6 @@ serve(async (req) => {
         existing.total_views += Number(row.total_views) || 0;
         existing.reel_count += Number(row.reel_count) || 0;
         existing.score += Number(row.score) || 0;
-        if ((Number(row.score) || 0) > (existing._bestScore || 0)) {
-          existing._bestScore = Number(row.score) || 0;
-          existing.example_post_url = row.example_post_url;
-          existing.example_image_url = row.example_image_url;
-        }
       } else {
         mergeMap.set(key, {
           keyword: nk,
@@ -133,14 +189,11 @@ serve(async (req) => {
           total_views: Number(row.total_views) || 0,
           reel_count: Number(row.reel_count) || 0,
           score: Number(row.score) || 0,
-          _bestScore: Number(row.score) || 0,
-          example_post_url: row.example_post_url,
-          example_image_url: row.example_image_url,
         });
       }
     }
 
-    // Group by category + country, sort by score desc, assign rank
+    // Step 5: Group by category + country, sort by score desc, assign rank
     const groups = new Map<string, any[]>();
     for (const row of mergeMap.values()) {
       const gk = `${row.category || ""}||${row.country}`;
@@ -152,9 +205,21 @@ serve(async (req) => {
     for (const [, items] of groups) {
       items.sort((a: any, b: any) => (b.score || 0) - (a.score || 0));
       items.forEach((row: any, idx: number) => {
-        const relatedVideos = row.example_post_url
-          ? [{ url: row.example_post_url, thumbnail_url: row.example_image_url || "" }]
-          : null;
+        // Lookup top reels for this keyword + country
+        const lookupKey = `${row.keyword}||${row.country}`;
+        const topReels = reelLookup.get(lookupKey) || [];
+
+        // Deduplicate by post_url
+        const seen = new Set<string>();
+        const relatedVideos = topReels
+          .filter((r) => {
+            if (seen.has(r.url)) return false;
+            seen.add(r.url);
+            return true;
+          })
+          .slice(0, MAX_REELS_PER_KEYWORD)
+          .map((r) => ({ url: r.url, thumbnail_url: r.thumbnail_url }));
+
         platformRows.push({
           platform: "instagram",
           country_code: row.country,
@@ -167,14 +232,15 @@ serve(async (req) => {
           is_new: false,
           period: 7,
           trending_histogram: null,
-          related_videos: relatedVideos,
-          source_url: row.example_post_url || null,
+          related_videos: relatedVideos.length > 0 ? relatedVideos : null,
+          source_url: relatedVideos[0]?.url || null,
           fetch_date: targetDate,
           rank_diff: null,
         });
       });
     }
 
+    // Step 6: Delete existing instagram rows for this date
     const { error: delError } = await supabase
       .from("platform_trends")
       .delete()
@@ -182,6 +248,7 @@ serve(async (req) => {
       .eq("fetch_date", targetDate);
     if (delError) throw delError;
 
+    // Step 7: Upsert in batches
     const BATCH = 500;
     let upserted = 0;
     for (let i = 0; i < platformRows.length; i += BATCH) {
