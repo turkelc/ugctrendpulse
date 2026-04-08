@@ -20,6 +20,8 @@ const BLACKLIST = new Set([
   "throwback","tbt","lifestyle","inspiration","mindset","selflove",
   "love","life","happy","fun","good","best","new","top","hot","cool",
   "amazing","awesome","beautiful","cute","nice","wow","lol","omg",
+  "tatli","kahve","kahvalti","nepisirsem","vejetaryen","sagliklibeslenme",
+  "tarif","yemektarifleri","datespot",
 ]);
 
 serve(async (req) => {
