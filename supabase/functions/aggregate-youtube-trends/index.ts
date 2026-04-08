@@ -222,7 +222,11 @@ serve(async (req) => {
 
     const LITE_COLS = "video_id, title, tags, view_count, like_count, comment_count, thumbnail_url, channel_title, channel_id, category_id, published_at, fetch_date";
 
-    // Fetch ALL videos once per country (we'll filter by date in memory per period)
+    // Only fetch videos within the max period range (30 days) from target_date
+    const maxSince = new Date(targetDate);
+    maxSince.setDate(maxSince.getDate() - 30);
+    const maxSinceStr = maxSince.toISOString().split("T")[0];
+
     const allVideos: Map<string, any[]> = new Map();
 
     for (const country of COUNTRIES) {
@@ -235,6 +239,8 @@ serve(async (req) => {
             .from(table)
             .select(LITE_COLS)
             .eq("country_code", country)
+            .gte("fetch_date", maxSinceStr)
+            .lte("fetch_date", targetDate)
             .range(offset, offset + 999);
           if (error) { console.error(`${table} fetch error:`, error.message); break; }
           if (!data || data.length === 0) break;
