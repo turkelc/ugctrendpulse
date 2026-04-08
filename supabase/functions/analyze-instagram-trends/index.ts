@@ -132,7 +132,7 @@ serve(async (req) => {
         if (error) throw error;
         if (!data || data.length === 0) break;
         for (const row of data) {
-          dynamicBlacklist.add((row.hashtag_topic as string).toLowerCase());
+          dynamicBlacklist.add(normalizeTr(row.hashtag_topic as string));
         }
         if (data.length < 1000) break;
         from += 1000;
