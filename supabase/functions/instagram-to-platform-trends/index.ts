@@ -6,12 +6,17 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
+const TR_CHAR_MAP: Record<string, string> = { ö: "o", ü: "u", ş: "s", ğ: "g", ı: "i", ç: "c", İ: "i" };
+const stripTurkish = (s: string) => s.replace(/[öüşğıçİ]/g, (ch) => TR_CHAR_MAP[ch] ?? ch);
+
 const normalizeKeyword = (value: string) =>
-  value
-    .toLocaleLowerCase("tr-TR")
-    .trim()
-    .replace(/^#/, "")
-    .replace(/\s+/g, " ");
+  stripTurkish(
+    value
+      .toLocaleLowerCase("tr-TR")
+      .trim()
+      .replace(/^#/, "")
+      .replace(/\s+/g, " "),
+  );
 
 const IG_KEYWORD_BLACKLIST = new Set([
   "skincare", "makeup", "beauty", "skincareroutine", "glowup", "selfcare", "nailart", "hairstyle", "grwm", "cosmetics",
@@ -30,22 +35,22 @@ const IG_KEYWORD_BLACKLIST = new Set([
   "fashion", "ootd", "outfit", "streetwear", "style", "lookbook", "sneakers", "accessories", "menswear", "womenswear", "outfitinspo",
   "moda", "kombin", "sokakmodasi", "sporayakkabi", "stil", "tarz", "giyim", "aksesuar", "hazirlan", "kadinmodasi", "gununkombini", "stilonerisi",
   "ciltbakimi", "makyaj", "guzellik", "oje", "manikur", "sacbakimi", "kozmetik", "sacmodeli", "bakim",
-  "kopek", "kedi", "evcilhayvan", "yavrukopek", "yavrukedi", "hayvansevgisi", "patidostu",
+  "kopek", "köpek", "kedi", "evcilhayvan", "yavrukopek", "yavrukedi", "hayvansevgisi", "patidostu",
   "oyun", "mobiloyun", "valorantturkish", "yayinci", "konsol",
   "turkdizileri", "turkdizi", "dizi", "film", "filmonerisi", "dizionerisi", "kanald", "nowtv", "magazin", "tiyatro", "sinema", "oyuncu",
   "yemek", "yemektarifleri", "tarif", "kahve", "kahvalti", "nepisirsem", "vejetaryen", "sagliklibeslenme",
-  "turkcemuzik", "sarki", "turkcerap", "canlimuzik", "konser", "sanatci", "sarkici", "yenisarki",
-  "seyahat", "gezi", "tatil", "gezgin", "gezilecekyerler", "gezirehberi", "rotalar", "yolculuk", "tur", "doga",
-  "spor", "futbolcu", "superlig", "basketbol", "motivasyon", "kosu", "antrenman", "sporsalonu", "sporcu", "zayiflama", "diyet", "saglikliyasam", "vucutgelistirme",
-  "araba", "otomobil", "motorsiklet", "surucu", "modifiye", "elektrikliaraba", "kamyon", "trafik",
-  "egitim", "ogrenci", "ders", "bilgi", "tarih", "okul", "universite", "sinav", "kutuphane",
-  "kendinyap", "elisi", "evdekorasyon", "pratik", "dekorasyon", "tasarim", "pratikbilgiler",
-  "gunluk", "yasam", "ilham", "aile", "hikaye",
-  "teknoloji", "yapayzeka", "bilim", "uzay", "inovasyon", "girisim", "robot", "kodlama",
-  "reklam", "reklamdegil", "isbirligi", "sponsorlu", "tanitim",
+  "turkcemuzik", "sarki", "şarkı", "turkcerap", "canlimuzik", "konser", "sanatci", "sarkici", "yenisarki",
+  "seyahat", "gezi", "tatil", "gezgin", "gezilecekyerler", "gezirehberi", "rotalar", "yolculuk", "tur", "doga", "doğa",
+  "spor", "futbolcu", "superlig", "süperlig", "basketbol", "motivasyon", "kosu", "koşu", "antrenman", "sporsalonu", "sporcu", "zayiflama", "diyet", "saglikliyasam", "sağlıklıyaşam", "vucutgelistirme",
+  "araba", "otomobil", "motorsiklet", "surucu", "sürücü", "modifiye", "elektrikliaraba", "kamyon", "trafik",
+  "egitim", "eğitim", "ogrenci", "öğrenci", "ders", "bilgi", "tarih", "okul", "universite", "üniversite", "sinav", "sınav", "kutuphane", "kütüphane",
+  "kendinyap", "elisi", "elişi", "evdekorasyon", "pratik", "dekorasyon", "tasarim", "tasarım", "pratikbilgiler",
+  "gunluk", "günlük", "yasam", "yaşam", "ilham", "aile", "hikaye", "hikâye",
+  "teknoloji", "yapayzeka", "bilim", "uzay", "inovasyon", "girisim", "girişim", "robot", "kodlama",
+  "reklam", "reklamdegil", "isbirligi", "işbirliği", "sponsorlu", "tanitim", "tanıtım",
   "game", "movie", "cat", "dog", "video", "photo", "post", "like", "follow", "share", "comment",
   "reels", "reel", "instagram", "tiktok", "shorts", "fyp", "viral", "trending", "foryoupage",
-  "instagood", "explorepage", "keşfet", "keşfetteyiz", "kesfet", "kesfetteyiz", "funny", "viralvideos"
+  "instagood", "explorepage", "keşfet", "keşfetteyiz", "kesfet", "kesfetteyiz", "funny", "viralvideos",
 ].map(normalizeKeyword));
 
 serve(async (req) => {
@@ -100,15 +105,46 @@ serve(async (req) => {
     if (allTrends.length === 0) {
       return new Response(
         JSON.stringify({ success: true, message: "No data for this date", date: targetDate }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
 
-    const groups = new Map<string, any[]>();
+    // Merge rows whose normalized keyword collides (e.g. köpek + kopek → kopek)
+    const mergeMap = new Map<string, any>();
     for (const row of allTrends) {
-      const key = `${row.category || ""}||${row.country || "US"}`;
-      if (!groups.has(key)) groups.set(key, []);
-      groups.get(key)!.push(row);
+      const nk = normalizeKeyword(row.keyword || "");
+      const key = `${nk}||${row.category || ""}||${row.country || "US"}`;
+      const existing = mergeMap.get(key);
+      if (existing) {
+        existing.total_views += Number(row.total_views) || 0;
+        existing.reel_count += Number(row.reel_count) || 0;
+        existing.score += Number(row.score) || 0;
+        if ((Number(row.score) || 0) > (existing._bestScore || 0)) {
+          existing._bestScore = Number(row.score) || 0;
+          existing.example_post_url = row.example_post_url;
+          existing.example_image_url = row.example_image_url;
+        }
+      } else {
+        mergeMap.set(key, {
+          keyword: nk,
+          category: row.category || null,
+          country: row.country || "US",
+          total_views: Number(row.total_views) || 0,
+          reel_count: Number(row.reel_count) || 0,
+          score: Number(row.score) || 0,
+          _bestScore: Number(row.score) || 0,
+          example_post_url: row.example_post_url,
+          example_image_url: row.example_image_url,
+        });
+      }
+    }
+
+    // Group by category + country, sort by score desc, assign rank
+    const groups = new Map<string, any[]>();
+    for (const row of mergeMap.values()) {
+      const gk = `${row.category || ""}||${row.country}`;
+      if (!groups.has(gk)) groups.set(gk, []);
+      groups.get(gk)!.push(row);
     }
 
     const platformRows: any[] = [];
@@ -118,15 +154,14 @@ serve(async (req) => {
         const relatedVideos = row.example_post_url
           ? [{ url: row.example_post_url, thumbnail_url: row.example_image_url || "" }]
           : null;
-
         platformRows.push({
           platform: "instagram",
-          country_code: row.country || "US",
-          category: row.category || null,
-          topic: normalizeKeyword(row.keyword || ""),
+          country_code: row.country,
+          category: row.category,
+          topic: row.keyword,
           rank: idx + 1,
-          view_count: Math.round(row.total_views || 0),
-          video_count: row.reel_count || 0,
+          view_count: Math.round(row.total_views),
+          video_count: row.reel_count,
           engagement_count: null,
           is_new: false,
           period: 7,
@@ -161,13 +196,13 @@ serve(async (req) => {
 
     return new Response(
       JSON.stringify({ success: true, date: targetDate, upserted }),
-      { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      { headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   } catch (error) {
     console.error("Error:", error);
     return new Response(
       JSON.stringify({ error: error instanceof Error ? error.message : "Unknown error" }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   }
 });
