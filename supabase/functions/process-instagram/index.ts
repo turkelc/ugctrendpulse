@@ -101,11 +101,20 @@ serve(async (req) => {
         const username = (post.username as string) || null;
         const postUrl = (post.post_url as string) || null;
         const imageUrl = (post.image_url as string) || null;
-        // Prefer payload view_count; fall back to caption parsing
+        // Parse view count: if payload value is small (< 10000), it's likely
+        // abbreviated (e.g. 2.2 = 2.2M) — fall back to caption parsing
         const rawViewCount = post.view_count;
-        const viewCount = (typeof rawViewCount === "number" && rawViewCount > 0)
-          ? rawViewCount
-          : parseViewCountFromCaption(caption);
+        const captionViewCount = parseViewCountFromCaption(caption);
+        let viewCount: number;
+        if (typeof rawViewCount === "number" && rawViewCount >= 10000) {
+          viewCount = Math.round(rawViewCount);
+        } else if (captionViewCount > 0) {
+          viewCount = captionViewCount;
+        } else if (typeof rawViewCount === "number" && rawViewCount > 0) {
+          viewCount = Math.round(rawViewCount);
+        } else {
+          viewCount = 0;
+        }
         const hashtags = extractHashtags(caption);
 
         rows.push({
