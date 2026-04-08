@@ -1,0 +1,1 @@
+ALTER TABLE public.platform_trends DROP CONSTRAINT IF EXISTS platform_trends_platform_country_topic_category_date_key;
