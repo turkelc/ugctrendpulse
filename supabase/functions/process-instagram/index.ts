@@ -101,7 +101,11 @@ serve(async (req) => {
         const username = (post.username as string) || null;
         const postUrl = (post.post_url as string) || null;
         const imageUrl = (post.image_url as string) || null;
-        const viewCount = parseViewCountFromCaption(caption);
+        // Prefer payload view_count; fall back to caption parsing
+        const rawViewCount = post.view_count;
+        const viewCount = (typeof rawViewCount === "number" && rawViewCount > 0)
+          ? rawViewCount
+          : parseViewCountFromCaption(caption);
         const hashtags = extractHashtags(caption);
 
         rows.push({
