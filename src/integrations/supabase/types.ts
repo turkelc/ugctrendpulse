@@ -59,6 +59,45 @@ export type Database = {
         }
         Relationships: []
       }
+      instagram_trends: {
+        Row: {
+          category: string | null
+          country: string
+          example_image_url: string | null
+          example_post_url: string | null
+          id: string
+          keyword: string
+          reel_count: number
+          score: number
+          scraped_date: string
+          total_views: number
+        }
+        Insert: {
+          category?: string | null
+          country?: string
+          example_image_url?: string | null
+          example_post_url?: string | null
+          id?: string
+          keyword: string
+          reel_count?: number
+          score?: number
+          scraped_date?: string
+          total_views?: number
+        }
+        Update: {
+          category?: string | null
+          country?: string
+          example_image_url?: string | null
+          example_post_url?: string | null
+          id?: string
+          keyword?: string
+          reel_count?: number
+          score?: number
+          scraped_date?: string
+          total_views?: number
+        }
+        Relationships: []
+      }
       platform_trends: {
         Row: {
           category: string | null
