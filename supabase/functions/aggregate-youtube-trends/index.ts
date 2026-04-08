@@ -18,7 +18,7 @@ const CATEGORY_MAP: Record<string, string> = {
 
 const EN_STOPWORDS = new Set("the,a,an,is,are,was,were,be,been,have,has,had,do,does,did,will,would,can,could,should,may,might,shall,must,to,of,in,on,at,for,with,by,from,up,about,into,through,and,or,but,if,then,so,as,that,this,these,those,it,its,i,you,he,she,we,they,my,your,his,her,our,their,vs,ft,feat,new,get,got,how,what,when,where,why,who,just,all,more,out,no,not,also,only,now,im,ive,dont,doesnt,didnt,wont,cant,isnt,arent,wasnt,werent,id,ill,thats,heres,whats,whos,lets,after,before,during,while,because,although,however,therefore,moreover,furthermore,meanwhile,instead,despite,without,within,between,among,around,against,along,across,behind,below,above,near,next,over,under,until,upon,whether,which,whose,whom,each,every,both,either,neither,few,many,much,several,some,any,enough,rather,quite,very,too,almost,already,still,yet,never,always,often,usually,sometimes,perhaps,maybe,probably,certainly,especially,particularly,generally,recently,finally,simply,clearly,quickly,slowly,easily,highly,truly,really,actually,basically,literally,obviously,subscribe,like,comment,share,follow,notification,bell,click,link,sponsor,ad,promo,code,discount,offer,deal,free,win,giveaway,contest,challenge,official,music,video,audio,live,stream,upload,watch,views,subscribers,followers,channel,playlist,episode,season,part,series,compilation,best,top,worst,most,least,first,last,ever,versus,react,reaction,review,unboxing,haul,trying,testing,hacks,tips,tricks,tutorial,diy,making,building,creating,complete,entire,whole,real,fake,true,false,right,wrong,great,amazing,awesome,incredible,insane,crazy,wild,epic,legendary,secret,hidden,rare,exclusive,day,week,month,year,time,today,yesterday,tomorrow,morning,night,evening,short,shorts,breaking,news,politics,viral,trending,fyp,gaming,gameplay,vlog,daily,life".split(","));
 
-const TR_STOPWORDS = new Set("bir,bu,şu,o,ve,ile,de,da,ki,mi,mı,mu,mü,için,olan,gibi,kadar,daha,en,ne,nasıl,hangi,neden,ama,fakat,veya,ya,hem,ben,sen,biz,siz,onlar,benim,senin,onun,bizim,sizin,çok,hiç,az,tam,sadece,zaten,artık,hep,her,bazı,tüm,yani,şimdi,sonra,önce,bugün,dün,yarın,sabah,akşam,gece,hafta,ay,yıl,burada,orada,şurada,buraya,oraya,içinde,dışında,üstünde,altında,yanında,önünde,arkasında,kim,nerede,zaman,mısın,misin,musun,müsün,mıyım,miyim,tır,tir,tur,tür,dır,dir,dur,dür,abone,beğen,yorum,paylaş,bildirim,tıkla,sponsorlu,reklam,ücretsiz,kazan,yarışma,resmi,müzik,video,ses,canlı,yayın,yükle,izle,görüntüleme,takipçi,hayran,kanal,bölüm,sezon,kısım,seri,derleme,iyi,kötü,harika,muhteşem,inanılmaz,çılgın,gizli,nadir,özel,tepki,inceleme,deneme,ipucu,numara,yapmak,oluştur,shorts,short,haber,haberler,haberleri,son,dakika,gündem,keşfet,reels,tiktok,instagram,youtube,eğlence,komedi,komik,mizah,parodi,oyun,oyunlar,seyret,bak".split(","));
+const TR_STOPWORDS = new Set("bir,bu,şu,o,ve,ile,de,da,ki,mi,mı,mu,mü,için,olan,gibi,kadar,daha,en,ne,nasıl,hangi,neden,ama,fakat,veya,ya,hem,ben,sen,biz,siz,onlar,benim,senin,onun,bizim,sizin,çok,hiç,az,tam,sadece,zaten,artık,hep,her,bazı,tüm,yani,şimdi,sonra,önce,bugün,dün,yarın,sabah,akşam,gece,hafta,ay,yıl,burada,orada,şurada,buraya,oraya,içinde,dışında,üstünde,altında,yanında,önünde,arkasında,kim,nerede,zaman,mısın,misin,musun,müsün,mıyım,miyim,tır,tir,tur,tür,dır,dir,dur,dür,abone,beğen,yorum,paylaş,bildirim,tıkla,sponsorlu,reklam,ücretsiz,kazan,yarışma,resmi,müzik,video,ses,canlı,yayın,yükle,izle,görüntüleme,takipçi,hayran,kanal,bölüm,sezon,kısım,seri,derleme,iyi,kötü,harika,muhteşem,inanılmaz,çılgın,gizli,nadir,özel,tepki,inceleme,deneme,ipucu,numara,yapmak,oluştur,shorts,short,haber,haberler,haberleri,son,dakika,gündem,keşfet,reels,tiktok,instagram,youtube,eğlence,komedi,komik,mizah,parodi,oyun,oyunlar,seyret,bak,işte,kardeş,çünkü,oldu,olur,oluyor,değil,bile,var,yok,niye,böyle,şöyle,öyle,diğer,peki,yoksa,oysa,ancak,lakin,madem,hatta,üstelik,ayrıca,mesela,aslında,belki,gerçekten,tabii,evet,hayır,tamam,lütfen,acaba,galiba,sanki,nasılsa,neyse,zira,üzere,dolayı,rağmen,itibaren,beri,kaç,hangisi,nereye,nereden,neresi,kimse,hiçbir,birşey,herşey,hiçbirşey".split(","));
 
 const ALL_STOPWORDS = new Set([...EN_STOPWORDS, ...TR_STOPWORDS]);
 
@@ -73,7 +73,11 @@ const HARD_BLACKLIST = new Set([
   "full episodes","episode","warning","air","being","getting","horror","truth","defense","prison",
   "breaks down","strike","debate","solo","kamera arkası","arkası","saldırı","otomobil","orta doğu",
   "saat","eğitim","ögretici","öğretici","oynanış","kanala","biliyor","biliyor muydunuz","biliyor musunuz",
-  "muydunuz","tamamen","dönem","dakika","son dakika","unutmayın","unutmayin","lütfen","unutmayin lütfen","unutmayın lütfen"
+  "muydunuz","tamamen","dönem","dakika","son dakika","unutmayın","unutmayin","lütfen","unutmayin lütfen","unutmayın lütfen",
+  // Additional Turkish stop words that were leaking through
+  "işte","kardeş","gibi","ama","daha","çok","bir","bu","ile","için","var","yok","ne","ben","sen","biz",
+  "nasıl","neden","çünkü","olan","oldu","olur","oluyor","değil","artık","zaten","hep","hiç","bile","sadece",
+  "yani","şimdi","sonra","önce","hem","ya","ki","mi","mı","mu","mü","reklam","satisfying"
 ]);
 
 const SOFT_BLACKLIST = new Set([
@@ -155,6 +159,14 @@ function extractCleanTokens(text: string): string[] {
   return cleaned.split(/[\s\p{P}\p{S}]+/u).filter(Boolean);
 }
 
+// Extract tokens preserving original case for proper noun detection
+function extractOriginalCaseTokens(text: string): string[] {
+  const cleaned = text
+    .replace(/https?:\/\/[^\s]+/g, " ")
+    .replace(/\w+'\w+/g, " ");
+  return cleaned.split(/[\s\p{P}\p{S}]+/u).filter(Boolean);
+}
+
 const TR_2CHAR_EXCEPTIONS = new Set(["bu","de","da","ki","mi","mu","mü","mı","ve","ya","bi","ne","şu",
   "me","el","se","yt","us","ın","go","ev","ok","al","az","öz","üç","ön","ay","ak","at","iç",
   "so","do","yo","no","oh","le","la","ye","sa","lo","ke","ge","ha","4k"]);
@@ -184,6 +196,28 @@ function extractNgrams(text: string, countryCode?: string): string[] {
     }
   }
   return ngrams;
+}
+
+// Extract capitalized (proper noun candidate) unigrams from original-case text
+function extractCapitalizedTokens(text: string): Set<string> {
+  const origTokens = extractOriginalCaseTokens(text);
+  const caps = new Set<string>();
+  for (let i = 0; i < origTokens.length; i++) {
+    const t = origTokens[i];
+    // Skip first word of title (always capitalized)
+    if (i === 0) continue;
+    // If starts with uppercase → proper noun candidate
+    if (t.length >= 2 && t[0] === t[0].toUpperCase() && t[0] !== t[0].toLowerCase()) {
+      caps.add(t.toLowerCase());
+    }
+  }
+  return caps;
+}
+
+// Language detection: does text contain Turkish-specific characters?
+const TR_SPECIFIC_CHARS = /[çğıöşüÇĞİÖŞÜ]/;
+function hasTurkishChars(text: string): boolean {
+  return TR_SPECIFIC_CHARS.test(text);
 }
 
 function extractNgramsFromVideo(item: any, includeDescription = false, countryCode?: string): string[] {
@@ -256,8 +290,19 @@ serve(async (req) => {
         }
       }
 
-      allVideos.set(country, [...dedupMap.values()]);
-      console.log(`${country}: ${dedupMap.size} unique video-date entries for period=${period}`);
+      // Language filter: TR → only videos with Turkish chars, US → only videos without Turkish chars
+      const langFiltered: any[] = [];
+      let langSkipped = 0;
+      for (const v of dedupMap.values()) {
+        const textToCheck = `${v.title || ""} ${Array.isArray(v.tags) ? v.tags.join(" ") : ""}`;
+        const isTurkish = hasTurkishChars(textToCheck);
+        if (country === "TR" && !isTurkish) { langSkipped++; continue; }
+        if (country === "US" && isTurkish) { langSkipped++; continue; }
+        langFiltered.push(v);
+      }
+
+      allVideos.set(country, langFiltered);
+      console.log(`${country}: ${langFiltered.length} language-matched videos (${langSkipped} skipped) for period=${period}`);
     }
 
     const topicSummary: Record<string, number> = {};
@@ -276,6 +321,9 @@ serve(async (req) => {
         const kwEngagement: Map<string, number> = new Map();
         const kwChannels: Map<string, Set<string>> = new Map();
         const kwVideos: Map<string, {id:string,title:string,thumb:string,ch:string,chId:string,cat:string,pub:string|null,vc:number}[]> = new Map();
+        // Track how often each unigram appears capitalized (proper noun detection)
+        const kwCapCount: Map<string, number> = new Map();
+        const kwTotalCount: Map<string, number> = new Map();
 
         for (const v of videos) {
           const ngrams = extractNgramsFromVideo(v, false, country);
@@ -284,6 +332,10 @@ serve(async (req) => {
           const chId = v.channel_id || "";
           const lite = {id:v.video_id, title:v.title, thumb:v.thumbnail_url||"", ch, chId, cat:v.category_id||"", pub:v.published_at, vc:v.view_count||0};
           const eng = (v.like_count||0) + (v.comment_count||0);
+
+          // Track capitalized tokens from title
+          const capsInTitle = extractCapitalizedTokens(v.title || "");
+
           for (const kw of unique) {
             kwCount.set(kw, (kwCount.get(kw)||0) + 1);
             kwViews.set(kw, (kwViews.get(kw)||0) + (v.view_count||0));
@@ -294,6 +346,14 @@ serve(async (req) => {
             if (!kwVideos.has(kw)) kwVideos.set(kw, []);
             const arr = kwVideos.get(kw)!;
             if (arr.length < 10) arr.push(lite);
+
+            // Track capitalization for unigrams
+            if (!kw.includes(" ")) {
+              kwTotalCount.set(kw, (kwTotalCount.get(kw)||0) + 1);
+              if (capsInTitle.has(kw)) {
+                kwCapCount.set(kw, (kwCapCount.get(kw)||0) + 1);
+              }
+            }
           }
         }
 
@@ -342,7 +402,7 @@ serve(async (req) => {
           return TR_VERB_SUFFIXES.some(s => word.endsWith(s));
         }
 
-        let blacklisted = 0, channelBias = 0, channelName = 0, verbSuffix = 0;
+        let blacklisted = 0, channelBias = 0, channelName = 0, verbSuffix = 0, properNoun = 0, langFiltered = 0;
 
         const filteredKws = [...kwCount.entries()]
           .filter(([kw, count]) => {
@@ -359,6 +419,14 @@ serve(async (req) => {
               }
               for (const bl of SOFT_BLACKLIST) {
                 if (bl.length >= 4 && kw.startsWith(bl) && kw !== bl) { blacklisted++; return false; }
+              }
+
+              // Proper noun filter: if >60% of occurrences are capitalized, it's likely a name
+              const totalOccurrences = kwTotalCount.get(kw) || 0;
+              const capOccurrences = kwCapCount.get(kw) || 0;
+              if (totalOccurrences >= 5 && capOccurrences / totalOccurrences > 0.6) {
+                properNoun++;
+                return false;
               }
             } else {
               if (words.some(w => HARD_BLACKLIST.has(w))) { blacklisted++; return false; }
@@ -392,7 +460,7 @@ serve(async (req) => {
           })
           .sort((a, b) => (kwViews.get(b[0])||0) - (kwViews.get(a[0])||0));
 
-        filterStats.set(country, { blacklisted, channelBias, channelName, verbSuffix });
+        filterStats.set(country, { blacklisted, channelBias, channelName, verbSuffix, properNoun, langFiltered });
 
         // Video overlap deduplication
         const topicVideoSets = new Map<string, Set<string>>();
