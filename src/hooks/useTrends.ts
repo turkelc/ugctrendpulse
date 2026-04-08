@@ -173,7 +173,7 @@ export function useTrends() {
         if (ttRes.error) throw new Error(ttRes.error.message);
 
         const combined = [...(ytRes.data || []), ...(ttRes.data || [])];
-        processRows(combined, filters, countryCode);
+        await processRows(combined, filters, countryCode);
         return;
       }
 
@@ -186,7 +186,7 @@ export function useTrends() {
         }
         const { data, error: dbError } = await buildYoutubeQuery(countryCode, days, ytFetchDate, filters.industry);
         if (dbError) throw new Error(dbError.message);
-        processRows(data, filters, countryCode);
+        await processRows(data, filters, countryCode);
         return;
       }
 
@@ -206,7 +206,7 @@ export function useTrends() {
 
       const { data, error: dbError } = await query;
       if (dbError) throw new Error(dbError.message);
-      processRows(data, filters, countryCode);
+      await processRows(data, filters, countryCode);
     } catch (err) {
       console.error("Error fetching trends:", err);
       setError(err instanceof Error ? err.message : "Failed to fetch trends");
