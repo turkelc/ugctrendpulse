@@ -47,26 +47,41 @@ serve(async (req) => {
     // Build dynamic blacklist from hashtag_topics and usernames
     const dynamicBlacklist = new Set(BLACKLIST);
 
-    const [topicsRes, usernamesRes] = await Promise.all([
-      supabase.from("instagram_reels").select("hashtag_topic").not("hashtag_topic", "is", null),
-      supabase.from("instagram_reels").select("username").not("username", "is", null),
-    ]);
-
-    // Collect all distinct hashtag_topics
-    if (topicsRes.data) {
-      const seen = new Set<string>();
-      for (const row of topicsRes.data) {
-        const t = (row.hashtag_topic as string).toLowerCase();
-        if (!seen.has(t)) { seen.add(t); dynamicBlacklist.add(t); }
+    // Paginated fetch for hashtag_topics
+    {
+      let from = 0;
+      while (true) {
+        const { data, error } = await supabase
+          .from("instagram_reels")
+          .select("hashtag_topic")
+          .not("hashtag_topic", "is", null)
+          .range(from, from + 999);
+        if (error) throw error;
+        if (!data || data.length === 0) break;
+        for (const row of data) {
+          dynamicBlacklist.add((row.hashtag_topic as string).toLowerCase());
+        }
+        if (data.length < 1000) break;
+        from += 1000;
       }
     }
 
-    // Collect all distinct usernames
-    if (usernamesRes.data) {
-      const seen = new Set<string>();
-      for (const row of usernamesRes.data) {
-        const u = (row.username as string).toLowerCase();
-        if (!seen.has(u)) { seen.add(u); dynamicBlacklist.add(u); }
+    // Paginated fetch for usernames
+    {
+      let from = 0;
+      while (true) {
+        const { data, error } = await supabase
+          .from("instagram_reels")
+          .select("username")
+          .not("username", "is", null)
+          .range(from, from + 999);
+        if (error) throw error;
+        if (!data || data.length === 0) break;
+        for (const row of data) {
+          dynamicBlacklist.add((row.username as string).toLowerCase());
+        }
+        if (data.length < 1000) break;
+        from += 1000;
       }
     }
 
