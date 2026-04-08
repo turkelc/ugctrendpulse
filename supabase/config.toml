@@ -5,3 +5,6 @@ verify_jwt = false
 
 [functions.aggregate-youtube-trends]
 verify_jwt = false
+
+[functions.instagram-to-platform-trends]
+verify_jwt = false
