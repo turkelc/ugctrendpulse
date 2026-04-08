@@ -83,6 +83,9 @@ const HARD_BLACKLIST = new Set([
   "hakan","taner","caner","oğuz","polat","aras","yavuz","oğuzhan","gökhan","serhat","furkan","tuna",
   // Generic Turkish words that aren't useful as trends
   "küçük","türk","büyük","güzel","fark","hayvan","polis","oyuncu","tatlı","sevdiğimsensin","uçan",
+  "ta","kara","anı","aile","sokak","ateş","şarkı","oyunları","sağlık","öğretmen","yol",
+  // More Turkish names
+  "kezban","atakan","kemal","sunal","kemal sunal","show tv",
   "nasıl","neden","çünkü","olan","oldu","olur","oluyor","değil","artık","zaten","hep","hiç","bile","sadece",
   "yani","şimdi","sonra","önce","hem","ya","ki","mi","mı","mu","mü","reklam","satisfying"
 ]);
