@@ -14,73 +14,82 @@ const normalizeKeyword = (value: string) =>
     .replace(/\s+/g, " ");
 
 const IG_KEYWORD_BLACKLIST = new Set([
-  // Beauty & Personal Care
-  "skincare","makeup","beauty","skincareroutine","glowup","selfcare","nailart","hairstyle","grwm","cosmetics",
-  // Pets & Animals
-  "pets","dogsofinstagram","catsofinstagram","puppy","kitten","doglife","catlife","petcare","wildlife","animals","dogs","cats",
-  // Gaming
-  "gaming","roblox","minecraft","valorant","fortnite","playstation","xbox","gta","pokemon","esports","streamer","videogames","gameplay",
-  // Entertainment
-  "celebrity","popculture","netflix","tvshow","series","movies","trailer","reaction","fandom","drama","streaming","watchlist","filmtavsiyesi",
-  // Food & Beverage
-  "food","foodie","recipe","cooking","baking","healthyfood","vegan","foodphotography","homecooking","foodtok","yummy","restaurant","cafe","coffee","datespot","tatli","tatlı",
-  // Music
-  "newmusic","music","pop","rnb","edm","rap","spotify","song","livemusic","beats","artist","concert","muzik","müzik",
-  // Travel
-  "travel","wanderlust","explore","adventure","vacation","travelphotography","backpacking","cityguide","roadtrip","hiddengems","holiday","tourist","trip","turkiye","türkiye",
-  // Sports & Fitness
-  "sports","football","basketball","soccer","nba","fitness","running","gym","workout","athlete","gymmotivation","weightloss",
-  // Education
-  "study","lifehacks","didyouknow","history","howto","tips","language","studytok","learnontiktok","school","schooltok","college",
-  // DIY & How-to
-  "diy","tutorial","homedesign","interiordesign","crafts","homemade","satisfying",
-  // People & Blogs / Lifestyle
-  "vlog","dayinmylife","storytime","aesthetic","family","motivation","mindset","selflove","inspiration","contentcreator","influencer","lifeupdate","mizah","komik",
-  // Science & Tech
-  "science","tech","ai","space","innovation","gadgets","coding","programming","robotics","future","startup","engineering","data","yazilim","yazılım","muhendislik","mühendislik","bilisim",
-  // Ads
-  "ad","ads","notanad","noad","partnership",
-  // Fashion & Apparel
-  "fashion","ootd","outfit","streetwear","style","lookbook","sneakers","accessories","menswear","womenswear","outfitinspo",
-  // Turkish — Apparel
-  "moda","kombin","sokakmodasi","sporayakkabi","stil","tarz","giyim","aksesuar","hazirlan","kadinmodasi","gununkombini","stilonerisi",
-  // Turkish — Beauty
-  "ciltbakimi","makyaj","guzellik","oje","manikur","sacbakimi","kozmetik","sacmodeli","bakim",
-  // Turkish — Pets
-  "kopek","kedi","evcilhayvan","yavrukopek","yavrukedi","hayvansevgisi","patidostu",
-  // Turkish — Gaming
-  "oyun","mobiloyun","valorantturkish","yayinci","konsol",
-  // Turkish — Entertainment
-  "turkdizileri","turkdizi","dizi","film","filmonerisi","dizionerisi","kanald","nowtv","magazin","tiyatro","sinema","oyuncu",
-  // Turkish — Food
-  "yemek","yemektarifleri","tarif","kahve","kahvalti","nepisirsem","vejetaryen","sagliklibeslenme",
-  // Turkish — Music
-  "turkcemuzik","sarki","turkcerap","canlimuzik","konser","sanatci","sarkici","yenisarki",
-  // Turkish — Travel
-  "seyahat","gezi","tatil","gezgin","gezilecekyerler","gezirehberi","rotalar","yolculuk","tur","doga",
-  // Turkish — Sports
-  "spor","futbolcu","superlig","basketbol","motivasyon","kosu","antrenman","sporsalonu","sporcu","zayiflama","diyet","saglikliyasam","vucutgelistirme",
-  // Turkish — Autos
-  "araba","otomobil","motorsiklet","surucu","modifiye","elektrikliaraba","kamyon","trafik",
-  // Turkish — Education
-  "egitim","ogrenci","ders","bilgi","tarih","okul","universite","sinav","kutuphane",
-  // Turkish — DIY
-  "kendinyap","elisi","evdekorasyon","pratik","dekorasyon","tasarim","pratikbilgiler",
-  // Turkish — Lifestyle
-  "gunluk","yasam","ilham","aile","hikaye",
-  // Turkish — Science & Tech
-  "teknoloji","yapayzeka","yazilim","yazılım","bilisim","bilim","uzay","inovasyon","girisim","robot","kodlama","muhendislik","mühendislik",
-  // Turkish — Ads
-  "reklam","reklamdegil","isbirligi","sponsorlu","tanitim",
-  // Generic / platform
-  "game","movie","cat","dog","video","photo","post","like","follow","share","comment",
-  "reels","reel","instagram","tiktok","shorts","fyp","viral","trending","foryoupage",
-  "instagood","explorepage","keşfet","keşfetteyiz","kesfet","kesfetteyiz","funny","viralvideos"
+  "skincare", "makeup", "beauty", "skincareroutine", "glowup", "selfcare", "nailart", "hairstyle", "grwm", "cosmetics",
+  "pets", "dogsofinstagram", "catsofinstagram", "puppy", "kitten", "doglife", "catlife", "petcare", "wildlife", "animals", "dogs", "cats",
+  "gaming", "roblox", "minecraft", "valorant", "fortnite", "playstation", "xbox", "gta", "pokemon", "esports", "streamer", "videogames", "gameplay",
+  "celebrity", "popculture", "netflix", "tvshow", "series", "movies", "trailer", "reaction", "fandom", "drama", "streaming", "watchlist", "filmtavsiyesi",
+  "food", "foodie", "recipe", "cooking", "baking", "healthyfood", "vegan", "foodphotography", "homecooking", "foodtok", "yummy", "restaurant", "cafe", "coffee", "datespot", "tatli", "tatlı",
+  "newmusic", "music", "pop", "rnb", "edm", "rap", "spotify", "song", "livemusic", "beats", "artist", "concert", "muzik", "müzik",
+  "travel", "wanderlust", "explore", "adventure", "vacation", "travelphotography", "backpacking", "cityguide", "roadtrip", "hiddengems", "holiday", "tourist", "trip", "turkiye", "türkiye",
+  "sports", "football", "basketball", "soccer", "nba", "fitness", "running", "gym", "workout", "athlete", "gymmotivation", "weightloss",
+  "study", "lifehacks", "didyouknow", "history", "howto", "tips", "language", "studytok", "learnontiktok", "school", "schooltok", "college",
+  "diy", "tutorial", "homedesign", "interiordesign", "crafts", "homemade", "satisfying",
+  "vlog", "dayinmylife", "storytime", "aesthetic", "family", "motivation", "mindset", "selflove", "inspiration", "contentcreator", "influencer", "lifeupdate", "mizah", "komik",
+  "science", "tech", "ai", "space", "innovation", "gadgets", "coding", "programming", "robotics", "future", "startup", "engineering", "data", "yazilim", "yazılım", "muhendislik", "mühendislik", "bilisim",
+  "ad", "ads", "notanad", "noad", "partnership",
+  "fashion", "ootd", "outfit", "streetwear", "style", "lookbook", "sneakers", "accessories", "menswear", "womenswear", "outfitinspo",
+  "moda", "kombin", "sokakmodasi", "sporayakkabi", "stil", "tarz", "giyim", "aksesuar", "hazirlan", "kadinmodasi", "gununkombini", "stilonerisi",
+  "ciltbakimi", "makyaj", "guzellik", "oje", "manikur", "sacbakimi", "kozmetik", "sacmodeli", "bakim",
+  "kopek", "kedi", "evcilhayvan", "yavrukopek", "yavrukedi", "hayvansevgisi", "patidostu",
+  "oyun", "mobiloyun", "valorantturkish", "yayinci", "konsol",
+  "turkdizileri", "turkdizi", "dizi", "film", "filmonerisi", "dizionerisi", "kanald", "nowtv", "magazin", "tiyatro", "sinema", "oyuncu",
+  "yemek", "yemektarifleri", "tarif", "kahve", "kahvalti", "nepisirsem", "vejetaryen", "sagliklibeslenme",
+  "turkcemuzik", "sarki", "turkcerap", "canlimuzik", "konser", "sanatci", "sarkici", "yenisarki",
+  "seyahat", "gezi", "tatil", "gezgin", "gezilecekyerler", "gezirehberi", "rotalar", "yolculuk", "tur", "doga",
+  "spor", "futbolcu", "superlig", "basketbol", "motivasyon", "kosu", "antrenman", "sporsalonu", "sporcu", "zayiflama", "diyet", "saglikliyasam", "vucutgelistirme",
+  "araba", "otomobil", "motorsiklet", "surucu", "modifiye", "elektrikliaraba", "kamyon", "trafik",
+  "egitim", "ogrenci", "ders", "bilgi", "tarih", "okul", "universite", "sinav", "kutuphane",
+  "kendinyap", "elisi", "evdekorasyon", "pratik", "dekorasyon", "tasarim", "pratikbilgiler",
+  "gunluk", "yasam", "ilham", "aile", "hikaye",
+  "teknoloji", "yapayzeka", "bilim", "uzay", "inovasyon", "girisim", "robot", "kodlama",
+  "reklam", "reklamdegil", "isbirligi", "sponsorlu", "tanitim",
+  "game", "movie", "cat", "dog", "video", "photo", "post", "like", "follow", "share", "comment",
+  "reels", "reel", "instagram", "tiktok", "shorts", "fyp", "viral", "trending", "foryoupage",
+  "instagood", "explorepage", "keşfet", "keşfetteyiz", "kesfet", "kesfetteyiz", "funny", "viralvideos"
 ].map(normalizeKeyword));
 
-console.log(`Instagram keyword blacklist loaded: ${IG_KEYWORD_BLACKLIST.size} entries`);
-...
-    // Filter out blacklisted keywords before processing
+serve(async (req) => {
+  if (req.method === "OPTIONS") {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const supabase = createClient(supabaseUrl, supabaseKey);
+
+    let targetDate: string | null = null;
+    try {
+      const body = await req.json();
+      targetDate = body.scraped_date || null;
+    } catch {
+      // no body is fine
+    }
+
+    if (!targetDate) {
+      targetDate = new Date().toISOString().slice(0, 10);
+    }
+
+    console.log(`Processing instagram_trends for date: ${targetDate}`);
+
+    let allTrends: any[] = [];
+    let from = 0;
+    const PAGE = 1000;
+    while (true) {
+      const { data, error } = await supabase
+        .from("instagram_trends")
+        .select("keyword, category, country, score, total_views, reel_count, example_post_url, example_image_url, scraped_date")
+        .eq("scraped_date", targetDate)
+        .range(from, from + PAGE - 1);
+      if (error) throw error;
+      if (!data || data.length === 0) break;
+      allTrends = allTrends.concat(data);
+      if (data.length < PAGE) break;
+      from += PAGE;
+    }
+
+    console.log(`Fetched ${allTrends.length} instagram_trends rows for ${targetDate}`);
+
     const beforeFilter = allTrends.length;
     allTrends = allTrends.filter((row: any) => {
       const kw = normalizeKeyword(row.keyword || "");
@@ -95,7 +104,6 @@ console.log(`Instagram keyword blacklist loaded: ${IG_KEYWORD_BLACKLIST.size} en
       );
     }
 
-    // Group by category + country, sort by score desc, assign rank
     const groups = new Map<string, any[]>();
     for (const row of allTrends) {
       const key = `${row.category || ""}||${row.country || "US"}`;
@@ -105,7 +113,6 @@ console.log(`Instagram keyword blacklist loaded: ${IG_KEYWORD_BLACKLIST.size} en
 
     const platformRows: any[] = [];
     for (const [, items] of groups) {
-      // Sort by score descending
       items.sort((a: any, b: any) => (b.score || 0) - (a.score || 0));
       items.forEach((row: any, idx: number) => {
         const relatedVideos = row.example_post_url
@@ -116,7 +123,7 @@ console.log(`Instagram keyword blacklist loaded: ${IG_KEYWORD_BLACKLIST.size} en
           platform: "instagram",
           country_code: row.country || "US",
           category: row.category || null,
-          topic: row.keyword,
+          topic: normalizeKeyword(row.keyword || ""),
           rank: idx + 1,
           view_count: Math.round(row.total_views || 0),
           video_count: row.reel_count || 0,
@@ -132,7 +139,6 @@ console.log(`Instagram keyword blacklist loaded: ${IG_KEYWORD_BLACKLIST.size} en
       });
     }
 
-    // Delete existing instagram rows for this date before upserting
     const { error: delError } = await supabase
       .from("platform_trends")
       .delete()
@@ -140,7 +146,6 @@ console.log(`Instagram keyword blacklist loaded: ${IG_KEYWORD_BLACKLIST.size} en
       .eq("fetch_date", targetDate);
     if (delError) throw delError;
 
-    // Upsert in batches
     const BATCH = 500;
     let upserted = 0;
     for (let i = 0; i < platformRows.length; i += BATCH) {
