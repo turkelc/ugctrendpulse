@@ -23,7 +23,7 @@ function getInitials(value: string): string {
   return parts.slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("") || "?";
 }
 
-function SparkLine({ data }: { data: number[] }) {
+function SparkLine({ data, inverted = false }: { data: number[]; inverted?: boolean }) {
   if (!data || data.length < 2) return null;
 
   const max = Math.max(...data);
@@ -36,7 +36,11 @@ function SparkLine({ data }: { data: number[] }) {
   const points = data
     .map((v, i) => {
       const x = padding + (i / (data.length - 1)) * (width - padding * 2);
-      const y = height - padding - ((v - min) / range) * (height - padding * 2);
+      // If inverted (rank), lower values should be at the top
+      const normalized = inverted
+        ? (max - v) / range
+        : (v - min) / range;
+      const y = height - padding - normalized * (height - padding * 2);
       return `${x},${y}`;
     })
     .join(" ");
