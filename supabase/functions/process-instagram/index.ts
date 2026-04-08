@@ -6,77 +6,44 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-// --- Category mapping from hashtag_topic ---
 const CATEGORY_MAP: Record<string, string> = {
-  cooking: "Food & Beverage",
-  food: "Food & Beverage",
-  foodie: "Food & Beverage",
-  recipe: "Food & Beverage",
-  recipes: "Food & Beverage",
-  baking: "Food & Beverage",
-  dessert: "Food & Beverage",
-  chef: "Food & Beverage",
-  yemek: "Food & Beverage",
-  healthyfood: "Food & Beverage",
-  vegan: "Food & Beverage",
-  foodphotography: "Food & Beverage",
-  homecooking: "Food & Beverage",
-  yummy: "Food & Beverage",
-  restaurant: "Food & Beverage",
-  cafe: "Food & Beverage",
-  coffee: "Food & Beverage",
-  fitness: "Sports",
-  gym: "Sports",
-  workout: "Sports",
-  sport: "Sports",
-  sports: "Sports",
-  football: "Sports",
-  basketball: "Sports",
-  beauty: "Beauty & Personal Care",
-  makeup: "Beauty & Personal Care",
-  skincare: "Beauty & Personal Care",
-  fashion: "Apparel & Accessories",
-  style: "Apparel & Accessories",
-  outfit: "Apparel & Accessories",
-  gaming: "Gaming",
-  games: "Gaming",
-  game: "Gaming",
-  music: "Music",
-  singer: "Music",
-  dance: "Music",
+  cooking: "Food & Beverage", food: "Food & Beverage", foodie: "Food & Beverage",
+  recipe: "Food & Beverage", recipes: "Food & Beverage", baking: "Food & Beverage",
+  dessert: "Food & Beverage", chef: "Food & Beverage", yemek: "Food & Beverage",
+  healthyfood: "Food & Beverage", vegan: "Food & Beverage", foodphotography: "Food & Beverage",
+  homecooking: "Food & Beverage", yummy: "Food & Beverage", restaurant: "Food & Beverage",
+  cafe: "Food & Beverage", coffee: "Food & Beverage",
+  fitness: "Sports", gym: "Sports", workout: "Sports", sport: "Sports", sports: "Sports",
+  football: "Sports", basketball: "Sports",
+  beauty: "Beauty & Personal Care", makeup: "Beauty & Personal Care", skincare: "Beauty & Personal Care",
+  fashion: "Apparel & Accessories", style: "Apparel & Accessories", outfit: "Apparel & Accessories",
+  gaming: "Gaming", games: "Gaming", game: "Gaming",
+  music: "Music", singer: "Music", dance: "Music",
   travel: "Travel & Events",
-  pets: "Pets & Animals",
-  dogs: "Pets & Animals",
-  cats: "Pets & Animals",
-  animals: "Pets & Animals",
-  comedy: "Comedy",
-  funny: "Comedy",
-  komedi: "Comedy",
-  education: "Education",
-  learn: "Education",
-  tutorial: "Education",
-  tech: "Science & Technology",
-  technology: "Science & Technology",
-  teknoloji: "Science & Technology",
-  diy: "How-to & Style",
-  howto: "How-to & Style",
-  craft: "How-to & Style",
+  pets: "Pets & Animals", dogs: "Pets & Animals", cats: "Pets & Animals", animals: "Pets & Animals",
+  comedy: "Comedy", funny: "Comedy", komedi: "Comedy",
+  education: "Education", learn: "Education", tutorial: "Education",
+  tech: "Science & Technology", technology: "Science & Technology", teknoloji: "Science & Technology",
+  diy: "How-to & Style", howto: "How-to & Style", craft: "How-to & Style",
 };
 
-function mapCategory(hashtagTopic: string | null): string | null {
-  if (!hashtagTopic) return null;
-  return CATEGORY_MAP[hashtagTopic.toLowerCase()] || null;
+function mapCategory(topic: string | null): string | null {
+  if (!topic) return null;
+  return CATEGORY_MAP[topic.toLowerCase()] || null;
 }
 
-function parseViewCount(raw: string): number {
-  const s = raw.trim().toUpperCase();
-  const match = s.match(/^([\d.]+)\s*([MKB])?$/);
+function parseViewCountFromCaption(caption: string): number {
+  // Pattern: username username VIEW_COUNT rest...
+  const match = caption.match(/^\S+\s+\S+\s+([\d.,]+)\s*(mil|mn|m|k|b)?\s/i);
   if (!match) return 0;
-  const num = parseFloat(match[1]);
-  const suffix = match[2];
-  if (suffix === "M") return Math.round(num * 1_000_000);
-  if (suffix === "K") return Math.round(num * 1_000);
-  if (suffix === "B") return Math.round(num * 1_000_000_000);
+  const numStr = match[1].replace(/,/g, ".");
+  const num = parseFloat(numStr);
+  if (isNaN(num)) return 0;
+  const suffix = (match[2] || "").toLowerCase();
+  if (suffix === "m" || suffix === "mil" || suffix === "mn") return Math.round(num * 1_000_000);
+  if (suffix === "k") return Math.round(num * 1_000);
+  if (suffix === "b") return Math.round(num * 1_000_000_000);
+  // No suffix — if small number like 2.5, likely millions; if large like 208000, raw
   return Math.round(num);
 }
 
@@ -88,7 +55,9 @@ function extractHashtags(text: string): string[] {
 
 function cleanCaption(text: string): string {
   if (!text) return "";
-  return text
+  // Remove the "username username VIEW_COUNT" prefix
+  const cleaned = text.replace(/^\S+\s+\S+\s+[\d.,]+\s*(?:mil|mn|m|k|b)?\s*/i, "");
+  return cleaned
     .replace(/#[\w\u00C0-\u024F\u0400-\u04FF]+/g, "")
     .replace(/@[\w.]+/g, "")
     .replace(/https?:\/\/\S+/g, "")
@@ -101,64 +70,6 @@ function extractHashtagTopic(inputUrl: string): string | null {
   const segments = inputUrl.replace(/\/+$/, "").split("/");
   const last = segments[segments.length - 1];
   return last ? last.toLowerCase() : null;
-}
-
-interface CreatorEntry {
-  username: string;
-  viewCount: number;
-  captionText: string;
-}
-
-function parseCreatorsFromCaption(caption: string): CreatorEntry[] {
-  if (!caption) return [];
-
-  // Pattern: username username VIEW_COUNT content...
-  // Username may be truncated with "..." (e.g. katewilltryan... katewilltryan...)
-  // We match: WORD SPACE SAME_WORD SPACE DIGITS[.DIGITS][MKBmkb] SPACE
-  // Using a non-backreference approach to handle truncated names
-  const creatorPattern = /([\w][\w.]*(?:\.{3})?)\s+\1\s+([\d.]+[MKBmkb])\s/g;
-
-  const creators: CreatorEntry[] = [];
-  const matchPositions: { index: number; fullMatchLen: number; username: string; viewStr: string }[] = [];
-
-  let m;
-  while ((m = creatorPattern.exec(caption)) !== null) {
-    const rawUsername = m[1].replace(/\.{3,}$/, ""); // strip trailing ellipsis
-    matchPositions.push({
-      index: m.index,
-      fullMatchLen: m[0].length,
-      username: rawUsername,
-      viewStr: m[2],
-    });
-  }
-
-  if (matchPositions.length === 0) return [];
-
-  for (let i = 0; i < matchPositions.length; i++) {
-    const current = matchPositions[i];
-    const contentStart = current.index + current.fullMatchLen;
-    const contentEnd = i + 1 < matchPositions.length ? matchPositions[i + 1].index : caption.length;
-    let rawContent = caption.slice(contentStart, contentEnd).trim();
-
-    // Deduplicate: caption text is often repeated twice
-    const halfLen = Math.floor(rawContent.length / 2);
-    if (halfLen > 15) {
-      const firstHalf = rawContent.slice(0, halfLen).trim();
-      const secondHalf = rawContent.slice(halfLen).trim();
-      const compareLen = Math.min(25, firstHalf.length);
-      if (compareLen > 5 && secondHalf.startsWith(firstHalf.slice(0, compareLen))) {
-        rawContent = firstHalf;
-      }
-    }
-
-    creators.push({
-      username: current.username,
-      viewCount: parseViewCount(current.viewStr),
-      captionText: rawContent,
-    });
-  }
-
-  return creators;
 }
 
 serve(async (req) => {
@@ -174,9 +85,7 @@ serve(async (req) => {
     const payload = await req.json();
     console.log("Raw payload:", JSON.stringify(payload).slice(0, 5000));
 
-    // Bright Data sends: [{ hashtag, posts: [...], input: { url } }]
     const hashtagGroups = Array.isArray(payload) ? payload : [payload];
-
     const rows: Record<string, unknown>[] = [];
 
     for (const group of hashtagGroups) {
@@ -185,65 +94,44 @@ serve(async (req) => {
                            (group.hashtag ? group.hashtag.toLowerCase() : null);
       const category = mapCategory(hashtagTopic);
 
-      console.log(`Processing group "${group.hashtag}" with ${posts.length} posts, topic: ${hashtagTopic}, category: ${category}`);
+      console.log(`Group "${group.hashtag}": ${posts.length} posts, topic=${hashtagTopic}, category=${category}`);
 
       for (const post of posts) {
         const caption = (post.caption as string) || "";
-        const postImageUrl = (post.image_url as string) || null;
+        const username = (post.username as string) || null;
         const postUrl = (post.post_url as string) || null;
-        const creators = parseCreatorsFromCaption(caption);
+        const imageUrl = (post.image_url as string) || null;
+        // Prefer payload view_count; fall back to caption parsing
+        const rawViewCount = post.view_count;
+        const viewCount = (typeof rawViewCount === "number" && rawViewCount > 0)
+          ? rawViewCount
+          : parseViewCountFromCaption(caption);
+        const hashtags = extractHashtags(caption);
 
-        console.log(`Post ${postUrl}: parsed ${creators.length} creators from caption (len=${caption.length})`);
-
-        if (creators.length === 0) {
-          // Fallback: insert the post as-is
-          const hashtags = extractHashtags(caption);
-          rows.push({
-            platform: "instagram",
-            username: null,
-            view_count: 0,
-            hashtags: hashtags.length > 0 ? hashtags : null,
-            clean_caption: cleanCaption(caption),
-            post_url: postUrl,
-            image_url: postImageUrl,
-            hashtag_topic: hashtagTopic,
-            category,
-            scraped_at: new Date().toISOString(),
-          });
-          continue;
-        }
-
-        for (const creator of creators) {
-          const hashtags = extractHashtags(creator.captionText);
-          rows.push({
-            platform: "instagram",
-            username: creator.username,
-            view_count: creator.viewCount,
-            hashtags: hashtags.length > 0 ? hashtags : null,
-            clean_caption: cleanCaption(creator.captionText),
-            post_url: postUrl,
-            image_url: postImageUrl,
-            hashtag_topic: hashtagTopic,
-            category,
-            scraped_at: new Date().toISOString(),
-          });
-        }
+        rows.push({
+          platform: "instagram",
+          username,
+          view_count: viewCount,
+          hashtags: hashtags.length > 0 ? hashtags : null,
+          clean_caption: cleanCaption(caption),
+          post_url: postUrl,
+          image_url: imageUrl,
+          hashtag_topic: hashtagTopic,
+          category,
+          scraped_at: new Date().toISOString(),
+        });
       }
     }
 
-    console.log(`Total rows to insert: ${rows.length}`);
-    if (rows.length > 0) {
-      console.log("Sample row:", JSON.stringify(rows[0]));
-    }
+    console.log(`Total rows: ${rows.length}`);
+    if (rows.length > 0) console.log("Sample:", JSON.stringify(rows[0]));
 
-    // Insert in batches of 50
     let inserted = 0;
     const errors: string[] = [];
 
     for (let i = 0; i < rows.length; i += 50) {
       const batch = rows.slice(i, i + 50);
       const { error } = await supabase.from("instagram_reels").insert(batch);
-
       if (error) {
         console.error(`Batch ${i} error:`, error.message);
         errors.push(`Batch ${i}: ${error.message}`);
@@ -252,7 +140,7 @@ serve(async (req) => {
       }
     }
 
-    console.log(`Inserted ${inserted}/${rows.length} reels`);
+    console.log(`Inserted ${inserted}/${rows.length}`);
 
     return new Response(
       JSON.stringify({ success: true, inserted, total: rows.length, errors }),
