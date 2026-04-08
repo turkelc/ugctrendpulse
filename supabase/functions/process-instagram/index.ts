@@ -61,7 +61,6 @@ const CATEGORY_MAP: Record<string, string> = {
   diy: "How-to & Style",
   howto: "How-to & Style",
   craft: "How-to & Style",
-  foodtok: "Food & Beverage",
 };
 
 function mapCategory(hashtagTopic: string | null): string | null {
@@ -70,24 +69,15 @@ function mapCategory(hashtagTopic: string | null): string | null {
 }
 
 function parseViewCount(raw: string): number {
-  if (!raw) return 0;
-  const s = raw.trim();
-
-  // Supported formats: "2.2M", "579K", "120 k", "86,1 B", "1,3 Mn", "3.640", "9,695", "889K"
-  // B = Bin (Turkish thousand), K/k = thousand, M = Million, Mn = Million
-  const suffixMatch = s.match(/^([\d.,]+)\s*(Mn|M|K|k|B|b)$/);
-  if (suffixMatch) {
-    // Normalize: replace comma with dot for decimal parsing
-    const num = parseFloat(suffixMatch[1].replace(/,/g, "."));
-    const suffix = suffixMatch[2];
-    if (suffix === "Mn" || suffix === "M") return Math.round(num * 1_000_000);
-    if (suffix === "K" || suffix === "k" || suffix === "B" || suffix === "b") return Math.round(num * 1_000);
-  }
-
-  // No suffix — "3.640", "9,695", "8.731" → strip dots and commas, parse as integer
-  const cleaned = s.replace(/[.,]/g, "");
-  const parsed = parseInt(cleaned, 10);
-  return isNaN(parsed) ? 0 : parsed;
+  const s = raw.trim().toUpperCase();
+  const match = s.match(/^([\d.]+)\s*([MKB])?$/);
+  if (!match) return 0;
+  const num = parseFloat(match[1]);
+  const suffix = match[2];
+  if (suffix === "M") return Math.round(num * 1_000_000);
+  if (suffix === "K") return Math.round(num * 1_000);
+  if (suffix === "B") return Math.round(num * 1_000_000_000);
+  return Math.round(num);
 }
 
 function extractHashtags(text: string): string[] {
@@ -124,14 +114,16 @@ function parseCreatorsFromCaption(caption: string): CreatorEntry[] {
 
   // Pattern: username username VIEW_COUNT content...
   // Username may be truncated with "..." (e.g. katewilltryan... katewilltryan...)
-  const creatorPattern = /([\w][\w.]*(?:\.{3})?)\s+\1\s+([\d.,]+\s*[BbMmKk]?[Nn]?)\s/g;
+  // We match: WORD SPACE SAME_WORD SPACE DIGITS[.DIGITS][MKBmkb] SPACE
+  // Using a non-backreference approach to handle truncated names
+  const creatorPattern = /([\w][\w.]*(?:\.{3})?)\s+\1\s+([\d.]+[MKBmkb])\s/g;
 
   const creators: CreatorEntry[] = [];
   const matchPositions: { index: number; fullMatchLen: number; username: string; viewStr: string }[] = [];
 
   let m;
   while ((m = creatorPattern.exec(caption)) !== null) {
-    const rawUsername = m[1].replace(/\.{3,}$/, "");
+    const rawUsername = m[1].replace(/\.{3,}$/, ""); // strip trailing ellipsis
     matchPositions.push({
       index: m.index,
       fullMatchLen: m[0].length,
@@ -204,7 +196,7 @@ serve(async (req) => {
         console.log(`Post ${postUrl}: parsed ${creators.length} creators from caption (len=${caption.length})`);
 
         if (creators.length === 0) {
-          // Fallback: insert the post as-is with null username
+          // Fallback: insert the post as-is
           const hashtags = extractHashtags(caption);
           rows.push({
             platform: "instagram",
