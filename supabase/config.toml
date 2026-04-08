@@ -2,3 +2,6 @@ project_id = "hdbqymanropabnwivkqy"
 
 [functions.analyze-trends]
 verify_jwt = false
+
+[functions.aggregate-youtube-trends]
+verify_jwt = false
