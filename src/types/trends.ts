@@ -28,6 +28,11 @@ export interface TrendVideo {
 
 export type Platform = "tiktok" | "youtube" | "all";
 
+export interface RankHistoryPoint {
+  date: string;
+  rank: number;
+}
+
 export interface PlatformTrend {
   rank: number;
   platform: string;
@@ -39,6 +44,7 @@ export interface PlatformTrend {
   isNew: boolean;
   sourceUrl: string;
   trendingHistogram: number[];
+  rankHistory: RankHistoryPoint[];
   relatedVideos: RelatedVideo[];
   // TikTok-specific
   relatedCreators: RelatedCreator[];
