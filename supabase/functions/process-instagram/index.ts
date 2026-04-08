@@ -61,6 +61,7 @@ const CATEGORY_MAP: Record<string, string> = {
   diy: "How-to & Style",
   howto: "How-to & Style",
   craft: "How-to & Style",
+  foodtok: "Food & Beverage",
 };
 
 function mapCategory(hashtagTopic: string | null): string | null {
