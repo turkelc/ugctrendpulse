@@ -108,6 +108,7 @@ export function useTrends() {
       isNew: row.is_new ?? false,
       sourceUrl: row.source_url ?? "",
       trendingHistogram: normalizeTrendingHistogram(row.trending_histogram),
+      rankHistory: [],
       relatedVideos,
       relatedCreators,
       topVideos: [],
