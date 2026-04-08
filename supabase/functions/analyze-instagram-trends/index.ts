@@ -151,7 +151,7 @@ serve(async (req) => {
         if (error) throw error;
         if (!data || data.length === 0) break;
         for (const row of data) {
-          dynamicBlacklist.add((row.username as string).toLowerCase());
+          dynamicBlacklist.add(normalizeTr(row.username as string));
         }
         if (data.length < 1000) break;
         from += 1000;
