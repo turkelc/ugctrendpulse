@@ -84,10 +84,13 @@ const HARD_BLACKLIST = new Set([
   // Generic words too broad for trends
   "küçük","türk","büyük","güzel","fark","uçan","ta","kara","sevdiğimsensin",
   "maçı","evi","atan","arkadaş","tarihi","garip","hoca","anı","kahkaha","yer","şarkı",
+  "motor","ateş","atv","spor","gol","evde","yine",
   // More Turkish names
   "kezban","atakan","kemal","sunal","kemal sunal",
   "nasıl","neden","çünkü","olan","oldu","olur","oluyor","değil","artık","zaten","hep","hiç","bile","sadece",
-  "yani","şimdi","sonra","önce","hem","ya","ki","mi","mı","mu","mü","reklam","satisfying"
+  "yani","şimdi","sonra","önce","hem","ya","ki","mi","mı","mu","mü","reklam","satisfying",
+  // Generic English words
+  "off","end","bigger"
 ]);
 
 const SOFT_BLACKLIST = new Set([
