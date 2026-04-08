@@ -72,6 +72,7 @@ export function TrendCard({ trend }: TrendCardProps) {
   const { t } = useI18n();
   const isTikTok = trend.platform === "tiktok";
   const isYouTube = trend.platform === "youtube";
+  const isInstagram = trend.platform === "instagram";
 
   const previewVideos = (() => {
     const seen = new Set<string>();
@@ -91,6 +92,8 @@ export function TrendCard({ trend }: TrendCardProps) {
 
   const topicUrl = isTikTok
     ? `https://www.tiktok.com/tag/${encodeURIComponent(trend.topic)}`
+    : isInstagram
+    ? `https://www.instagram.com/explore/tags/${encodeURIComponent(trend.topic)}/`
     : trend.sourceUrl || `https://www.youtube.com/results?search_query=${encodeURIComponent(trend.topic)}`;
 
   return (
@@ -325,7 +328,7 @@ export function TrendCard({ trend }: TrendCardProps) {
           style={{ color: "hsl(280 100% 70%)" }}
         >
           <Play className="h-3.5 w-3.5" />
-          {isTikTok ? t("card.viewOnTiktok") : t("card.viewOnYoutube")}
+          {isTikTok ? t("card.viewOnTiktok") : isInstagram ? t("card.viewOnInstagram") : t("card.viewOnYoutube")}
           <ExternalLink className="h-3 w-3 ms-auto" />
         </a>
       </CardContent>
