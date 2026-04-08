@@ -480,7 +480,7 @@ serve(async (req) => {
         if (delErr) console.error(`Delete error ${country} p${period}:`, delErr.message);
 
         const topicsToInsert = deduplicatedKws.slice(0, 200);
-        topicSummary[country][period] = topicsToInsert.length;
+        topicSummary[country] = topicsToInsert.length;
 
         const rows = topicsToInsert.map(([kw, count], idx) => {
           const vids = kwVideos.get(kw) || [];
@@ -524,7 +524,6 @@ serve(async (req) => {
           const { error } = await supabase.from("platform_trends").insert(batch);
           if (error) console.error(`Insert error ${country} p${period}:`, error.message);
         }
-        console.log(`${country} period=${period}: ${rows.length} topics inserted`);
       }
     }
 
