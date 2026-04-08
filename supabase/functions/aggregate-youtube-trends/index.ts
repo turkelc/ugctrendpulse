@@ -86,7 +86,8 @@ const HARD_BLACKLIST = new Set([
   "maçı","evi","atan","arkadaş","tarihi","garip","hoca","anı","kahkaha","yer","şarkı",
   "motor","ateş","atv","spor","gol","evde","yine",
   // More Turkish names
-  "kezban","atakan","kemal","sunal","kemal sunal",
+  "kezban","atakan","kemal","sunal","kemal sunal","ibrahim","sıla","ümit","özat","ümit özat",
+  "güllervegünahlar","cemrebaysel","muratyıldırım","stormgoretti",
   "nasıl","neden","çünkü","olan","oldu","olur","oluyor","değil","artık","zaten","hep","hiç","bile","sadece",
   "yani","şimdi","sonra","önce","hem","ya","ki","mi","mı","mu","mü","reklam","satisfying",
   // Generic English words
