@@ -115,11 +115,15 @@ export function useTrends() {
     };
   };
 
-  const getLatestYoutubeFetchDate = async (countryCode: string, period: number): Promise<string | null> => {
+  const getLatestPlatformFetchDate = async (
+    platform: "youtube" | "instagram",
+    countryCode: string,
+    period: number,
+  ): Promise<string | null> => {
     const { data } = await supabase
       .from("platform_trends")
       .select("fetch_date")
-      .eq("platform", "youtube")
+      .eq("platform", platform)
       .eq("country_code", countryCode)
       .eq("period", period)
       .order("fetch_date", { ascending: false })
@@ -127,11 +131,17 @@ export function useTrends() {
     return data?.[0]?.fetch_date ?? null;
   };
 
-  const buildYoutubeQuery = (countryCode: string, days: number, fetchDate: string, industry?: string) => {
+  const buildLatestPlatformQuery = (
+    platform: "youtube" | "instagram",
+    countryCode: string,
+    days: number,
+    fetchDate: string,
+    industry?: string,
+  ) => {
     let q = supabase
       .from("platform_trends")
       .select("*")
-      .eq("platform", "youtube")
+      .eq("platform", platform)
       .eq("country_code", countryCode)
       .eq("period", days)
       .eq("fetch_date", fetchDate)
@@ -152,10 +162,13 @@ export function useTrends() {
       const days = parseInt(filters.period, 10);
 
       if (filters.platform === "all") {
-        const ytFetchDate = await getLatestYoutubeFetchDate(countryCode, days);
+        const [ytFetchDate, igFetchDate] = await Promise.all([
+          getLatestPlatformFetchDate("youtube", countryCode, days),
+          getLatestPlatformFetchDate("instagram", countryCode, days),
+        ]);
 
         const ytPromise = ytFetchDate
-          ? buildYoutubeQuery(countryCode, days, ytFetchDate, filters.industry)
+          ? buildLatestPlatformQuery("youtube", countryCode, days, ytFetchDate, filters.industry)
           : Promise.resolve({ data: [] as any[], error: null });
 
         const ttPromise = supabase
@@ -167,14 +180,9 @@ export function useTrends() {
           .order("rank", { ascending: true })
           .limit(200);
 
-        const igPromise = supabase
-          .from("platform_trends")
-          .select("*")
-          .eq("platform", "instagram")
-          .eq("country_code", countryCode)
-          .eq("period", days)
-          .order("rank", { ascending: true })
-          .limit(200);
+        const igPromise = igFetchDate
+          ? buildLatestPlatformQuery("instagram", countryCode, days, igFetchDate, filters.industry)
+          : Promise.resolve({ data: [] as any[], error: null });
 
         const [ytRes, ttRes, igRes] = await Promise.all([ytPromise, ttPromise, igPromise]);
 
@@ -187,20 +195,25 @@ export function useTrends() {
         return;
       }
 
-      if (filters.platform === "youtube") {
-        const ytFetchDate = await getLatestYoutubeFetchDate(countryCode, days);
-        if (!ytFetchDate) {
+      if (filters.platform === "youtube" || filters.platform === "instagram") {
+        const latestFetchDate = await getLatestPlatformFetchDate(filters.platform, countryCode, days);
+        if (!latestFetchDate) {
           setTrends([]);
-          setError("No YouTube trends found for this selection.");
+          setError(`No ${filters.platform} trends found for this selection.`);
           return;
         }
-        const { data, error: dbError } = await buildYoutubeQuery(countryCode, days, ytFetchDate, filters.industry);
+        const { data, error: dbError } = await buildLatestPlatformQuery(
+          filters.platform,
+          countryCode,
+          days,
+          latestFetchDate,
+          filters.industry,
+        );
         if (dbError) throw new Error(dbError.message);
         await processRows(data, filters, countryCode);
         return;
       }
 
-      // TikTok / Instagram — no fetch_date filter needed
       let query = supabase
         .from("platform_trends")
         .select("*")
@@ -234,7 +247,6 @@ export function useTrends() {
     const result = new Map<string, { date: string; rank: number }[]>();
     if (topics.length === 0) return result;
 
-    // Fetch all rank history rows for these topics in one query
     let offset = 0;
     const allRows: any[] = [];
     while (true) {
@@ -286,6 +298,19 @@ export function useTrends() {
     }
 
     let mapped = rows.map(mapRow);
+    const isAllCategories = !filters.industry || filters.industry === "All Industries" || filters.industry === "All Categories";
+
+    if (isAllCategories) {
+      const deduped = new Map<string, PlatformTrend>();
+      for (const trend of mapped) {
+        const key = `${trend.platform}::${trend.topic.toLocaleLowerCase("tr-TR").trim()}`;
+        const existing = deduped.get(key);
+        if (!existing || trend.rank < existing.rank || (trend.rank === existing.rank && trend.viewCount > existing.viewCount)) {
+          deduped.set(key, trend);
+        }
+      }
+      mapped = Array.from(deduped.values()).sort((a, b) => a.rank - b.rank || b.viewCount - a.viewCount);
+    }
 
     if (filters.onlyNew) {
       mapped = mapped.filter((t) => t.isNew);
@@ -294,7 +319,6 @@ export function useTrends() {
     mapped = mapped.map((t, i) => ({ ...t, rank: i + 1 }));
     mapped = mapped.slice(0, 50);
 
-    // Fetch rank history for YouTube trends
     const ytTopics = mapped.filter((t) => t.platform === "youtube").map((t) => t.topic);
     if (ytTopics.length > 0) {
       const days = parseInt(filters.period, 10);
