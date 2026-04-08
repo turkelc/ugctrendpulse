@@ -14,6 +14,12 @@ const BLACKLIST = new Set([
   "fashion","ootd","outfit","streetwear","style","music","travel","sports",
   "gaming","beauty","skincare","makeup","fitness","gym","workout","motivation",
   "moda","yemek","spor","muzik","seyahat","araba","egitim","teknoloji",
+  "datespot","aesthetic","trendingreels","reelsviral","reelsinstagram",
+  "explorepage","reelsfeed","viralreels","viralvideo","viralpost",
+  "instadaily","instafood","instafit","photooftheday","picoftheday",
+  "throwback","tbt","lifestyle","inspiration","mindset","selflove",
+  "love","life","happy","fun","good","best","new","top","hot","cool",
+  "amazing","awesome","beautiful","cute","nice","wow","lol","omg",
 ]);
 
 serve(async (req) => {
