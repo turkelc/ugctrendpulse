@@ -102,8 +102,16 @@ serve(async (req) => {
 
     console.log(`Aggregated ${map.size} unique keyword+category+country combos`);
 
-    // Build rows
+    // Delete today's existing rows before upserting
     const today = new Date().toISOString().slice(0, 10);
+    const { error: delError } = await supabase
+      .from("instagram_trends")
+      .delete()
+      .eq("scraped_date", today);
+    if (delError) throw delError;
+    console.log(`Deleted existing rows for ${today}`);
+
+    // Build rows
     const rows = Array.from(map.values()).map((v) => ({
       keyword: v.keyword,
       category: v.category,
