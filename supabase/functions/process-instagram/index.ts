@@ -69,15 +69,23 @@ function mapCategory(hashtagTopic: string | null): string | null {
 }
 
 function parseViewCount(raw: string): number {
-  const s = raw.trim().toUpperCase();
-  const match = s.match(/^([\d.]+)\s*([MKB])?$/);
-  if (!match) return 0;
-  const num = parseFloat(match[1]);
-  const suffix = match[2];
-  if (suffix === "M") return Math.round(num * 1_000_000);
-  if (suffix === "K") return Math.round(num * 1_000);
-  if (suffix === "B") return Math.round(num * 1_000_000_000);
-  return Math.round(num);
+  if (!raw) return 0;
+  const s = raw.trim();
+
+  // Check for suffix: B, M, Mn, K, k
+  const suffixMatch = s.match(/^([\d.,]+)\s*(B|Mn|M|K|k)$/i);
+  if (suffixMatch) {
+    const num = parseFloat(suffixMatch[1].replace(/,/g, ""));
+    const suffix = suffixMatch[2].toUpperCase();
+    if (suffix === "B") return Math.round(num * 1_000_000_000);
+    if (suffix === "M" || suffix === "MN") return Math.round(num * 1_000_000);
+    if (suffix === "K") return Math.round(num * 1_000);
+  }
+
+  // No suffix — strip dots and commas, parse as integer
+  const cleaned = s.replace(/[.,]/g, "");
+  const parsed = parseInt(cleaned, 10);
+  return isNaN(parsed) ? 0 : parsed;
 }
 
 function extractHashtags(text: string): string[] {
@@ -112,18 +120,17 @@ interface CreatorEntry {
 function parseCreatorsFromCaption(caption: string): CreatorEntry[] {
   if (!caption) return [];
 
-  // Pattern: username username VIEW_COUNT content...
-  // Username may be truncated with "..." (e.g. katewilltryan... katewilltryan...)
-  // We match: WORD SPACE SAME_WORD SPACE DIGITS[.DIGITS][MKBmkb] SPACE
-  // Using a non-backreference approach to handle truncated names
-  const creatorPattern = /([\w][\w.]*(?:\.{3})?)\s+\1\s+([\d.]+[MKBmkb])\s/g;
+  // Pattern: USERNAME USERNAME VIEW_COUNT content...
+  // \S+ captures any non-whitespace (handles dots, ellipsis, special chars)
+  const creatorPattern = /(\S+)\s+\1\s+([\d.,]+[BbMmKk]?[Nn]?)\s/g;
 
   const creators: CreatorEntry[] = [];
   const matchPositions: { index: number; fullMatchLen: number; username: string; viewStr: string }[] = [];
 
   let m;
   while ((m = creatorPattern.exec(caption)) !== null) {
-    const rawUsername = m[1].replace(/\.{3,}$/, ""); // strip trailing ellipsis
+    const rawUsername = m[1].replace(/\.{3,}$/, "").replace(/^@/, "");
+    if (!rawUsername || rawUsername.length < 2) continue;
     matchPositions.push({
       index: m.index,
       fullMatchLen: m[0].length,
@@ -196,20 +203,8 @@ serve(async (req) => {
         console.log(`Post ${postUrl}: parsed ${creators.length} creators from caption (len=${caption.length})`);
 
         if (creators.length === 0) {
-          // Fallback: insert the post as-is
-          const hashtags = extractHashtags(caption);
-          rows.push({
-            platform: "instagram",
-            username: null,
-            view_count: 0,
-            hashtags: hashtags.length > 0 ? hashtags : null,
-            clean_caption: cleanCaption(caption),
-            post_url: postUrl,
-            image_url: postImageUrl,
-            hashtag_topic: hashtagTopic,
-            category,
-            scraped_at: new Date().toISOString(),
-          });
+          // Skip posts where no creator could be parsed
+          console.log(`Skipping post ${postUrl}: no creators parsed`);
           continue;
         }
 
