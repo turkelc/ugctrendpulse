@@ -211,21 +211,24 @@ serve(async (req) => {
     const supabase = createClient(supabaseUrl, supabaseKey);
 
     let targetDate: string;
+    let period: number;
     try {
       const body = await req.json();
       targetDate = body?.target_date || new Date().toISOString().split("T")[0];
+      period = body?.period ? parseInt(body.period, 10) : 7;
     } catch {
       targetDate = new Date().toISOString().split("T")[0];
+      period = 7;
     }
+    if (![7, 14, 30].includes(period)) period = 7;
 
-    console.log(`=== AGGREGATE YOUTUBE TRENDS for ${targetDate} ===`);
+    console.log(`=== AGGREGATE YOUTUBE TRENDS for ${targetDate} period=${period} ===`);
 
     const LITE_COLS = "video_id, title, tags, view_count, like_count, comment_count, thumbnail_url, channel_title, channel_id, category_id, published_at, fetch_date";
 
-    // Only fetch videos within the max period range (30 days) from target_date
-    const maxSince = new Date(targetDate);
-    maxSince.setDate(maxSince.getDate() - 30);
-    const maxSinceStr = maxSince.toISOString().split("T")[0];
+    const sinceDate = new Date(targetDate);
+    sinceDate.setDate(sinceDate.getDate() - period);
+    const sinceDateStr = sinceDate.toISOString().split("T")[0];
 
     const allVideos: Map<string, any[]> = new Map();
 
@@ -239,7 +242,7 @@ serve(async (req) => {
             .from(table)
             .select(LITE_COLS)
             .eq("country_code", country)
-            .gte("fetch_date", maxSinceStr)
+            .gte("fetch_date", sinceDateStr)
             .lte("fetch_date", targetDate)
             .range(offset, offset + 999);
           if (error) { console.error(`${table} fetch error:`, error.message); break; }
@@ -254,20 +257,19 @@ serve(async (req) => {
       }
 
       allVideos.set(country, [...dedupMap.values()]);
-      console.log(`${country}: ${dedupMap.size} unique video-date entries loaded`);
+      console.log(`${country}: ${dedupMap.size} unique video-date entries for period=${period}`);
     }
 
-    const topicSummary: Record<string, Record<number, number>> = {};
+    const topicSummary: Record<string, number> = {};
     const filterStats: Map<string, any> = new Map();
 
     for (const country of COUNTRIES) {
-      const allCountryVideos = allVideos.get(country)!;
-      topicSummary[country] = {};
+      const videos = allVideos.get(country)!;
+      topicSummary[country] = 0;
 
-      for (const period of PERIODS) {
-        // Calculate date range: [sinceDate, targetDate]
-        const since = new Date(targetDate);
-        since.setDate(since.getDate() - period);
+      if (videos.length === 0) continue;
+
+      {
         const sinceStr = since.toISOString().split("T")[0];
 
         // Filter videos within this period
