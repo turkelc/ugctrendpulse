@@ -270,20 +270,6 @@ serve(async (req) => {
       if (videos.length === 0) continue;
 
       {
-        const sinceStr = since.toISOString().split("T")[0];
-
-        // Filter videos within this period
-        const videos = allCountryVideos.filter(v => {
-          const fd = v.fetch_date;
-          return fd >= sinceStr && fd <= targetDate;
-        });
-
-        console.log(`${country} period=${period}: ${videos.length} videos in range ${sinceStr} to ${targetDate}`);
-
-        if (videos.length === 0) {
-          topicSummary[country][period] = 0;
-          continue;
-        }
 
         const kwCount: Map<string, number> = new Map();
         const kwViews: Map<string, number> = new Map();
