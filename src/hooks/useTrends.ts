@@ -167,12 +167,22 @@ export function useTrends() {
           .order("rank", { ascending: true })
           .limit(200);
 
-        const [ytRes, ttRes] = await Promise.all([ytPromise, ttPromise]);
+        const igPromise = supabase
+          .from("platform_trends")
+          .select("*")
+          .eq("platform", "instagram")
+          .eq("country_code", countryCode)
+          .eq("period", days)
+          .order("rank", { ascending: true })
+          .limit(200);
+
+        const [ytRes, ttRes, igRes] = await Promise.all([ytPromise, ttPromise, igPromise]);
 
         if (ytRes.error) throw new Error(ytRes.error.message);
         if (ttRes.error) throw new Error(ttRes.error.message);
+        if (igRes.error) throw new Error(igRes.error.message);
 
-        const combined = [...(ytRes.data || []), ...(ttRes.data || [])];
+        const combined = [...(ytRes.data || []), ...(ttRes.data || []), ...(igRes.data || [])];
         await processRows(combined, filters, countryCode);
         return;
       }
@@ -190,7 +200,7 @@ export function useTrends() {
         return;
       }
 
-      // TikTok — no fetch_date filter needed
+      // TikTok / Instagram — no fetch_date filter needed
       let query = supabase
         .from("platform_trends")
         .select("*")
