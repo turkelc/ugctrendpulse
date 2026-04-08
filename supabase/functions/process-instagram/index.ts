@@ -36,14 +36,19 @@ function parseViewCountFromCaption(caption: string): number {
   // Pattern: username username VIEW_COUNT rest...
   const match = caption.match(/^\S+\s+\S+\s+([\d.,]+)\s*(mil|mn|m|k|b)?\s/i);
   if (!match) return 0;
-  const numStr = match[1].replace(/,/g, ".");
-  const num = parseFloat(numStr);
-  if (isNaN(num)) return 0;
   const suffix = (match[2] || "").toLowerCase();
-  if (suffix === "m" || suffix === "mil" || suffix === "mn") return Math.round(num * 1_000_000);
-  if (suffix === "k") return Math.round(num * 1_000);
-  if (suffix === "b") return Math.round(num * 1_000_000_000);
-  // No suffix — if small number like 2.5, likely millions; if large like 208000, raw
+  const raw = match[1];
+  if (suffix) {
+    // Has unit suffix — treat dots/commas as decimal separator
+    const num = parseFloat(raw.replace(/,/g, "."));
+    if (isNaN(num)) return 0;
+    if (suffix === "m" || suffix === "mil" || suffix === "mn") return Math.round(num * 1_000_000);
+    if (suffix === "k") return Math.round(num * 1_000);
+    if (suffix === "b") return Math.round(num * 1_000_000_000);
+  }
+  // No suffix — commas are thousand separators, remove them and parse as integer
+  const num = parseFloat(raw.replace(/,/g, ""));
+  if (isNaN(num)) return 0;
   return Math.round(num);
 }
 
