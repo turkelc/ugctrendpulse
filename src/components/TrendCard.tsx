@@ -84,7 +84,7 @@ export function TrendCard({ trend }: TrendCardProps) {
         seen.add(id);
         return true;
       })
-      .slice(0, isInstagram ? 6 : 3);
+      .slice(0, 3);
   })();
   const topChannels = [...new Map(trend.relatedVideos.map((v) => [v.channel_title, v])).values()]
     .filter((video) => video.channel_title)
