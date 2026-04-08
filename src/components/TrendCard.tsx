@@ -69,9 +69,18 @@ export function TrendCard({ trend }: TrendCardProps) {
   const isTikTok = trend.platform === "tiktok";
   const isYouTube = trend.platform === "youtube";
 
-  const previewVideos = trend.relatedVideos
-    .filter((video) => (isTikTok ? video.url.includes("/video/") : Boolean(video.url)))
-    .slice(0, 3);
+  const previewVideos = (() => {
+    const seen = new Set<string>();
+    return trend.relatedVideos
+      .filter((video) => {
+        if (!(isTikTok ? video.url.includes("/video/") : Boolean(video.url))) return false;
+        const id = video.video_id || video.url;
+        if (seen.has(id)) return false;
+        seen.add(id);
+        return true;
+      })
+      .slice(0, 3);
+  })();
   const topChannels = [...new Map(trend.relatedVideos.map((v) => [v.channel_title, v])).values()]
     .filter((video) => video.channel_title)
     .slice(0, 4);
