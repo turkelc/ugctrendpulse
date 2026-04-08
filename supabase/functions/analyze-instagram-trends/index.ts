@@ -7,19 +7,28 @@ const corsHeaders = {
 };
 
 const BLACKLIST = new Set([
+  // Platform / engagement generics
   "fyp","viral","reels","trending","explore","foryou","instagram","shorts",
   "tiktok","video","like","follow","share","comment","instagood","explorepage",
+  "datespot","aesthetic","asmr","trendingreels","reelsviral","cumbakünefe",
+  "reelsinstagram","reelsvideo","reelsindia","viralreels","viralvideo","goviral",
+  "fypage","foryoupage","pour","pourtoi","parati","xyzbca","xyzabc","capcut",
+  "reelitfeelit","reelkarofeelkaro","fbreels","insta","instareels","instadaily",
+  "instapost","instagramreels","kesfet","kesif","kesifte","trend","fypシ",
+  "fyppage","fypviral",
+  // Old blacklist items
+  "reelsfeed","viralpost","instafood","instafit",
+  "photooftheday","picoftheday","throwback","tbt",
+  // Generic / lifestyle
   "food","foodie","recipe","cooking","baking","healthyfood","vegan",
   "foodphotography","homecooking","foodtok","yummy","restaurant","cafe","coffee",
   "fashion","ootd","outfit","streetwear","style","music","travel","sports",
   "gaming","beauty","skincare","makeup","fitness","gym","workout","motivation",
   "moda","yemek","spor","muzik","seyahat","araba","egitim","teknoloji",
-  "datespot","aesthetic","trendingreels","reelsviral","reelsinstagram",
-  "explorepage","reelsfeed","viralreels","viralvideo","viralpost",
-  "instadaily","instafood","instafit","photooftheday","picoftheday",
-  "throwback","tbt","lifestyle","inspiration","mindset","selflove",
+  "lifestyle","inspiration","mindset","selflove",
   "love","life","happy","fun","good","best","new","top","hot","cool",
   "amazing","awesome","beautiful","cute","nice","wow","lol","omg",
+  // Turkish scraping topics / generics
   "tatli","kahve","kahvalti","nepisirsem","vejetaryen","sagliklibeslenme",
   "tarif","yemektarifleri","datespot",
   "kesfet","keşfet","keşfetteyiz","işbirliği",
@@ -34,6 +43,34 @@ serve(async (req) => {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseKey);
+
+    // Build dynamic blacklist from hashtag_topics and usernames
+    const dynamicBlacklist = new Set(BLACKLIST);
+
+    const [topicsRes, usernamesRes] = await Promise.all([
+      supabase.from("instagram_reels").select("hashtag_topic").not("hashtag_topic", "is", null),
+      supabase.from("instagram_reels").select("username").not("username", "is", null),
+    ]);
+
+    // Collect all distinct hashtag_topics
+    if (topicsRes.data) {
+      const seen = new Set<string>();
+      for (const row of topicsRes.data) {
+        const t = (row.hashtag_topic as string).toLowerCase();
+        if (!seen.has(t)) { seen.add(t); dynamicBlacklist.add(t); }
+      }
+    }
+
+    // Collect all distinct usernames
+    if (usernamesRes.data) {
+      const seen = new Set<string>();
+      for (const row of usernamesRes.data) {
+        const u = (row.username as string).toLowerCase();
+        if (!seen.has(u)) { seen.add(u); dynamicBlacklist.add(u); }
+      }
+    }
+
+    console.log(`Dynamic blacklist size: ${dynamicBlacklist.size}`);
 
     // Fetch all instagram_reels
     let allReels: any[] = [];
@@ -75,7 +112,7 @@ serve(async (req) => {
 
       for (const raw of hashtags) {
         const kw = raw.replace(/^#/, "").toLowerCase().trim();
-        if (!kw || BLACKLIST.has(kw)) continue;
+        if (!kw || dynamicBlacklist.has(kw)) continue;
 
         const key = `${kw}||${category}||${country}`;
         const existing = map.get(key);
