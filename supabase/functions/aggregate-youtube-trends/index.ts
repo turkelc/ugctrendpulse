@@ -83,6 +83,7 @@ const HARD_BLACKLIST = new Set([
   "hakan","taner","caner","oğuz","polat","aras","yavuz","oğuzhan","gökhan","serhat","furkan","tuna",
   // Generic words too broad for trends
   "küçük","türk","büyük","güzel","fark","uçan","ta","kara","sevdiğimsensin",
+  "maçı","evi","atan","arkadaş","tarihi","garip","hoca","anı","kahkaha","yer","şarkı",
   // More Turkish names
   "kezban","atakan","kemal","sunal","kemal sunal",
   "nasıl","neden","çünkü","olan","oldu","olur","oluyor","değil","artık","zaten","hep","hiç","bile","sadece",
@@ -406,9 +407,15 @@ serve(async (req) => {
           "dı","di","du","dü","tı","ti","tu","tü",
           "ır","ir","ur","ür","ar","er","ma","me",
         ];
+        // Turkish noun suffixes — words ending with these are too generic
+        const TR_NOUN_SUFFIXES = ["leri","ları","sı","si","de","da"];
         function hasTurkishVerbSuffix(word: string): boolean {
           if (word.length <= 3) return false;
           return TR_VERB_SUFFIXES.some(s => word.endsWith(s));
+        }
+        function hasTurkishNounSuffix(word: string): boolean {
+          if (word.length <= 4) return false;
+          return TR_NOUN_SUFFIXES.some(s => word.endsWith(s));
         }
 
         let blacklisted = 0, channelBias = 0, channelName = 0, verbSuffix = 0, properNoun = 0, langFiltered = 0;
