@@ -22,6 +22,7 @@ const BLACKLIST = new Set([
   "amazing","awesome","beautiful","cute","nice","wow","lol","omg",
   "tatli","kahve","kahvalti","nepisirsem","vejetaryen","sagliklibeslenme",
   "tarif","yemektarifleri","datespot",
+  "kesfet","keşfet","keşfetteyiz","işbirliği",
 ]);
 
 serve(async (req) => {
