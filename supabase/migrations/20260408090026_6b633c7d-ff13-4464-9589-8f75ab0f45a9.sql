@@ -1,0 +1,1 @@
+DELETE FROM instagram_reels;
