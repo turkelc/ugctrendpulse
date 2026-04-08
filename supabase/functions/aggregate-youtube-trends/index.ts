@@ -198,6 +198,8 @@ function normalizeForComparison(s: string): string {
   return s.toLowerCase().replace(/[\s\p{P}\p{S}]+/gu, "");
 }
 
+const PERIODS = [7, 14, 30];
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -208,11 +210,19 @@ serve(async (req) => {
     const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseKey);
 
-    const today = new Date().toISOString().split("T")[0];
+    let targetDate: string;
+    try {
+      const body = await req.json();
+      targetDate = body?.target_date || new Date().toISOString().split("T")[0];
+    } catch {
+      targetDate = new Date().toISOString().split("T")[0];
+    }
 
-    console.log("=== AGGREGATE YOUTUBE TRENDS ===");
+    console.log(`=== AGGREGATE YOUTUBE TRENDS for ${targetDate} ===`);
 
-    const LITE_COLS = "video_id, title, tags, view_count, like_count, comment_count, thumbnail_url, channel_title, channel_id, category_id, published_at";
+    const LITE_COLS = "video_id, title, tags, view_count, like_count, comment_count, thumbnail_url, channel_title, channel_id, category_id, published_at, fetch_date";
+
+    // Fetch ALL videos once per country (we'll filter by date in memory per period)
     const allVideos: Map<string, any[]> = new Map();
 
     for (const country of COUNTRIES) {
@@ -228,288 +238,308 @@ serve(async (req) => {
             .range(offset, offset + 999);
           if (error) { console.error(`${table} fetch error:`, error.message); break; }
           if (!data || data.length === 0) break;
-          for (const v of data) { if (!dedupMap.has(v.video_id)) dedupMap.set(v.video_id, v); }
+          for (const v of data) {
+            const key = `${v.video_id}||${v.fetch_date}`;
+            if (!dedupMap.has(key)) dedupMap.set(key, v);
+          }
           offset += 1000;
           if (data.length < 1000) break;
         }
       }
 
       allVideos.set(country, [...dedupMap.values()]);
-      console.log(`${country}: ${dedupMap.size} unique videos for aggregation`);
+      console.log(`${country}: ${dedupMap.size} unique video-date entries loaded`);
     }
 
-    const topicSummary: Map<string, number> = new Map();
+    const topicSummary: Record<string, Record<number, number>> = {};
     const filterStats: Map<string, any> = new Map();
 
     for (const country of COUNTRIES) {
-      const videos = allVideos.get(country)!;
-      const kwCount: Map<string, number> = new Map();
-      const kwViews: Map<string, number> = new Map();
-      const kwEngagement: Map<string, number> = new Map();
-      const kwChannels: Map<string, Set<string>> = new Map();
-      const kwVideos: Map<string, {id:string,title:string,thumb:string,ch:string,chId:string,cat:string,pub:string|null,vc:number}[]> = new Map();
+      const allCountryVideos = allVideos.get(country)!;
+      topicSummary[country] = {};
 
-      for (const v of videos) {
-        const ngrams = extractNgramsFromVideo(v, false, country);
-        const unique = new Set(ngrams);
-        const ch = v.channel_title || "";
-        const chId = v.channel_id || "";
-        const lite = {id:v.video_id, title:v.title, thumb:v.thumbnail_url||"", ch, chId, cat:v.category_id||"", pub:v.published_at, vc:v.view_count||0};
-        const eng = (v.like_count||0) + (v.comment_count||0);
-        for (const kw of unique) {
-          kwCount.set(kw, (kwCount.get(kw)||0) + 1);
-          kwViews.set(kw, (kwViews.get(kw)||0) + (v.view_count||0));
-          kwEngagement.set(kw, (kwEngagement.get(kw)||0) + eng);
-          if (!kwChannels.has(kw)) kwChannels.set(kw, new Set());
-          const channelKey = chId || ch.toLowerCase();
-          if (channelKey) kwChannels.get(kw)!.add(channelKey);
-          if (!kwVideos.has(kw)) kwVideos.set(kw, []);
-          const arr = kwVideos.get(kw)!;
-          if (arr.length < 10) arr.push(lite);
-        }
-      }
+      for (const period of PERIODS) {
+        // Calculate date range: [sinceDate, targetDate]
+        const since = new Date(targetDate);
+        since.setDate(since.getDate() - period);
+        const sinceStr = since.toISOString().split("T")[0];
 
-      // Subsumption
-      const multiWordTopics = [...kwCount.keys()].filter(k => k.includes(" "));
-      const subsumed = new Set<string>();
-      for (const longer of multiWordTopics) {
-        const longerCount = kwCount.get(longer) || 0;
-        if (longerCount < 5) continue;
-        const words = longer.split(" ");
-        for (const word of words) {
-          const wordCount = kwCount.get(word) || 0;
-          if (wordCount > 0 && longerCount >= wordCount * 0.4) {
-            subsumed.add(word);
-          }
-        }
-      }
-      for (const longer of multiWordTopics) {
-        const parts = longer.split(" ");
-        if (parts.length !== 3) continue;
-        const longerCount = kwCount.get(longer) || 0;
-        if (longerCount < 5) continue;
-        const bi1 = `${parts[0]} ${parts[1]}`;
-        const bi2 = `${parts[1]} ${parts[2]}`;
-        for (const bi of [bi1, bi2]) {
-          const biCount = kwCount.get(bi) || 0;
-          if (biCount > 0 && longerCount >= biCount * 0.4) {
-            subsumed.add(bi);
-          }
-        }
-      }
-      console.log(`${country}: ${subsumed.size} topics subsumed by longer n-grams`);
-
-      // Turkish verb suffix filter
-      const TR_VERB_SUFFIXES = [
-        "madan","meden","yarak","yerek","maya","meye",
-        "acak","ecek","arak","erek","ınca","ince",
-        "ıyor","iyor","uyor","üyor",
-        "malı","meli","mayı","meyi",
-        "mak","mek",
-        "yın","yin","yun","yün",
-        "dı","di","du","dü","tı","ti","tu","tü",
-        "ır","ir","ur","ür","ar","er","ma","me",
-      ];
-      function hasTurkishVerbSuffix(word: string): boolean {
-        if (word.length <= 3) return false;
-        return TR_VERB_SUFFIXES.some(s => word.endsWith(s));
-      }
-
-      let blacklisted = 0, channelBias = 0, channelName = 0, verbSuffix = 0;
-
-      const filteredKws = [...kwCount.entries()]
-        .filter(([kw, count]) => {
-          const wordCount = kw.split(" ").length;
-          const minVideos = wordCount === 1 ? 15 : wordCount === 2 ? 5 : 3;
-          if (count < minVideos) return false;
-          if (subsumed.has(kw)) return false;
-
-          const words = kw.split(" ");
-          if (words.length === 1) {
-            if (HARD_BLACKLIST.has(kw) || SOFT_BLACKLIST.has(kw)) { blacklisted++; return false; }
-            for (const bl of HARD_BLACKLIST) {
-              if (bl.length >= 4 && kw.startsWith(bl) && kw !== bl) { blacklisted++; return false; }
-            }
-            for (const bl of SOFT_BLACKLIST) {
-              if (bl.length >= 4 && kw.startsWith(bl) && kw !== bl) { blacklisted++; return false; }
-            }
-          } else {
-            if (words.some(w => HARD_BLACKLIST.has(w))) { blacklisted++; return false; }
-            for (const bl of HARD_BLACKLIST) {
-              if (bl.includes(" ") && kw.includes(bl)) { blacklisted++; return false; }
-            }
-            if (SOFT_BLACKLIST.has(kw)) { blacklisted++; return false; }
-            for (const bl of SOFT_BLACKLIST) {
-              if (bl.includes(" ") && kw === bl) { blacklisted++; return false; }
-            }
-          }
-
-          if (country === "TR" && words.length <= 3) {
-            const lastWord = words[words.length - 1];
-            if (hasTurkishVerbSuffix(lastWord)) { verbSuffix++; return false; }
-          }
-
-          const channels = kwChannels.get(kw);
-          const minChannels = words.length >= 2 ? 5 : 3;
-          if (!channels || channels.size < minChannels) { channelBias++; return false; }
-
-          const normKw = normalizeForComparison(kw);
-          const vids = kwVideos.get(kw) || [];
-          const isChannelName = vids.some(v => {
-            const normCh = normalizeForComparison(v.ch);
-            return normCh.length > 0 && (normCh === normKw || normCh.includes(normKw) || normKw.includes(normCh));
-          });
-          if (isChannelName) { channelName++; return false; }
-
-          return true;
-        })
-        .sort((a, b) => (kwViews.get(b[0])||0) - (kwViews.get(a[0])||0));
-
-      filterStats.set(country, { blacklisted, channelBias, channelName, verbSuffix });
-      console.log(`${country} filters: ${blacklisted} blacklisted, ${channelBias} channel-bias, ${channelName} channel-name, ${verbSuffix} verb-suffix`);
-
-      // Video overlap deduplication
-      const topicVideoSets = new Map<string, Set<string>>();
-      for (const [kw] of filteredKws) {
-        const vids = kwVideos.get(kw) || [];
-        topicVideoSets.set(kw, new Set(vids.map(v => v.id)));
-      }
-      const overlapRemoved = new Set<string>();
-      const sortedForDedup = filteredKws.map(([kw]) => kw);
-      for (let i = 0; i < sortedForDedup.length; i++) {
-        if (overlapRemoved.has(sortedForDedup[i])) continue;
-        const setA = topicVideoSets.get(sortedForDedup[i])!;
-        for (let j = i + 1; j < sortedForDedup.length; j++) {
-          if (overlapRemoved.has(sortedForDedup[j])) continue;
-          const setB = topicVideoSets.get(sortedForDedup[j])!;
-          const minSize = Math.min(setA.size, setB.size);
-          if (minSize === 0) continue;
-          let shared = 0;
-          for (const id of setA) { if (setB.has(id)) shared++; }
-          const overlapRatio = shared / minSize;
-          if (overlapRatio > 0.6) {
-            const kwA = sortedForDedup[i];
-            const kwB = sortedForDedup[j];
-            const wordsA = kwA.split(" ").length;
-            const wordsB = kwB.split(" ").length;
-            if (wordsA > wordsB) { overlapRemoved.add(kwB); }
-            else if (wordsB > wordsA) { overlapRemoved.add(kwA); break; }
-            else {
-              if ((kwCount.get(kwA)||0) >= (kwCount.get(kwB)||0)) { overlapRemoved.add(kwB); }
-              else { overlapRemoved.add(kwA); break; }
-            }
-          }
-        }
-      }
-      let deduplicatedKws = filteredKws.filter(([kw]) => !overlapRemoved.has(kw));
-      console.log(`${country}: ${overlapRemoved.size} topics removed by video overlap dedup (${filteredKws.length} -> ${deduplicatedKws.length})`);
-
-      // Person-name filter for TR Entertainment
-      if (country === "TR") {
-        let personNameRemoved = 0;
-        const deduplicatedKwSet = new Set(deduplicatedKws.map(([kw]) => kw));
-        deduplicatedKws = deduplicatedKws.filter(([kw, count]) => {
-          const words = kw.split(" ");
-          if (words.length < 2) return true;
-          const vids = kwVideos.get(kw) || [];
-          if (vids.length === 0) return true;
-          const entCount = vids.filter(v => v.cat === "24").length;
-          if (entCount < vids.length * 0.8) return true;
-          const allWordsLowFreq = words.every(w => {
-            const unigramCount = kwCount.get(w) || 0;
-            return !deduplicatedKwSet.has(w) && unigramCount < count * 5;
-          });
-          if (allWordsLowFreq) { personNameRemoved++; return false; }
-          return true;
+        // Filter videos within this period
+        const videos = allCountryVideos.filter(v => {
+          const fd = v.fetch_date;
+          return fd >= sinceStr && fd <= targetDate;
         });
-        console.log(`TR: ${personNameRemoved} person-name n-grams removed`);
-      }
 
-      // Duplicate view_count filter for Entertainment
-      {
-        const seenEntViewCounts: { vc: number; kw: string }[] = [];
-        let dupViewRemoved = 0;
-        deduplicatedKws = deduplicatedKws.filter(([kw]) => {
-          const words = kw.split(" ");
-          if (words.length < 2) return true;
-          const vids = kwVideos.get(kw) || [];
-          const entCount = vids.filter(v => v.cat === "24").length;
-          if (entCount < vids.length * 0.7) return true;
-          const vc = kwViews.get(kw) || 0;
-          if (vc === 0) return true;
-          const isDup = seenEntViewCounts.some(s => {
-            const diff = Math.abs(s.vc - vc) / Math.max(s.vc, vc);
-            return diff < 0.05;
-          });
-          if (isDup) { dupViewRemoved++; return false; }
-          seenEntViewCounts.push({ vc, kw });
-          return true;
-        });
-        if (dupViewRemoved > 0) console.log(`${country}: ${dupViewRemoved} duplicate-viewcount Entertainment topics removed`);
-      }
+        console.log(`${country} period=${period}: ${videos.length} videos in range ${sinceStr} to ${targetDate}`);
 
-      // Delete existing youtube platform_trends for this country and today
-      const { error: delErr } = await supabase
-        .from("platform_trends")
-        .delete()
-        .eq("platform", "youtube")
-        .eq("country_code", country)
-        .eq("fetch_date", today);
-      if (delErr) console.error(`Delete error ${country}:`, delErr.message);
-
-      const topicsToInsert = deduplicatedKws.slice(0, 200);
-      topicSummary.set(country, topicsToInsert.length);
-
-      const rows = topicsToInsert.map(([kw, count], idx) => {
-        const vids = kwVideos.get(kw) || [];
-        const sorted = vids.sort((a, b) => b.vc - a.vc);
-        const chCounts: Record<string, number> = {};
-        const topVids: typeof sorted = [];
-        for (const v of sorted) {
-          const key = v.chId || v.ch.toLowerCase();
-          if ((chCounts[key] || 0) >= 2) continue;
-          chCounts[key] = (chCounts[key] || 0) + 1;
-          topVids.push(v);
-          if (topVids.length >= 6) break;
+        if (videos.length === 0) {
+          topicSummary[country][period] = 0;
+          continue;
         }
 
-        const relatedVideos = topVids.map(v => ({
-          video_id: v.id, title: v.title, thumbnail_url: v.thumb,
-          url: `https://www.youtube.com/watch?v=${v.id}`,
-          channel_title: v.ch,
-          channel_id: v.chId || null,
-          channel_url: v.chId ? `https://www.youtube.com/channel/${v.chId}` : (v.ch ? `https://www.youtube.com/@${v.ch.replace(/\s+/g, "")}` : ""),
-        }));
+        const kwCount: Map<string, number> = new Map();
+        const kwViews: Map<string, number> = new Map();
+        const kwEngagement: Map<string, number> = new Map();
+        const kwChannels: Map<string, Set<string>> = new Map();
+        const kwVideos: Map<string, {id:string,title:string,thumb:string,ch:string,chId:string,cat:string,pub:string|null,vc:number}[]> = new Map();
 
-        const catFreq: Record<string, number> = {};
-        for (const v of vids) { if (v.cat) catFreq[v.cat] = (catFreq[v.cat] || 0) + 1; }
-        const topCat = Object.entries(catFreq).sort((a, b) => b[1] - a[1])[0];
-        const category = topCat ? (CATEGORY_MAP[topCat[0]] || topCat[0]) : "General";
+        for (const v of videos) {
+          const ngrams = extractNgramsFromVideo(v, false, country);
+          const unique = new Set(ngrams);
+          const ch = v.channel_title || "";
+          const chId = v.channel_id || "";
+          const lite = {id:v.video_id, title:v.title, thumb:v.thumbnail_url||"", ch, chId, cat:v.category_id||"", pub:v.published_at, vc:v.view_count||0};
+          const eng = (v.like_count||0) + (v.comment_count||0);
+          for (const kw of unique) {
+            kwCount.set(kw, (kwCount.get(kw)||0) + 1);
+            kwViews.set(kw, (kwViews.get(kw)||0) + (v.view_count||0));
+            kwEngagement.set(kw, (kwEngagement.get(kw)||0) + eng);
+            if (!kwChannels.has(kw)) kwChannels.set(kw, new Set());
+            const channelKey = chId || ch.toLowerCase();
+            if (channelKey) kwChannels.get(kw)!.add(channelKey);
+            if (!kwVideos.has(kw)) kwVideos.set(kw, []);
+            const arr = kwVideos.get(kw)!;
+            if (arr.length < 10) arr.push(lite);
+          }
+        }
 
-        return {
-          platform: "youtube", country_code: country, topic: kw, category,
-          rank: idx + 1, video_count: count,
-          view_count: kwViews.get(kw) || 0,
-          engagement_count: kwEngagement.get(kw) || 0,
-          is_new: false, period: 7, related_videos: relatedVideos,
-          source_url: `https://www.youtube.com/results?search_query=${encodeURIComponent(kw)}`,
-          fetch_date: today, fetched_at: new Date().toISOString(),
-        };
-      });
+        // Subsumption
+        const multiWordTopics = [...kwCount.keys()].filter(k => k.includes(" "));
+        const subsumed = new Set<string>();
+        for (const longer of multiWordTopics) {
+          const longerCount = kwCount.get(longer) || 0;
+          if (longerCount < 5) continue;
+          const words = longer.split(" ");
+          for (const word of words) {
+            const wordCount = kwCount.get(word) || 0;
+            if (wordCount > 0 && longerCount >= wordCount * 0.4) {
+              subsumed.add(word);
+            }
+          }
+        }
+        for (const longer of multiWordTopics) {
+          const parts = longer.split(" ");
+          if (parts.length !== 3) continue;
+          const longerCount = kwCount.get(longer) || 0;
+          if (longerCount < 5) continue;
+          const bi1 = `${parts[0]} ${parts[1]}`;
+          const bi2 = `${parts[1]} ${parts[2]}`;
+          for (const bi of [bi1, bi2]) {
+            const biCount = kwCount.get(bi) || 0;
+            if (biCount > 0 && longerCount >= biCount * 0.4) {
+              subsumed.add(bi);
+            }
+          }
+        }
 
-      for (let i = 0; i < rows.length; i += 25) {
-        const batch = rows.slice(i, i + 25);
-        const { error } = await supabase.from("platform_trends").insert(batch);
-        if (error) console.error(`Insert error ${country}:`, error.message);
+        // Turkish verb suffix filter
+        const TR_VERB_SUFFIXES = [
+          "madan","meden","yarak","yerek","maya","meye",
+          "acak","ecek","arak","erek","ınca","ince",
+          "ıyor","iyor","uyor","üyor",
+          "malı","meli","mayı","meyi",
+          "mak","mek",
+          "yın","yin","yun","yün",
+          "dı","di","du","dü","tı","ti","tu","tü",
+          "ır","ir","ur","ür","ar","er","ma","me",
+        ];
+        function hasTurkishVerbSuffix(word: string): boolean {
+          if (word.length <= 3) return false;
+          return TR_VERB_SUFFIXES.some(s => word.endsWith(s));
+        }
+
+        let blacklisted = 0, channelBias = 0, channelName = 0, verbSuffix = 0;
+
+        const filteredKws = [...kwCount.entries()]
+          .filter(([kw, count]) => {
+            const wordCount = kw.split(" ").length;
+            const minVideos = wordCount === 1 ? 15 : wordCount === 2 ? 5 : 3;
+            if (count < minVideos) return false;
+            if (subsumed.has(kw)) return false;
+
+            const words = kw.split(" ");
+            if (words.length === 1) {
+              if (HARD_BLACKLIST.has(kw) || SOFT_BLACKLIST.has(kw)) { blacklisted++; return false; }
+              for (const bl of HARD_BLACKLIST) {
+                if (bl.length >= 4 && kw.startsWith(bl) && kw !== bl) { blacklisted++; return false; }
+              }
+              for (const bl of SOFT_BLACKLIST) {
+                if (bl.length >= 4 && kw.startsWith(bl) && kw !== bl) { blacklisted++; return false; }
+              }
+            } else {
+              if (words.some(w => HARD_BLACKLIST.has(w))) { blacklisted++; return false; }
+              for (const bl of HARD_BLACKLIST) {
+                if (bl.includes(" ") && kw.includes(bl)) { blacklisted++; return false; }
+              }
+              if (SOFT_BLACKLIST.has(kw)) { blacklisted++; return false; }
+              for (const bl of SOFT_BLACKLIST) {
+                if (bl.includes(" ") && kw === bl) { blacklisted++; return false; }
+              }
+            }
+
+            if (country === "TR" && words.length <= 3) {
+              const lastWord = words[words.length - 1];
+              if (hasTurkishVerbSuffix(lastWord)) { verbSuffix++; return false; }
+            }
+
+            const channels = kwChannels.get(kw);
+            const minChannels = words.length >= 2 ? 5 : 3;
+            if (!channels || channels.size < minChannels) { channelBias++; return false; }
+
+            const normKw = normalizeForComparison(kw);
+            const vids = kwVideos.get(kw) || [];
+            const isChannelName = vids.some(v => {
+              const normCh = normalizeForComparison(v.ch);
+              return normCh.length > 0 && (normCh === normKw || normCh.includes(normKw) || normKw.includes(normCh));
+            });
+            if (isChannelName) { channelName++; return false; }
+
+            return true;
+          })
+          .sort((a, b) => (kwViews.get(b[0])||0) - (kwViews.get(a[0])||0));
+
+        if (period === 7) filterStats.set(country, { blacklisted, channelBias, channelName, verbSuffix });
+
+        // Video overlap deduplication
+        const topicVideoSets = new Map<string, Set<string>>();
+        for (const [kw] of filteredKws) {
+          const vids = kwVideos.get(kw) || [];
+          topicVideoSets.set(kw, new Set(vids.map(v => v.id)));
+        }
+        const overlapRemoved = new Set<string>();
+        const sortedForDedup = filteredKws.map(([kw]) => kw);
+        for (let i = 0; i < sortedForDedup.length; i++) {
+          if (overlapRemoved.has(sortedForDedup[i])) continue;
+          const setA = topicVideoSets.get(sortedForDedup[i])!;
+          for (let j = i + 1; j < sortedForDedup.length; j++) {
+            if (overlapRemoved.has(sortedForDedup[j])) continue;
+            const setB = topicVideoSets.get(sortedForDedup[j])!;
+            const minSize = Math.min(setA.size, setB.size);
+            if (minSize === 0) continue;
+            let shared = 0;
+            for (const id of setA) { if (setB.has(id)) shared++; }
+            const overlapRatio = shared / minSize;
+            if (overlapRatio > 0.6) {
+              const kwA = sortedForDedup[i];
+              const kwB = sortedForDedup[j];
+              const wordsA = kwA.split(" ").length;
+              const wordsB = kwB.split(" ").length;
+              if (wordsA > wordsB) { overlapRemoved.add(kwB); }
+              else if (wordsB > wordsA) { overlapRemoved.add(kwA); break; }
+              else {
+                if ((kwCount.get(kwA)||0) >= (kwCount.get(kwB)||0)) { overlapRemoved.add(kwB); }
+                else { overlapRemoved.add(kwA); break; }
+              }
+            }
+          }
+        }
+        let deduplicatedKws = filteredKws.filter(([kw]) => !overlapRemoved.has(kw));
+
+        // Person-name filter for TR Entertainment
+        if (country === "TR") {
+          const deduplicatedKwSet = new Set(deduplicatedKws.map(([kw]) => kw));
+          deduplicatedKws = deduplicatedKws.filter(([kw, count]) => {
+            const words = kw.split(" ");
+            if (words.length < 2) return true;
+            const vids = kwVideos.get(kw) || [];
+            if (vids.length === 0) return true;
+            const entCount = vids.filter(v => v.cat === "24").length;
+            if (entCount < vids.length * 0.8) return true;
+            const allWordsLowFreq = words.every(w => {
+              const unigramCount = kwCount.get(w) || 0;
+              return !deduplicatedKwSet.has(w) && unigramCount < count * 5;
+            });
+            if (allWordsLowFreq) return false;
+            return true;
+          });
+        }
+
+        // Duplicate view_count filter for Entertainment
+        {
+          const seenEntViewCounts: { vc: number; kw: string }[] = [];
+          deduplicatedKws = deduplicatedKws.filter(([kw]) => {
+            const words = kw.split(" ");
+            if (words.length < 2) return true;
+            const vids = kwVideos.get(kw) || [];
+            const entCount = vids.filter(v => v.cat === "24").length;
+            if (entCount < vids.length * 0.7) return true;
+            const vc = kwViews.get(kw) || 0;
+            if (vc === 0) return true;
+            const isDup = seenEntViewCounts.some(s => {
+              const diff = Math.abs(s.vc - vc) / Math.max(s.vc, vc);
+              return diff < 0.05;
+            });
+            if (isDup) return false;
+            seenEntViewCounts.push({ vc, kw });
+            return true;
+          });
+        }
+
+        // Delete existing youtube platform_trends for this country, date, and period
+        const { error: delErr } = await supabase
+          .from("platform_trends")
+          .delete()
+          .eq("platform", "youtube")
+          .eq("country_code", country)
+          .eq("fetch_date", targetDate)
+          .eq("period", period);
+        if (delErr) console.error(`Delete error ${country} p${period}:`, delErr.message);
+
+        const topicsToInsert = deduplicatedKws.slice(0, 200);
+        topicSummary[country][period] = topicsToInsert.length;
+
+        const rows = topicsToInsert.map(([kw, count], idx) => {
+          const vids = kwVideos.get(kw) || [];
+          const sorted = vids.sort((a, b) => b.vc - a.vc);
+          const chCounts: Record<string, number> = {};
+          const topVids: typeof sorted = [];
+          for (const v of sorted) {
+            const key = v.chId || v.ch.toLowerCase();
+            if ((chCounts[key] || 0) >= 2) continue;
+            chCounts[key] = (chCounts[key] || 0) + 1;
+            topVids.push(v);
+            if (topVids.length >= 6) break;
+          }
+
+          const relatedVideos = topVids.map(v => ({
+            video_id: v.id, title: v.title, thumbnail_url: v.thumb,
+            url: `https://www.youtube.com/watch?v=${v.id}`,
+            channel_title: v.ch,
+            channel_id: v.chId || null,
+            channel_url: v.chId ? `https://www.youtube.com/channel/${v.chId}` : (v.ch ? `https://www.youtube.com/@${v.ch.replace(/\s+/g, "")}` : ""),
+          }));
+
+          const catFreq: Record<string, number> = {};
+          for (const v of vids) { if (v.cat) catFreq[v.cat] = (catFreq[v.cat] || 0) + 1; }
+          const topCat = Object.entries(catFreq).sort((a, b) => b[1] - a[1])[0];
+          const category = topCat ? (CATEGORY_MAP[topCat[0]] || topCat[0]) : "General";
+
+          return {
+            platform: "youtube", country_code: country, topic: kw, category,
+            rank: idx + 1, video_count: count,
+            view_count: kwViews.get(kw) || 0,
+            engagement_count: kwEngagement.get(kw) || 0,
+            is_new: false, period, related_videos: relatedVideos,
+            source_url: `https://www.youtube.com/results?search_query=${encodeURIComponent(kw)}`,
+            fetch_date: targetDate, fetched_at: new Date().toISOString(),
+          };
+        });
+
+        for (let i = 0; i < rows.length; i += 25) {
+          const batch = rows.slice(i, i + 25);
+          const { error } = await supabase.from("platform_trends").insert(batch);
+          if (error) console.error(`Insert error ${country} p${period}:`, error.message);
+        }
+        console.log(`${country} period=${period}: ${rows.length} topics inserted`);
       }
-      console.log(`${country}: ${rows.length} topics inserted`);
     }
 
     const totalAll = [...allVideos.values()].reduce((s, v) => s + v.length, 0);
     const summary = {
       success: true,
+      target_date: targetDate,
       total_unique_videos: totalAll,
-      topics_per_country: Object.fromEntries(topicSummary),
+      topics_per_country: topicSummary,
       filter_stats: Object.fromEntries(filterStats),
     };
 
