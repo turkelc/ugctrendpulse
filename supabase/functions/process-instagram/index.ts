@@ -111,9 +111,32 @@ const CATEGORY_MAP: Record<string, string> = {
   isbirligi: "Advertisement", sponsorlu: "Advertisement", tanitim: "Advertisement",
 };
 
+const TR_HASHTAGS = new Set([
+  "moda","kombin","sokakmodasi","sporayakkabi","stil","tarz","giyim","aksesuar","hazirlan","kadinmodasi","gununkombini","stilonerisi",
+  "ciltbakimi","makyaj","guzellik","oje","manikur","sacbakimi","kozmetik","sacmodeli","bakim",
+  "kopek","kedi","evcilhayvan","yavrukopek","yavrukedi","hayvansevgisi","patidostu",
+  "oyun","mobiloyun","valorantturkish","yayinci","konsol",
+  "turkdizileri","turkdizi","dizi","film","filmonerisi","dizionerisi","kanald","nowtv","magazin","tiyatro","sinema","oyuncu",
+  "yemek","yemektarifleri","tarif","kahve","kahvalti","tatli","nepisirsem","vejetaryen","sagliklibeslenme",
+  "turkcemuzik","muzik","sarki","turkcerap","canlimuzik","konser","sanatci","sarkici","yenisarki",
+  "seyahat","gezi","tatil","gezgin","gezilecekyerler","gezirehberi","rotalar","yolculuk","tur","doga",
+  "spor","futbolcu","superlig","basketbol","motivasyon","kosu","antrenman","sporsalonu","sporcu","zayiflama","diyet","saglikliyasam","vucutgelistirme",
+  "araba","otomobil","motorsiklet","surucu","modifiye","elektrikliaraba","kamyon","trafik",
+  "egitim","ogrenci","ders","bilgi","tarih","okul","universite","sinav","kutuphane",
+  "kendinyap","elisi","evdekorasyon","pratik","dekorasyon","tasarim","pratikbilgiler",
+  "gunluk","yasam","ilham","aile","hikaye",
+  "teknoloji","yapayzeka","yazilim","bilisim","bilim","uzay","inovasyon","girisim","robot","kodlama",
+  "reklam","reklamdegil","isbirligi","sponsorlu","tanitim",
+]);
+
 function mapCategory(topic: string | null): string | null {
   if (!topic) return null;
   return CATEGORY_MAP[topic.toLowerCase()] || null;
+}
+
+function mapCountry(topic: string | null): string {
+  if (!topic) return "US";
+  return TR_HASHTAGS.has(topic.toLowerCase()) ? "TR" : "US";
 }
 
 function parseViewCountFromCaption(caption: string): number {
