@@ -153,26 +153,20 @@ export function useTrends() {
       if (filters.platform === "all") {
         const ytFetchDate = await getLatestYoutubeFetchDate(countryCode, days);
 
-        const queries: Promise<any>[] = [];
+        const ytPromise = ytFetchDate
+          ? buildYoutubeQuery(countryCode, days, ytFetchDate, filters.industry)
+          : Promise.resolve({ data: [] as any[], error: null });
 
-        if (ytFetchDate) {
-          queries.push(buildYoutubeQuery(countryCode, days, ytFetchDate, filters.industry));
-        } else {
-          queries.push(Promise.resolve({ data: [], error: null }));
-        }
+        const ttPromise = supabase
+          .from("platform_trends")
+          .select("*")
+          .eq("platform", "tiktok")
+          .eq("country_code", countryCode)
+          .eq("period", days)
+          .order("rank", { ascending: true })
+          .limit(200);
 
-        queries.push(
-          supabase
-            .from("platform_trends")
-            .select("*")
-            .eq("platform", "tiktok")
-            .eq("country_code", countryCode)
-            .eq("period", days)
-            .order("rank", { ascending: true })
-            .limit(200)
-        );
-
-        const [ytRes, ttRes] = await Promise.all(queries);
+        const [ytRes, ttRes] = await Promise.all([ytPromise, ttPromise]);
 
         if (ytRes.error) throw new Error(ytRes.error.message);
         if (ttRes.error) throw new Error(ttRes.error.message);
