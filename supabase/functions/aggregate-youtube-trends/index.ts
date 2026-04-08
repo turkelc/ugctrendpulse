@@ -91,7 +91,9 @@ const HARD_BLACKLIST = new Set([
   "nasıl","neden","çünkü","olan","oldu","olur","oluyor","değil","artık","zaten","hep","hiç","bile","sadece",
   "yani","şimdi","sonra","önce","hem","ya","ki","mi","mı","mu","mü","reklam","satisfying",
   // Generic English words
-  "off","end","bigger",
+  "off","end","bigger","trailer",
+  // Turkish TV/media channels and generic terms
+  "show tv","kanald","tv8","star","now","röportaj","belgeseli","ikinci","durum","dinle",
   // Content/production terms
   "bölüm","sezon","yeni","video","izle","full","official","hd","ft","feat","prod","mix","cover","live","tour","vs","ep","pt"
 ]);
