@@ -77,6 +77,8 @@ const IG_KEYWORD_BLACKLIST = new Set([
   "reels","reel","instagram","tiktok","shorts","fyp","viral","trending","foryoupage",
   "instagood","explorepage","keşfet","keşfetteyiz","kesfet","kesfetteyiz","funny","viralvideos"
 ].map(normalizeKeyword));
+
+console.log(`Instagram keyword blacklist loaded: ${IG_KEYWORD_BLACKLIST.size} entries`);
 ...
     // Filter out blacklisted keywords before processing
     const beforeFilter = allTrends.length;
