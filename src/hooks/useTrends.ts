@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { PlatformTrend, TrendFilters, Platform } from "@/types/trends";
+import { assignTrendStates } from "@/lib/trendState";
 
 const COUNTRY_MAP: Record<string, string> = {
   "United States": "US",
@@ -11,18 +12,9 @@ const COUNTRY_MAP: Record<string, string> = {
 };
 
 const SCRIPT_RULES = [
-  {
-    pattern: /\p{Script=Cyrillic}/u,
-    allowedCountries: new Set(["RU", "UA", "BY", "KZ"]),
-  },
-  {
-    pattern: /\p{Script=Arabic}/u,
-    allowedCountries: new Set(["SA", "AE", "EG", "IR", "IQ", "JO", "LB", "MA", "DZ", "TN", "QA", "KW", "OM", "BH", "YE", "SY", "PS"]),
-  },
-  {
-    pattern: /\p{Script=Hebrew}/u,
-    allowedCountries: new Set(["IL"]),
-  },
+  { pattern: /\p{Script=Cyrillic}/u, allowedCountries: new Set(["RU", "UA", "BY", "KZ"]) },
+  { pattern: /\p{Script=Arabic}/u, allowedCountries: new Set(["SA", "AE", "EG", "IR", "IQ", "JO", "LB", "MA", "DZ", "TN", "QA", "KW", "OM", "BH", "YE", "SY", "PS"]) },
+  { pattern: /\p{Script=Hebrew}/u, allowedCountries: new Set(["IL"]) },
 ] as const;
 
 const isTopicAllowedForCountry = (topic: unknown, countryCode: string) => {
@@ -31,6 +23,30 @@ const isTopicAllowedForCountry = (topic: unknown, countryCode: string) => {
     ({ pattern, allowedCountries }) => !pattern.test(topic) || allowedCountries.has(countryCode),
   );
 };
+
+// Frontend keyword blacklist - filter these out from display
+const FRONTEND_BLACKLIST_EXACT = new Set([
+  "kesfet", "viral", "trend", "trends", "trending", "keşfet", "keşfetteyiz", "kesfetteyiz",
+]);
+const FRONTEND_BLACKLIST_PREFIXES = ["keşfet", "kesfet", "viral", "trend"];
+
+function normalizeTurkish(s: string): string {
+  return s.replace(/ö/g, "o").replace(/ü/g, "u").replace(/ş/g, "s")
+    .replace(/ğ/g, "g").replace(/ı/g, "i").replace(/ç/g, "c")
+    .replace(/Ö/g, "O").replace(/Ü/g, "U").replace(/Ş/g, "S")
+    .replace(/Ğ/g, "G").replace(/İ/g, "I").replace(/Ç/g, "C");
+}
+
+function isBlacklistedKeyword(topic: string): boolean {
+  const lower = topic.toLocaleLowerCase("tr-TR").trim();
+  const normalized = normalizeTurkish(lower);
+  if (FRONTEND_BLACKLIST_EXACT.has(lower) || FRONTEND_BLACKLIST_EXACT.has(normalized)) return true;
+  for (const prefix of FRONTEND_BLACKLIST_PREFIXES) {
+    const normPrefix = normalizeTurkish(prefix);
+    if (lower.startsWith(prefix) || normalized.startsWith(normPrefix)) return true;
+  }
+  return false;
+}
 
 const normalizeTrendingHistogram = (histogram: unknown): number[] => {
   if (!Array.isArray(histogram)) return [];
@@ -51,15 +67,8 @@ export function useTrends() {
   const [categories, setCategories] = useState<string[]>([]);
 
   const fetchCategories = async (countryCode: string, platform: Platform) => {
-    let query = supabase
-      .from("platform_trends")
-      .select("category")
-      .eq("country_code", countryCode);
-
-    if (platform !== "all") {
-      query = query.eq("platform", platform);
-    }
-
+    let query = supabase.from("platform_trends").select("category").eq("country_code", countryCode);
+    if (platform !== "all") query = query.eq("platform", platform);
     const { data } = await query;
     if (data) {
       const unique = [...new Set(data.map((r) => r.category).filter(Boolean))] as string[];
@@ -153,6 +162,43 @@ export function useTrends() {
     return q;
   };
 
+  const fetchRankHistory = async (
+    topics: string[],
+    countryCode: string,
+    period: number,
+    platform?: string,
+  ): Promise<Map<string, { date: string; rank: number }[]>> => {
+    const result = new Map<string, { date: string; rank: number }[]>();
+    if (topics.length === 0) return result;
+
+    let offset = 0;
+    const allRows: any[] = [];
+    while (true) {
+      let q = supabase
+        .from("platform_trends")
+        .select("topic, fetch_date, rank, platform")
+        .eq("country_code", countryCode)
+        .eq("period", period)
+        .in("topic", topics)
+        .order("fetch_date", { ascending: true })
+        .range(offset, offset + 999);
+      if (platform) q = q.eq("platform", platform);
+      const { data, error } = await q;
+      if (error || !data || data.length === 0) break;
+      allRows.push(...data);
+      offset += 1000;
+      if (data.length < 1000) break;
+    }
+
+    for (const row of allRows) {
+      const key = `${row.platform}::${row.topic}`;
+      if (!result.has(key)) result.set(key, []);
+      result.get(key)!.push({ date: row.fetch_date, rank: row.rank ?? 0 });
+    }
+
+    return result;
+  };
+
   const analyzeTrends = async (filters: TrendFilters) => {
     setIsLoading(true);
     setError(null);
@@ -203,11 +249,7 @@ export function useTrends() {
           return;
         }
         const { data, error: dbError } = await buildLatestPlatformQuery(
-          filters.platform,
-          countryCode,
-          days,
-          latestFetchDate,
-          filters.industry,
+          filters.platform, countryCode, days, latestFetchDate, filters.industry,
         );
         if (dbError) throw new Error(dbError.message);
         await processRows(data, filters, countryCode);
@@ -239,41 +281,6 @@ export function useTrends() {
     }
   };
 
-  const fetchYoutubeRankHistory = async (
-    topics: string[],
-    countryCode: string,
-    period: number
-  ): Promise<Map<string, { date: string; rank: number }[]>> => {
-    const result = new Map<string, { date: string; rank: number }[]>();
-    if (topics.length === 0) return result;
-
-    let offset = 0;
-    const allRows: any[] = [];
-    while (true) {
-      const { data, error } = await supabase
-        .from("platform_trends")
-        .select("topic, fetch_date, rank")
-        .eq("platform", "youtube")
-        .eq("country_code", countryCode)
-        .eq("period", period)
-        .in("topic", topics)
-        .order("fetch_date", { ascending: true })
-        .range(offset, offset + 999);
-      if (error || !data || data.length === 0) break;
-      allRows.push(...data);
-      offset += 1000;
-      if (data.length < 1000) break;
-    }
-
-    for (const row of allRows) {
-      const key = row.topic as string;
-      if (!result.has(key)) result.set(key, []);
-      result.get(key)!.push({ date: row.fetch_date, rank: row.rank ?? 0 });
-    }
-
-    return result;
-  };
-
   const processRows = async (data: any[] | null, filters: TrendFilters, countryCode: string) => {
     let rows = data;
     if (!rows || rows.length === 0) {
@@ -285,9 +292,9 @@ export function useTrends() {
     rows = rows.filter((row) => {
       if (row.country_code !== countryCode) return false;
       if (filters.platform !== "all" && row.platform !== filters.platform) return false;
-      if (row.platform === "tiktok" && !isTopicAllowedForCountry(row.topic, row.country_code ?? countryCode)) {
-        return false;
-      }
+      if (row.platform === "tiktok" && !isTopicAllowedForCountry(row.topic, row.country_code ?? countryCode)) return false;
+      // Frontend blacklist
+      if (isBlacklistedKeyword(row.topic)) return false;
       return true;
     });
 
@@ -319,16 +326,27 @@ export function useTrends() {
     mapped = mapped.map((t, i) => ({ ...t, rank: i + 1 }));
     mapped = mapped.slice(0, 50);
 
-    const ytTopics = mapped.filter((t) => t.platform === "youtube").map((t) => t.topic);
-    if (ytTopics.length > 0) {
-      const days = parseInt(filters.period, 10);
-      const historyMap = await fetchYoutubeRankHistory(ytTopics, countryCode, days);
+    // Fetch rank history for all topics (for trend state calculation)
+    const days = parseInt(filters.period, 10);
+    const allTopics = mapped.map((t) => t.topic);
+    if (allTopics.length > 0) {
+      const historyMap = await fetchRankHistory(allTopics, countryCode, days);
       mapped = mapped.map((t) => {
-        if (t.platform === "youtube" && historyMap.has(t.topic)) {
-          return { ...t, rankHistory: historyMap.get(t.topic)! };
+        const key = `${t.platform}::${t.topic}`;
+        if (historyMap.has(key)) {
+          return { ...t, rankHistory: historyMap.get(key)! };
         }
         return t;
       });
+    }
+
+    // Assign trend states
+    mapped = assignTrendStates(mapped);
+
+    // Apply state filters
+    const stateFilters = filters.stateFilters || [];
+    if (stateFilters.length > 0) {
+      mapped = mapped.filter((t) => t.trendState && stateFilters.includes(t.trendState));
     }
 
     setTrends(mapped);
