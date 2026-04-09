@@ -1,4 +1,5 @@
 import { TrendCard } from "./TrendCard";
+import { AdPlaceholder } from "./AdPlaceholder";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertCircle, Sparkles } from "lucide-react";
 import { useI18n } from "@/i18n/I18nContext";
@@ -79,11 +80,27 @@ export function TrendGrid({ trends, isLoading, error, hasSearched }: TrendGridPr
     );
   }
 
+  // Insert ad rows after every 6 trend cards
+  const items: React.ReactNode[] = [];
+  let adIndex = 0;
+
+  for (let i = 0; i < trends.length; i++) {
+    const trend = trends[i];
+    items.push(
+      <TrendCard key={`${trend.platform}-${trend.topic}-${trend.rank}`} trend={trend} />
+    );
+
+    // After every 6th card, insert 3 ad placeholders (filling a full row)
+    if ((i + 1) % 6 === 0) {
+      items.push(<AdPlaceholder key={`ad-${adIndex++}`} />);
+      items.push(<AdPlaceholder key={`ad-${adIndex++}`} />);
+      items.push(<AdPlaceholder key={`ad-${adIndex++}`} />);
+    }
+  }
+
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {trends.map((trend) => (
-        <TrendCard key={`${trend.platform}-${trend.topic}-${trend.rank}`} trend={trend} />
-      ))}
+      {items}
     </div>
   );
 }
