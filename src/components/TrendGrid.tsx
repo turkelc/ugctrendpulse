@@ -3,6 +3,7 @@ import { AdPlaceholder } from "./AdPlaceholder";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertCircle, Sparkles } from "lucide-react";
 import { useI18n } from "@/i18n/I18nContext";
+import { useIsMobile } from "@/hooks/use-mobile";
 import type { PlatformTrend } from "@/types/trends";
 
 interface TrendGridProps {
@@ -33,6 +34,7 @@ function TrendCardSkeleton() {
 
 export function TrendGrid({ trends, isLoading, error, hasSearched }: TrendGridProps) {
   const { t } = useI18n();
+  const isMobile = useIsMobile();
 
   if (isLoading) {
     return (
@@ -80,21 +82,34 @@ export function TrendGrid({ trends, isLoading, error, hasSearched }: TrendGridPr
     );
   }
 
-  // Insert ad rows after every 6 trend cards
   const items: React.ReactNode[] = [];
   let adIndex = 0;
 
-  for (let i = 0; i < trends.length; i++) {
-    const trend = trends[i];
-    items.push(
-      <TrendCard key={`${trend.platform}-${trend.topic}-${trend.rank}`} trend={trend} />
-    );
-
-    // After every 6th card, insert 3 ad placeholders (filling a full row)
-    if ((i + 1) % 6 === 0) {
-      items.push(<AdPlaceholder key={`ad-${adIndex++}`} />);
-      items.push(<AdPlaceholder key={`ad-${adIndex++}`} />);
-      items.push(<AdPlaceholder key={`ad-${adIndex++}`} />);
+  if (isMobile) {
+    // Mobile: single ad after every 5th card + banner at bottom
+    for (let i = 0; i < trends.length; i++) {
+      const trend = trends[i];
+      items.push(
+        <TrendCard key={`${trend.platform}-${trend.topic}-${trend.rank}`} trend={trend} />
+      );
+      if ((i + 1) % 5 === 0) {
+        items.push(<AdPlaceholder key={`ad-${adIndex++}`} />);
+      }
+    }
+    // Bottom banner
+    items.push(<AdPlaceholder key={`ad-banner-bottom`} variant="banner" />);
+  } else {
+    // Desktop: 3 ad placeholders after every 6 cards
+    for (let i = 0; i < trends.length; i++) {
+      const trend = trends[i];
+      items.push(
+        <TrendCard key={`${trend.platform}-${trend.topic}-${trend.rank}`} trend={trend} />
+      );
+      if ((i + 1) % 6 === 0) {
+        items.push(<AdPlaceholder key={`ad-${adIndex++}`} />);
+        items.push(<AdPlaceholder key={`ad-${adIndex++}`} />);
+        items.push(<AdPlaceholder key={`ad-${adIndex++}`} />);
+      }
     }
   }
 

@@ -120,7 +120,7 @@ export function TrendFilters({ filters, onFiltersChange, categories }: TrendFilt
       </div>
 
       {/* Trend State Toggles */}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 pt-2 border-t border-border/30">
         {ALL_STATES.map((state) => {
           const cfg = TREND_STATE_CONFIG[state];
           const isActive = activeStates.includes(state);
@@ -133,13 +133,13 @@ export function TrendFilters({ filters, onFiltersChange, categories }: TrendFilt
               onClick={() => toggleState(state)}
               className="flex items-center gap-1.5 h-8 px-3 rounded-full text-xs font-semibold transition-all border"
               style={{
-                borderColor: cfg.color,
+                borderColor: isActive ? cfg.color : `${cfg.color}60`,
                 backgroundColor: isActive ? cfg.color : "transparent",
-                color: isActive ? "#fff" : cfg.color,
+                color: isActive ? "#fff" : `${cfg.color}90`,
                 boxShadow: isActive ? `0 0 12px ${cfg.color}40` : "none",
               }}
             >
-              <span>{cfg.emoji}</span>
+              <span style={{ opacity: isActive ? 1 : 0.4 }}>{cfg.emoji}</span>
               {label}
             </button>
           );
