@@ -18,8 +18,12 @@ export function LanguageSwitcher() {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="flex items-center gap-1 text-2xl h-9 px-2 rounded-md hover:bg-accent transition-colors outline-none">
-        <span>{current.flag}</span>
+      <DropdownMenuTrigger className="flex items-center gap-1.5 h-9 px-2 rounded-md hover:bg-accent transition-colors outline-none">
+        <img
+          src={`https://flagcdn.com/w40/${current.locale === "en" ? "us" : "tr"}.png`}
+          alt={current.label}
+          className="w-6 h-4 rounded-sm object-cover"
+        />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         {FLAG_OPTIONS.map((o) => (
@@ -28,7 +32,11 @@ export function LanguageSwitcher() {
             onClick={() => setLocale(o.locale)}
             className="gap-2 text-base cursor-pointer"
           >
-            <span className="text-xl">{o.flag}</span>
+            <img
+              src={`https://flagcdn.com/w40/${o.locale === "en" ? "us" : "tr"}.png`}
+              alt={o.label}
+              className="w-6 h-4 rounded-sm object-cover"
+            />
             <span>{o.label}</span>
           </DropdownMenuItem>
         ))}

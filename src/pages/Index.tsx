@@ -7,6 +7,7 @@ import { useTrends } from "@/hooks/useTrends";
 import { useI18n } from "@/i18n/I18nContext";
 import type { TrendFilters as TrendFiltersType } from "@/types/trends";
 import { Sparkles, Zap } from "lucide-react";
+import { Link } from "react-router-dom";
 
 const COUNTRY_MAP: Record<string, string> = {
   "United States": "US",
@@ -113,8 +114,12 @@ export default function Index() {
       </main>
 
       <footer className="border-t border-border/50 py-6 mt-12">
-        <div className="container text-center text-sm text-muted-foreground">
+        <div className="container flex items-center justify-center gap-4 text-sm text-muted-foreground">
           <p>{t("footer.text")}</p>
+          <span>•</span>
+          <Link to="/privacy" className="hover:text-foreground transition-colors">
+            {locale === "tr" ? "Gizlilik Politikası" : "Privacy Policy"}
+          </Link>
         </div>
       </footer>
     </div>
