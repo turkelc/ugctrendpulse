@@ -6,8 +6,9 @@ import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { useTrends } from "@/hooks/useTrends";
 import { useI18n } from "@/i18n/I18nContext";
 import type { TrendFilters as TrendFiltersType } from "@/types/trends";
-import { Sparkles, Zap } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import { Link } from "react-router-dom";
+import trendzoneLogo from "@/assets/trendzone-logo-final.png";
 
 const COUNTRY_MAP: Record<string, string> = {
   "United States": "US",
