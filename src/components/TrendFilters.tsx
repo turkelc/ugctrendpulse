@@ -1,5 +1,5 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { COUNTRIES, PERIODS, type TrendFilters as TrendFiltersType, type Platform } from "@/types/trends";
+import { PERIODS, type TrendFilters as TrendFiltersType, type Platform } from "@/types/trends";
 import { useI18n } from "@/i18n/I18nContext";
 import { Flame } from "lucide-react";
 
@@ -17,12 +17,17 @@ const PLATFORMS: { label: string; value: Platform }[] = [
 ];
 
 export function TrendFilters({ filters, onFiltersChange, categories }: TrendFiltersProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
 
   const categoryOptions = ["All Categories", ...categories];
 
+  const turkishCountries = [
+    { label: "Türkiye", value: "Turkey" },
+    { label: "Global", value: "United States" },
+  ];
+
   return (
-    <div className="grid gap-4 sm:grid-cols-5 items-end">
+    <div className={`grid gap-4 items-end ${locale === "tr" ? "sm:grid-cols-5" : "sm:grid-cols-4"}`}>
       {/* Platform */}
       <div className="space-y-2">
         <label className="text-sm font-medium text-muted-foreground">{t("filters.platform")}</label>
@@ -41,23 +46,25 @@ export function TrendFilters({ filters, onFiltersChange, categories }: TrendFilt
         </Select>
       </div>
 
-      {/* Country */}
-      <div className="space-y-2">
-        <label className="text-sm font-medium text-muted-foreground">{t("filters.country")}</label>
-        <Select
-          value={filters.country}
-          onValueChange={(value) => onFiltersChange({ ...filters, country: value })}
-        >
-          <SelectTrigger className="bg-secondary border-border">
-            <SelectValue placeholder={t("filters.selectCountry")} />
-          </SelectTrigger>
-          <SelectContent>
-            {COUNTRIES.map((c) => (
-              <SelectItem key={c} value={c}>{c}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+      {/* Country - only show for Turkish locale */}
+      {locale === "tr" && (
+        <div className="space-y-2">
+          <label className="text-sm font-medium text-muted-foreground">{t("filters.country")}</label>
+          <Select
+            value={filters.country}
+            onValueChange={(value) => onFiltersChange({ ...filters, country: value })}
+          >
+            <SelectTrigger className="bg-secondary border-border">
+              <SelectValue placeholder={t("filters.selectCountry")} />
+            </SelectTrigger>
+            <SelectContent>
+              {turkishCountries.map((c) => (
+                <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      )}
 
       {/* Time Period */}
       <div className="space-y-2">
