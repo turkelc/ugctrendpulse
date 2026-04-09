@@ -95,10 +95,10 @@ export const INDUSTRIES = [
 // Keep for backward compat
 export type TikTokTrend = PlatformTrend;
 
-export const TREND_STATE_CONFIG: Record<TrendState, { emoji: string; labelEn: string; labelTr: string; color: string }> = {
-  new: { emoji: "🔥", labelEn: "New", labelTr: "Yeni", color: "#A855F7" },
-  rising: { emoji: "🚀", labelEn: "Rising", labelTr: "Yükseliyor", color: "#FF6B00" },
-  early: { emoji: "🌱", labelEn: "Early", labelTr: "Erken", color: "#00D4FF" },
-  stable: { emoji: "✨", labelEn: "Stable", labelTr: "Stabil", color: "#0099FF" },
-  saturated: { emoji: "⚠️", labelEn: "Saturated", labelTr: "Doymuş", color: "#FF3A3A" },
+export const TREND_STATE_CONFIG: Record<TrendState, { icon: string; labelEn: string; labelTr: string; color: string }> = {
+  new: { icon: "flame", labelEn: "New", labelTr: "Yeni", color: "#A855F7" },
+  rising: { icon: "rocket", labelEn: "Rising", labelTr: "Yükseliyor", color: "#FF6B00" },
+  early: { icon: "sprout", labelEn: "Early", labelTr: "Erken", color: "#00D4FF" },
+  stable: { icon: "sparkles", labelEn: "Stable", labelTr: "Stabil", color: "#0099FF" },
+  saturated: { icon: "triangle-alert", labelEn: "Saturated", labelTr: "Doymuş", color: "#FF3A3A" },
 };
