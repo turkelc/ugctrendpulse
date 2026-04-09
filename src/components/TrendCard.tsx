@@ -107,38 +107,39 @@ export function TrendCard({ trend }: TrendCardProps) {
   return (
     <Card className="gradient-card shadow-card border-border/50 overflow-hidden transition-all duration-300 hover:shadow-glow gradient-border-hover group">
       <CardHeader className="pb-3">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/15 text-lg font-black text-primary font-display">
-              {trend.rank}
-            </span>
-            <div>
-              <h3 className="font-display text-lg font-semibold text-foreground group-hover:text-gradient transition-all">
-                <Hash className="inline h-4 w-4 mr-0.5 text-accent" />
-                {trend.topic}
-              </h3>
+        <div className="flex items-start gap-3">
+          <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-primary/15 text-lg font-black text-primary font-display">
+            {trend.rank}
+          </span>
+          <div className="min-w-0">
+            <h3 className="font-display text-lg font-semibold text-foreground group-hover:text-gradient transition-all break-words">
+              <Hash className="inline h-4 w-4 mr-0.5 text-accent" />
+              {trend.topic}
+            </h3>
+            <div className="flex flex-wrap items-center gap-1.5 mt-1">
               {/* Platform badge */}
-              <Badge variant="outline" className="text-[10px] mt-1 capitalize">
+              <Badge variant="outline" className="text-[10px] capitalize">
                 {trend.platform}
               </Badge>
+              {/* Trend state badge */}
+              {trend.trendState && (() => {
+                const cfg = TREND_STATE_CONFIG[trend.trendState];
+                const IconComponent = ICON_MAP[cfg.icon];
+                return (
+                  <Badge
+                    className="border-0 flex items-center gap-1 text-white text-[10px]"
+                    style={{
+                      backgroundColor: cfg.color,
+                      boxShadow: `0 0 12px ${cfg.color}40`,
+                    }}
+                  >
+                    {IconComponent && <IconComponent className="h-3 w-3" style={{ fill: "none" }} />}
+                    {cfg.labelEn}
+                  </Badge>
+                );
+              })()}
             </div>
           </div>
-          {trend.trendState && (() => {
-            const cfg = TREND_STATE_CONFIG[trend.trendState];
-            const IconComponent = ICON_MAP[cfg.icon];
-            return (
-              <Badge
-                className="border-0 flex items-center gap-1 text-white text-[10px]"
-                style={{
-                  backgroundColor: cfg.color,
-                  boxShadow: `0 0 12px ${cfg.color}40`,
-                }}
-              >
-                {IconComponent && <IconComponent className="h-3 w-3" style={{ fill: "none" }} />}
-                {cfg.labelEn}
-              </Badge>
-            );
-          })()}
         </div>
       </CardHeader>
 

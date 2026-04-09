@@ -59,7 +59,7 @@ export default function Index() {
       <header className="border-b border-border/50 bg-card/50 backdrop-blur-sm sticky top-0 z-50">
         <div className="container flex h-16 items-center justify-between">
           <div className="flex items-center gap-2">
-            <img src={trendzoneLogo} alt="TrendZone" className="h-8 w-8" width={32} height={32} />
+            <img src={trendzoneLogo} alt="TrendZone" className="h-7" style={{ width: 'auto' }} />
             <span className="font-display text-xl font-bold text-gradient">{t("header.title")}</span>
           </div>
           <LanguageSwitcher />
