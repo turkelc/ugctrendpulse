@@ -107,6 +107,50 @@ export function useTrends() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [categories, setCategories] = useState<string[]>([]);
+  const dynamicBlacklistRef = useRef<Set<string>>(new Set());
+  const blacklistFetched = useRef(false);
+
+  // Fetch dynamic blacklist from DB once
+  useEffect(() => {
+    if (blacklistFetched.current) return;
+    blacklistFetched.current = true;
+
+    const fetchBlacklist = async () => {
+      const set = new Set<string>();
+
+      // Fetch from instagram_trends
+      const { data: igData } = await supabase
+        .from("instagram_trends")
+        .select("keyword");
+      if (igData) {
+        for (const row of igData) {
+          if (row.keyword) {
+            const lower = row.keyword.toLocaleLowerCase("tr-TR").trim();
+            set.add(lower);
+            set.add(normalizeTurkish(lower));
+          }
+        }
+      }
+
+      // Fetch unique hashtag_topic from instagram_reels
+      const { data: reelData } = await supabase
+        .from("instagram_reels")
+        .select("hashtag_topic");
+      if (reelData) {
+        for (const row of reelData) {
+          if (row.hashtag_topic) {
+            const lower = row.hashtag_topic.toLocaleLowerCase("tr-TR").trim();
+            set.add(lower);
+            set.add(normalizeTurkish(lower));
+          }
+        }
+      }
+
+      dynamicBlacklistRef.current = set;
+    };
+
+    fetchBlacklist();
+  }, []);
 
   const fetchCategories = async (countryCode: string, platform: Platform) => {
     let query = supabase.from("platform_trends").select("category").eq("country_code", countryCode);
