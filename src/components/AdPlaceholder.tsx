@@ -31,10 +31,10 @@ export function AdPlaceholder({ variant = "card" }: AdPlaceholderProps) {
           ref={adRef}
           className="adsbygoogle"
           style={{ display: "block" }}
+          data-ad-format="fluid"
+          data-ad-layout-key="-ed+69-2f-53+ii"
           data-ad-client="ca-pub-8862694376242127"
-          data-ad-slot="7518048506"
-          data-ad-format="horizontal"
-          data-full-width-responsive="true"
+          data-ad-slot="2513133830"
         />
       </div>
     );
@@ -45,10 +45,10 @@ export function AdPlaceholder({ variant = "card" }: AdPlaceholderProps) {
       ref={adRef}
       className="adsbygoogle"
       style={{ display: "block" }}
+      data-ad-format="fluid"
+      data-ad-layout-key="-ed+69-2f-53+ii"
       data-ad-client="ca-pub-8862694376242127"
-      data-ad-slot="7518048506"
-      data-ad-format="auto"
-      data-full-width-responsive="true"
+      data-ad-slot="2513133830"
     />
   );
 }
