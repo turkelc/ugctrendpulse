@@ -124,7 +124,7 @@ export function TrendFilters({ filters, onFiltersChange, categories }: TrendFilt
       </div>
 
       {/* Trend State Toggles */}
-      <div className="flex flex-wrap gap-2 pt-2 border-t border-border/30">
+      <div className="flex flex-wrap gap-2 pt-2 border-t border-border/30 justify-center">
         {ALL_STATES.map((state) => {
           const cfg = TREND_STATE_CONFIG[state];
           const isActive = activeStates.includes(state);
