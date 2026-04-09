@@ -1,7 +1,15 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PERIODS, PERIODS_TR, TREND_STATE_CONFIG, type TrendFilters as TrendFiltersType, type Platform, type TrendState } from "@/types/trends";
 import { useI18n } from "@/i18n/I18nContext";
-import { Flame } from "lucide-react";
+import { Flame, Rocket, Sprout, Sparkles, TriangleAlert } from "lucide-react";
+
+const ICON_MAP: Record<string, React.FC<{ className?: string; style?: React.CSSProperties }>> = {
+  flame: Flame,
+  rocket: Rocket,
+  sprout: Sprout,
+  sparkles: Sparkles,
+  "triangle-alert": TriangleAlert,
+};
 
 interface TrendFiltersProps {
   filters: TrendFiltersType;
@@ -34,7 +42,6 @@ export function TrendFilters({ filters, onFiltersChange, categories }: TrendFilt
     const next = current.includes(state)
       ? current.filter((s) => s !== state)
       : [...current, state];
-    // If toggling "new", sync onlyNew
     const onlyNew = next.includes("new");
     onFiltersChange({ ...filters, stateFilters: next, onlyNew });
   };
@@ -62,7 +69,6 @@ export function TrendFilters({ filters, onFiltersChange, categories }: TrendFilt
           </Select>
         </div>
 
-        {/* Country - only show for Turkish locale */}
         {locale === "tr" && (
           <div className="space-y-2">
             <label className="text-sm font-medium text-muted-foreground">{t("filters.country")}</label>
@@ -82,7 +88,6 @@ export function TrendFilters({ filters, onFiltersChange, categories }: TrendFilt
           </div>
         )}
 
-        {/* Time Period */}
         <div className="space-y-2">
           <label className="text-sm font-medium text-muted-foreground">{t("filters.period")}</label>
           <Select
@@ -100,7 +105,6 @@ export function TrendFilters({ filters, onFiltersChange, categories }: TrendFilt
           </Select>
         </div>
 
-        {/* Category */}
         <div className="space-y-2">
           <label className="text-sm font-medium text-muted-foreground">{t("filters.category")}</label>
           <Select
@@ -125,6 +129,7 @@ export function TrendFilters({ filters, onFiltersChange, categories }: TrendFilt
           const cfg = TREND_STATE_CONFIG[state];
           const isActive = activeStates.includes(state);
           const label = locale === "tr" ? cfg.labelTr : cfg.labelEn;
+          const IconComponent = ICON_MAP[cfg.icon];
 
           return (
             <button
@@ -139,7 +144,15 @@ export function TrendFilters({ filters, onFiltersChange, categories }: TrendFilt
                 boxShadow: isActive ? `0 0 12px ${cfg.color}40` : "none",
               }}
             >
-              <span style={{ opacity: isActive ? 1 : 0.4 }}>{cfg.emoji}</span>
+              {IconComponent && (
+                <IconComponent
+                  className="h-3.5 w-3.5"
+                  style={{
+                    fill: isActive ? "currentColor" : "none",
+                    opacity: isActive ? 1 : 0.5,
+                  }}
+                />
+              )}
               {label}
             </button>
           );

@@ -2,9 +2,17 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
-import { Hash, Eye, Film, ExternalLink, Sparkles, Play, ThumbsUp, Users } from "lucide-react";
+import { Hash, Eye, Film, ExternalLink, Sparkles, Play, ThumbsUp, Users, Flame, Rocket, Sprout, TriangleAlert } from "lucide-react";
 import { useI18n } from "@/i18n/I18nContext";
 import { TREND_STATE_CONFIG, type PlatformTrend } from "@/types/trends";
+
+const ICON_MAP: Record<string, React.FC<{ className?: string; style?: React.CSSProperties }>> = {
+  flame: Flame,
+  rocket: Rocket,
+  sprout: Sprout,
+  sparkles: Sparkles,
+  "triangle-alert": TriangleAlert,
+};
 
 interface TrendCardProps {
   trend: PlatformTrend;
