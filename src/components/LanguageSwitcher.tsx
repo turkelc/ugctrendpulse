@@ -1,24 +1,38 @@
 import { useI18n } from "@/i18n/I18nContext";
-import { LOCALE_LABELS, type Locale } from "@/i18n/translations";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Globe } from "lucide-react";
+import type { Locale } from "@/i18n/translations";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
-const LOCALES = Object.keys(LOCALE_LABELS) as Locale[];
+const FLAG_OPTIONS: { locale: Locale; flag: string; label: string }[] = [
+  { locale: "en", flag: "🇺🇸", label: "English" },
+  { locale: "tr", flag: "🇹🇷", label: "Türkçe" },
+];
 
 export function LanguageSwitcher() {
   const { locale, setLocale } = useI18n();
+  const current = FLAG_OPTIONS.find((o) => o.locale === locale) ?? FLAG_OPTIONS[0];
 
   return (
-    <Select value={locale} onValueChange={(v) => setLocale(v as Locale)}>
-      <SelectTrigger className="w-auto gap-1.5 border-0 bg-transparent text-muted-foreground hover:text-foreground h-9 px-2">
-        <Globe className="h-4 w-4" />
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {LOCALES.map((l) => (
-          <SelectItem key={l} value={l}>{LOCALE_LABELS[l]}</SelectItem>
+    <DropdownMenu>
+      <DropdownMenuTrigger className="flex items-center gap-1 text-2xl h-9 px-2 rounded-md hover:bg-accent transition-colors outline-none">
+        <span>{current.flag}</span>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {FLAG_OPTIONS.map((o) => (
+          <DropdownMenuItem
+            key={o.locale}
+            onClick={() => setLocale(o.locale)}
+            className="gap-2 text-base cursor-pointer"
+          >
+            <span className="text-xl">{o.flag}</span>
+            <span>{o.label}</span>
+          </DropdownMenuItem>
         ))}
-      </SelectContent>
-    </Select>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

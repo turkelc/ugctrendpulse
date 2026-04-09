@@ -12,11 +12,6 @@ const I18nContext = createContext<I18nContextType | null>(null);
 const BROWSER_LOCALE_MAP: Record<string, Locale> = {
   en: "en",
   tr: "tr",
-  he: "he",
-  iw: "he",
-  de: "de",
-  ar: "ar",
-  ru: "ru",
 };
 
 function detectLocale(): Locale {

@@ -24,10 +24,22 @@ const defaultFilters: TrendFiltersType = {
 };
 
 export default function Index() {
-  const [filters, setFilters] = useState<TrendFiltersType>(defaultFilters);
+  const { t, locale } = useI18n();
+  const [filters, setFilters] = useState<TrendFiltersType>({
+    ...defaultFilters,
+    country: locale === "tr" ? "Turkey" : "United States",
+  });
   const [hasSearched, setHasSearched] = useState(false);
   const { trends, isLoading, error, analyzeTrends, categories, fetchCategories } = useTrends();
-  const { t } = useI18n();
+
+  // When locale changes, update country accordingly
+  useEffect(() => {
+    if (locale === "en") {
+      setFilters((f) => ({ ...f, country: "United States" }));
+    } else if (locale === "tr" && filters.country !== "Turkey" && filters.country !== "United States") {
+      setFilters((f) => ({ ...f, country: "Turkey" }));
+    }
+  }, [locale]);
 
   // Fetch categories when platform or country changes
   useEffect(() => {
