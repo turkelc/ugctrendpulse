@@ -11,7 +11,7 @@ const stripTurkish = (s: string) => s.replace(/[öüşğıçİ]/g, (ch) => TR_CH
 const normalizeTr = (s: string) => stripTurkish(s.replace(/^#/, "").toLowerCase().trim());
 
 const BLACKLIST = new Set([
-  // Platform / engagement generics
+  // ... (same blacklist as before)
   "fyp","viral","reels","trending","explore","foryou","instagram","shorts",
   "tiktok","video","like","follow","share","comment","instagood","explorepage",
   "datespot","aesthetic","asmr","trendingreels","reelsviral","cumbakünefe",
@@ -21,89 +21,59 @@ const BLACKLIST = new Set([
   "instapost","instagramreels","kesfet","kesif","kesifte","trend","fypシ",
   "fyppage","fypviral","reelsfeed","viralpost","instafood","instafit",
   "photooftheday","picoftheday","throwback","tbt",
-  // Generic / lifestyle
   "lifestyle","inspiration","mindset","selflove",
   "love","life","happy","fun","good","best","new","top","hot","cool",
   "amazing","awesome","beautiful","cute","nice","wow","lol","omg",
   "contentcreator","influencer","lifeupdate","storytime","family",
   "vlog","dayinmylife",
-  // Food & Beverage
   "food","foodie","recipe","cooking","baking","healthyfood","vegan",
   "foodphotography","homecooking","foodtok","yummy","restaurant","cafe","coffee",
-  // Beauty & Personal Care
   "skincare","makeup","beauty","skincareroutine","glowup","selfcare",
   "nailart","hairstyle","grwm","cosmetics",
-  // Pets & Animals
   "pets","dogsofinstagram","catsofinstagram","puppy","kitten","doglife",
   "catlife","petcare","wildlife","animals","dogs","cats",
-  // Gaming
   "gaming","roblox","minecraft","valorant","fortnite","playstation","xbox",
   "gta","pokemon","esports","streamer","videogames","gameplay",
-  // Entertainment
   "celebrity","popculture","netflix","tvshow","series","movies","trailer",
   "reaction","fandom","drama","streaming","watchlist",
-  // Music
   "newmusic","music","pop","rnb","edm","rap","spotify","song","livemusic",
   "beats","artist","concert",
-  // Travel & Events
   "travel","wanderlust","adventure","vacation","travelphotography",
   "backpacking","cityguide","roadtrip","hiddengems","holiday","tourist","trip",
-  // Sports
   "sports","football","basketball","soccer","nba","fitness","running","gym",
   "workout","athlete","gymmotivation","weightloss","motivation",
-  // Education
   "study","lifehacks","didyouknow","history","howto","tips","language",
   "studytok","learnontiktok","school","schooltok","college",
-  // How-to & Style
   "diy","tutorial","homedesign","interiordesign","crafts","homemade","satisfying",
-  // Science & Technology
   "science","tech","ai","space","innovation","gadgets","coding","programming",
   "robotics","future","startup","engineering","data",
-  // Advertisement
   "ad","ads","notanad","noad","partnership",
-  // Apparel & Accessories
   "fashion","ootd","outfit","streetwear","style","lookbook","sneakers",
   "accessories","menswear","womenswear","outfitinspo",
-  // Turkish — Apparel
   "moda","kombin","sokakmodasi","sporayakkabi","stil","tarz","giyim",
   "aksesuar","hazirlan","kadinmodasi","gununkombini","stilonerisi",
-  // Turkish — Beauty
   "ciltbakimi","makyaj","guzellik","oje","manikur","sacbakimi","kozmetik",
   "sacmodeli","bakim",
-  // Turkish — Pets
   "kopek","kedi","evcilhayvan","yavrukopek","yavrukedi","hayvansevgisi","patidostu",
-  // Turkish — Gaming
   "oyun","mobiloyun","valorantturkish","yayinci","konsol",
-  // Turkish — Entertainment
   "turkdizileri","turkdizi","dizi","film","filmonerisi","dizionerisi",
   "kanald","nowtv","magazin","tiyatro","sinema","oyuncu",
-  // Turkish — Food
   "yemek","yemektarifleri","tarif","kahve","kahvalti","tatli","nepisirsem",
   "vejetaryen","sagliklibeslenme",
-  // Turkish — Music
   "turkcemuzik","muzik","sarki","turkcerap","canlimuzik","konser","sanatci",
   "sarkici","yenisarki",
-  // Turkish — Travel
   "seyahat","gezi","tatil","gezgin","gezilecekyerler","gezirehberi",
   "rotalar","yolculuk","tur","doga",
-  // Turkish — Sports
   "spor","futbolcu","superlig","basketbol","motivasyon","kosu","antrenman",
   "sporsalonu","sporcu","zayiflama","diyet","saglikliyasam","vucutgelistirme",
-  // Turkish — Autos
   "araba","otomobil","motorsiklet","surucu","modifiye","elektrikliaraba",
   "kamyon","trafik",
-  // Turkish — Education
   "egitim","ogrenci","ders","bilgi","tarih","okul","universite","sinav","kutuphane",
-  // Turkish — How-to
   "kendinyap","elisi","evdekorasyon","pratik","dekorasyon","tasarim","pratikbilgiler",
-  // Turkish — People & Blogs
   "gunluk","yasam","ilham","aile","hikaye",
-  // Turkish — Science & Tech
   "teknoloji","yapayzeka","yazilim","bilisim","bilim","uzay","inovasyon",
   "girisim","robot","kodlama",
-  // Turkish — Advertisement
   "reklam","reklamdegil","isbirligi","sponsorlu","tanitim",
-  // Turkish — generic engagement
   "kesfet","keşfet","keşfetteyiz","kesfetteyiz","işbirliği","benionecikar","beniöneçıkar",
 ].map(normalizeTr));
 
@@ -117,10 +87,21 @@ serve(async (req) => {
     const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseKey);
 
-    // Build dynamic blacklist from hashtag_topics and usernames
+    // Determine target date
+    let targetDate: string;
+    try {
+      const body = await req.json();
+      targetDate = body?.target_date || new Date().toISOString().slice(0, 10);
+    } catch {
+      targetDate = new Date().toISOString().slice(0, 10);
+    }
+
+    console.log(`=== ANALYZE INSTAGRAM TRENDS for scraped_at date: ${targetDate} ===`);
+
+    // Build dynamic blacklist from hashtag_topics and usernames (only from today's data)
     const dynamicBlacklist = new Set(BLACKLIST);
 
-    // Paginated fetch for hashtag_topics
+    // Paginated fetch for hashtag_topics (today only)
     {
       let from = 0;
       while (true) {
@@ -128,6 +109,8 @@ serve(async (req) => {
           .from("instagram_reels")
           .select("hashtag_topic")
           .not("hashtag_topic", "is", null)
+          .gte("scraped_at", `${targetDate}T00:00:00`)
+          .lt("scraped_at", `${targetDate}T23:59:59.999999`)
           .range(from, from + 999);
         if (error) throw error;
         if (!data || data.length === 0) break;
@@ -139,7 +122,7 @@ serve(async (req) => {
       }
     }
 
-    // Paginated fetch for usernames
+    // Paginated fetch for usernames (today only)
     {
       let from = 0;
       while (true) {
@@ -147,6 +130,8 @@ serve(async (req) => {
           .from("instagram_reels")
           .select("username")
           .not("username", "is", null)
+          .gte("scraped_at", `${targetDate}T00:00:00`)
+          .lt("scraped_at", `${targetDate}T23:59:59.999999`)
           .range(from, from + 999);
         if (error) throw error;
         if (!data || data.length === 0) break;
@@ -160,7 +145,7 @@ serve(async (req) => {
 
     console.log(`Dynamic blacklist size: ${dynamicBlacklist.size}`);
 
-    // Fetch all instagram_reels
+    // Fetch ONLY today's instagram_reels (filtered by scraped_at date)
     let allReels: any[] = [];
     let from = 0;
     const PAGE = 1000;
@@ -168,6 +153,8 @@ serve(async (req) => {
       const { data, error } = await supabase
         .from("instagram_reels")
         .select("hashtags, view_count, post_url, image_url, category, country")
+        .gte("scraped_at", `${targetDate}T00:00:00`)
+        .lt("scraped_at", `${targetDate}T23:59:59.999999`)
         .range(from, from + PAGE - 1);
       if (error) throw error;
       if (!data || data.length === 0) break;
@@ -176,7 +163,14 @@ serve(async (req) => {
       from += PAGE;
     }
 
-    console.log(`Fetched ${allReels.length} reels`);
+    console.log(`Fetched ${allReels.length} reels for date ${targetDate}`);
+
+    if (allReels.length === 0) {
+      return new Response(
+        JSON.stringify({ success: true, message: `No reels found for ${targetDate}`, trends_count: 0 }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
 
     // Aggregate per keyword+category+country
     const map = new Map<string, {
@@ -231,13 +225,12 @@ serve(async (req) => {
     console.log(`Aggregated ${map.size} unique keyword+category+country combos`);
 
     // Delete today's existing rows before upserting
-    const today = new Date().toISOString().slice(0, 10);
     const { error: delError } = await supabase
       .from("instagram_trends")
       .delete()
-      .eq("scraped_date", today);
+      .eq("scraped_date", targetDate);
     if (delError) throw delError;
-    console.log(`Deleted existing rows for ${today}`);
+    console.log(`Deleted existing rows for ${targetDate}`);
 
     // Build rows
     const rows = Array.from(map.values()).map((v) => ({
@@ -249,7 +242,7 @@ serve(async (req) => {
       score: Math.round(v.reel_count * Math.log10(v.total_views + 1) * 100) / 100,
       example_post_url: v.example_post_url,
       example_image_url: v.example_image_url,
-      scraped_date: today,
+      scraped_date: targetDate,
     }));
 
     // Upsert in batches
@@ -264,10 +257,10 @@ serve(async (req) => {
       upserted += batch.length;
     }
 
-    console.log(`Upserted ${upserted} trends`);
+    console.log(`Upserted ${upserted} trends for ${targetDate}`);
 
     return new Response(
-      JSON.stringify({ success: true, trends_count: upserted }),
+      JSON.stringify({ success: true, date: targetDate, trends_count: upserted }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (error) {
