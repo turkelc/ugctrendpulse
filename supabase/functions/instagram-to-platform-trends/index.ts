@@ -58,9 +58,13 @@ const MAX_REELS_PER_KEYWORD = 6;
 
 /**
  * Build a lookup: normalized_keyword+country → top reels (sorted by view_count desc).
- * Single pass over all instagram_reels.
+ * Uses reels from the given date range.
  */
-async function buildReelLookup(supabase: any): Promise<Map<string, { url: string; thumbnail_url: string; view_count: number }[]>> {
+async function buildReelLookup(
+  supabase: any,
+  sinceDate: string,
+  targetDate: string,
+): Promise<Map<string, { url: string; thumbnail_url: string; view_count: number }[]>> {
   const lookup = new Map<string, { url: string; thumbnail_url: string; view_count: number }[]>();
   let from = 0;
   const PAGE = 1000;
@@ -71,6 +75,8 @@ async function buildReelLookup(supabase: any): Promise<Map<string, { url: string
       .select("post_url, image_url, view_count, hashtags, country")
       .not("post_url", "is", null)
       .not("hashtags", "is", null)
+      .gte("scraped_at", `${sinceDate}T00:00:00`)
+      .lte("scraped_at", `${targetDate}T23:59:59.999999`)
       .range(from, from + PAGE - 1);
     if (error) throw error;
     if (!data || data.length === 0) break;
@@ -91,7 +97,6 @@ async function buildReelLookup(supabase: any): Promise<Map<string, { url: string
           list = [];
           lookup.set(key, list);
         }
-        // Keep sorted insertion: only keep top N
         if (list.length < MAX_REELS_PER_KEYWORD) {
           list.push(entry);
           list.sort((a, b) => b.view_count - a.view_count);
@@ -119,25 +124,30 @@ serve(async (req) => {
     const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseKey);
 
-    let targetDate: string | null = null;
+    let targetDate: string;
+    let period: number;
     try {
       const body = await req.json();
-      targetDate = body.scraped_date || null;
+      targetDate = body?.target_date || new Date().toISOString().slice(0, 10);
+      period = body?.period ? parseInt(body.period, 10) : 7;
     } catch {
-      // no body is fine
-    }
-
-    if (!targetDate) {
       targetDate = new Date().toISOString().slice(0, 10);
+      period = 7;
     }
+    if (![7, 14, 30].includes(period)) period = 7;
 
-    console.log(`Processing instagram_trends for date: ${targetDate}`);
+    // Calculate the start date for the period
+    const sinceDate = new Date(targetDate);
+    sinceDate.setDate(sinceDate.getDate() - period);
+    const sinceDateStr = sinceDate.toISOString().split("T")[0];
 
-    // Step 1: Build reel lookup from instagram_reels (keyword+country → top 6 reels)
-    const reelLookup = await buildReelLookup(supabase);
+    console.log(`=== INSTAGRAM TO PLATFORM TRENDS: ${targetDate} period=${period} since=${sinceDateStr} ===`);
+
+    // Step 1: Build reel lookup from instagram_reels for the period range
+    const reelLookup = await buildReelLookup(supabase, sinceDateStr, targetDate);
     console.log(`Reel lookup built: ${reelLookup.size} keyword+country combos`);
 
-    // Step 2: Fetch instagram_trends for the target date
+    // Step 2: Fetch instagram_trends for the date range (sinceDateStr to targetDate)
     let allTrends: any[] = [];
     let from = 0;
     const PAGE = 1000;
@@ -145,7 +155,8 @@ serve(async (req) => {
       const { data, error } = await supabase
         .from("instagram_trends")
         .select("keyword, category, country, score, total_views, reel_count, example_post_url, example_image_url, scraped_date")
-        .eq("scraped_date", targetDate)
+        .gte("scraped_date", sinceDateStr)
+        .lte("scraped_date", targetDate)
         .range(from, from + PAGE - 1);
       if (error) throw error;
       if (!data || data.length === 0) break;
@@ -154,7 +165,7 @@ serve(async (req) => {
       from += PAGE;
     }
 
-    console.log(`Fetched ${allTrends.length} instagram_trends rows for ${targetDate}`);
+    console.log(`Fetched ${allTrends.length} instagram_trends rows for ${sinceDateStr} to ${targetDate}`);
 
     // Step 3: Filter blacklisted keywords
     const beforeFilter = allTrends.length;
@@ -166,12 +177,12 @@ serve(async (req) => {
 
     if (allTrends.length === 0) {
       return new Response(
-        JSON.stringify({ success: true, message: "No data for this date", date: targetDate }),
+        JSON.stringify({ success: true, message: "No data for this period", date: targetDate, period }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
 
-    // Step 4: Merge rows whose normalized keyword collides
+    // Step 4: Aggregate across days — merge by keyword+category+country (sum reel_count, total_views, recalc score)
     const mergeMap = new Map<string, any>();
     for (const row of allTrends) {
       const nk = normalizeKeyword(row.keyword || "");
@@ -180,7 +191,6 @@ serve(async (req) => {
       if (existing) {
         existing.total_views += Number(row.total_views) || 0;
         existing.reel_count += Number(row.reel_count) || 0;
-        existing.score += Number(row.score) || 0;
       } else {
         mergeMap.set(key, {
           keyword: nk,
@@ -188,9 +198,13 @@ serve(async (req) => {
           country: row.country || "US",
           total_views: Number(row.total_views) || 0,
           reel_count: Number(row.reel_count) || 0,
-          score: Number(row.score) || 0,
         });
       }
+    }
+
+    // Recalculate score after aggregation
+    for (const entry of mergeMap.values()) {
+      entry.score = Math.round(entry.reel_count * Math.log10(entry.total_views + 1) * 100) / 100;
     }
 
     // Step 5: Group by category + country, sort by score desc, assign rank
@@ -205,11 +219,9 @@ serve(async (req) => {
     for (const [, items] of groups) {
       items.sort((a: any, b: any) => (b.score || 0) - (a.score || 0));
       items.forEach((row: any, idx: number) => {
-        // Lookup top reels for this keyword + country
         const lookupKey = `${row.keyword}||${row.country}`;
         const topReels = reelLookup.get(lookupKey) || [];
 
-        // Deduplicate by post_url
         const seen = new Set<string>();
         const relatedVideos = topReels
           .filter((r) => {
@@ -230,7 +242,7 @@ serve(async (req) => {
           video_count: row.reel_count,
           engagement_count: null,
           is_new: false,
-          period: 7,
+          period,
           trending_histogram: null,
           related_videos: relatedVideos.length > 0 ? relatedVideos : null,
           source_url: relatedVideos[0]?.url || null,
@@ -240,12 +252,13 @@ serve(async (req) => {
       });
     }
 
-    // Step 6: Delete existing instagram rows for this date
+    // Step 6: Delete existing instagram rows for this date and period
     const { error: delError } = await supabase
       .from("platform_trends")
       .delete()
       .eq("platform", "instagram")
-      .eq("fetch_date", targetDate);
+      .eq("fetch_date", targetDate)
+      .eq("period", period);
     if (delError) throw delError;
 
     // Step 7: Upsert in batches
@@ -260,10 +273,10 @@ serve(async (req) => {
       upserted += batch.length;
     }
 
-    console.log(`Upserted ${upserted} platform_trends rows for instagram ${targetDate}`);
+    console.log(`Upserted ${upserted} platform_trends rows for instagram ${targetDate} period=${period}`);
 
     return new Response(
-      JSON.stringify({ success: true, date: targetDate, upserted }),
+      JSON.stringify({ success: true, date: targetDate, period, upserted }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   } catch (error) {
