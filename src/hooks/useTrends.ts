@@ -380,7 +380,7 @@ export function useTrends() {
       if (filters.platform !== "all" && row.platform !== filters.platform) return false;
       if (row.platform === "tiktok" && !isTopicAllowedForCountry(row.topic, row.country_code ?? countryCode)) return false;
       // Frontend blacklist
-      if (isBlacklistedKeyword(row.topic)) return false;
+      if (isBlacklistedKeyword(row.topic, dynamicBlacklistRef.current)) return false;
       return true;
     });
 
