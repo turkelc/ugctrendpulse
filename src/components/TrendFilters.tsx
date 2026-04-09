@@ -26,10 +26,33 @@ const PLATFORMS: { label: string; value: Platform }[] = [
 
 const ALL_STATES: TrendState[] = ["new", "rising", "early", "stable", "saturated"];
 
+const CATEGORY_TR: Record<string, string> = {
+  "Advertisement": "Reklam",
+  "Apparel & Accessories": "Moda & Aksesuar",
+  "Autos & Vehicles": "Otomobil",
+  "Beauty & Personal Care": "Güzellik & Bakım",
+  "Education": "Eğitim",
+  "Entertainment": "Eğlence",
+  "Food & Beverage": "Yemek & İçecek",
+  "Gaming": "Oyun",
+  "How-to & Style": "Nasıl Yapılır",
+  "Music": "Müzik",
+  "News & Politics": "Haber & Politika",
+  "People & Blogs": "Yaşam & Blog",
+  "Pets & Animals": "Evcil Hayvanlar",
+  "Science & Technology": "Bilim & Teknoloji",
+  "Sports": "Spor",
+  "Travel & Events": "Seyahat & Etkinlik",
+};
+
 export function TrendFilters({ filters, onFiltersChange, categories }: TrendFiltersProps) {
   const { t, locale } = useI18n();
 
-  const categoryOptions = ["All Categories", ...categories];
+  const allLabel = locale === "tr" ? "Tüm Kategoriler" : "All Categories";
+  const categoryOptions = [{ value: "All Categories", label: allLabel }, ...categories.map(c => ({
+    value: c,
+    label: locale === "tr" ? (CATEGORY_TR[c] || c) : c,
+  }))];
   const periods = locale === "tr" ? PERIODS_TR : PERIODS;
 
   const turkishCountries = [
@@ -116,7 +139,7 @@ export function TrendFilters({ filters, onFiltersChange, categories }: TrendFilt
             </SelectTrigger>
             <SelectContent>
               {categoryOptions.map((cat) => (
-                <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                <SelectItem key={cat.value} value={cat.value}>{cat.label}</SelectItem>
               ))}
             </SelectContent>
           </Select>
