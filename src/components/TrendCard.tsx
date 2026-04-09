@@ -125,6 +125,7 @@ export function TrendCard({ trend }: TrendCardProps) {
           </div>
           {trend.trendState && (() => {
             const cfg = TREND_STATE_CONFIG[trend.trendState];
+            const IconComponent = ICON_MAP[cfg.icon];
             return (
               <Badge
                 className="border-0 flex items-center gap-1 text-white text-[10px]"
@@ -133,7 +134,7 @@ export function TrendCard({ trend }: TrendCardProps) {
                   boxShadow: `0 0 12px ${cfg.color}40`,
                 }}
               >
-                <span>{cfg.emoji}</span>
+                {IconComponent && <IconComponent className="h-3 w-3" style={{ fill: "none" }} />}
                 {cfg.labelEn}
               </Badge>
             );
