@@ -4,7 +4,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
 import { Hash, Eye, Film, ExternalLink, Sparkles, Play, ThumbsUp, Users } from "lucide-react";
 import { useI18n } from "@/i18n/I18nContext";
-import type { PlatformTrend } from "@/types/trends";
+import { TREND_STATE_CONFIG, type PlatformTrend } from "@/types/trends";
 
 interface TrendCardProps {
   trend: PlatformTrend;
@@ -115,12 +115,21 @@ export function TrendCard({ trend }: TrendCardProps) {
               </Badge>
             </div>
           </div>
-          {trend.isNew && (
-            <Badge className="border-0 flex items-center gap-1 text-white shadow-[0_0_12px_hsl(280_100%_70%/0.4)]" style={{ backgroundColor: "hsl(280 100% 70%)" }}>
-              <Sparkles className="h-3 w-3" />
-              New
-            </Badge>
-          )}
+          {trend.trendState && (() => {
+            const cfg = TREND_STATE_CONFIG[trend.trendState];
+            return (
+              <Badge
+                className="border-0 flex items-center gap-1 text-white text-[10px]"
+                style={{
+                  backgroundColor: cfg.color,
+                  boxShadow: `0 0 12px ${cfg.color}40`,
+                }}
+              >
+                <span>{cfg.emoji}</span>
+                {cfg.labelEn}
+              </Badge>
+            );
+          })()}
         </div>
       </CardHeader>
 
