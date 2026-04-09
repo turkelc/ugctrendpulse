@@ -49,10 +49,12 @@ export function TrendFilters({ filters, onFiltersChange, categories }: TrendFilt
   const { t, locale } = useI18n();
 
   const allLabel = locale === "tr" ? "Tüm Kategoriler" : "All Categories";
-  const categoryOptions = [{ value: "All Categories", label: allLabel }, ...categories.map(c => ({
+  const mapped = categories.map(c => ({
     value: c,
     label: locale === "tr" ? (CATEGORY_TR[c] || c) : c,
-  }))];
+  }));
+  mapped.sort((a, b) => a.label.localeCompare(b.label, locale === "tr" ? "tr" : "en"));
+  const categoryOptions = [{ value: "All Categories", label: allLabel }, ...mapped];
   const periods = locale === "tr" ? PERIODS_TR : PERIODS;
 
   const turkishCountries = [
