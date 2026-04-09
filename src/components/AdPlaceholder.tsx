@@ -1,19 +1,54 @@
+import { useEffect, useRef } from "react";
+
 interface AdPlaceholderProps {
   variant?: "card" | "banner";
 }
 
+declare global {
+  interface Window {
+    adsbygoogle: unknown[];
+  }
+}
+
 export function AdPlaceholder({ variant = "card" }: AdPlaceholderProps) {
+  const adRef = useRef<HTMLModElement>(null);
+  const pushed = useRef(false);
+
+  useEffect(() => {
+    if (pushed.current) return;
+    try {
+      (window.adsbygoogle = window.adsbygoogle || []).push({});
+      pushed.current = true;
+    } catch {
+      // adsbygoogle not ready
+    }
+  }, []);
+
   if (variant === "banner") {
     return (
-      <div className="col-span-full rounded-lg border border-dashed border-border/50 bg-muted/30 flex items-center justify-center h-[90px]">
-        <span className="text-sm text-muted-foreground">Reklam</span>
+      <div className="col-span-full">
+        <ins
+          ref={adRef}
+          className="adsbygoogle"
+          style={{ display: "block" }}
+          data-ad-client="ca-pub-8862694376242127"
+          data-ad-slot=""
+          data-ad-format="horizontal"
+          data-full-width-responsive="true"
+        />
       </div>
     );
   }
 
   return (
-    <div className="rounded-lg border border-dashed border-border/50 bg-muted/30 flex items-center justify-center min-h-[200px]">
-      <span className="text-sm text-muted-foreground">Reklam</span>
-    </div>
+    <ins
+      ref={adRef}
+      className="adsbygoogle"
+      style={{ display: "block" }}
+      data-ad-client="ca-pub-8862694376242127"
+      data-ad-slot=""
+      data-ad-format="auto"
+      data-full-width-responsive="true"
+    />
   );
 }
