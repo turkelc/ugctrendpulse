@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { PlatformTrend, TrendFilters, Platform } from "@/types/trends";
 import { assignTrendStates } from "@/lib/trendState";
@@ -24,11 +24,26 @@ const isTopicAllowedForCountry = (topic: unknown, countryCode: string) => {
   );
 };
 
-// Frontend keyword blacklist - filter these out from display
+// Frontend keyword blacklist - exact matches
 const FRONTEND_BLACKLIST_EXACT = new Set([
   "kesfet", "viral", "trend", "trends", "trending", "keşfet", "keşfetteyiz", "kesfetteyiz",
 ]);
-const FRONTEND_BLACKLIST_PREFIXES = ["keşfet", "kesfet", "viral", "trend"];
+
+// Prefix blacklist - block any keyword starting with these
+const FRONTEND_BLACKLIST_PREFIXES = [
+  "keşfet", "kesfet", "viral", "trend",
+  "comedy", "gundem", "klip", "yorum", "komedi", "gündem", "gündeme",
+  "kesif", "keşif", "block",
+];
+
+// Category names to block as keywords
+const CATEGORY_NAME_BLACKLIST = new Set([
+  "girisimcilik", "girişimcilik", "muhendislik", "mühendislik",
+  "egitim", "eğitim", "teknoloji", "spor", "muzik", "müzik",
+  "moda", "yemek", "seyahat", "eğlence", "eglence",
+  "güzellik", "guzellik", "oyun", "film", "dizi", "haber",
+  "saglik", "sağlık",
+]);
 
 function normalizeTurkish(s: string): string {
   return s.replace(/ö/g, "o").replace(/ü/g, "u").replace(/ş/g, "s")
@@ -37,14 +52,41 @@ function normalizeTurkish(s: string): string {
     .replace(/Ğ/g, "G").replace(/İ/g, "I").replace(/Ç/g, "C");
 }
 
-function isBlacklistedKeyword(topic: string): boolean {
+// Check if n-gram has repeated words (e.g. "minecraft animasyon minecraft")
+function hasRepeatedWords(topic: string): boolean {
+  const words = topic.toLocaleLowerCase("tr-TR").trim().split(/\s+/);
+  if (words.length < 2) return false;
+  const seen = new Set<string>();
+  for (const w of words) {
+    const nw = normalizeTurkish(w);
+    if (seen.has(nw)) return true;
+    seen.add(nw);
+  }
+  return false;
+}
+
+function isBlacklistedKeyword(topic: string, dynamicBlacklist?: Set<string>): boolean {
   const lower = topic.toLocaleLowerCase("tr-TR").trim();
   const normalized = normalizeTurkish(lower);
+
+  // Exact match
   if (FRONTEND_BLACKLIST_EXACT.has(lower) || FRONTEND_BLACKLIST_EXACT.has(normalized)) return true;
+
+  // Prefix match
   for (const prefix of FRONTEND_BLACKLIST_PREFIXES) {
     const normPrefix = normalizeTurkish(prefix);
     if (lower.startsWith(prefix) || normalized.startsWith(normPrefix)) return true;
   }
+
+  // Category name match
+  if (CATEGORY_NAME_BLACKLIST.has(lower) || CATEGORY_NAME_BLACKLIST.has(normalized)) return true;
+
+  // Repeated words in n-gram
+  if (hasRepeatedWords(topic)) return true;
+
+  // Dynamic blacklist from DB
+  if (dynamicBlacklist && (dynamicBlacklist.has(lower) || dynamicBlacklist.has(normalized))) return true;
+
   return false;
 }
 
