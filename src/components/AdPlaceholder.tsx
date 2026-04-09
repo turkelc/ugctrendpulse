@@ -32,7 +32,7 @@ export function AdPlaceholder({ variant = "card" }: AdPlaceholderProps) {
           className="adsbygoogle"
           style={{ display: "block" }}
           data-ad-client="ca-pub-8862694376242127"
-          data-ad-slot=""
+          data-ad-slot="7518048506"
           data-ad-format="horizontal"
           data-full-width-responsive="true"
         />
@@ -46,7 +46,7 @@ export function AdPlaceholder({ variant = "card" }: AdPlaceholderProps) {
       className="adsbygoogle"
       style={{ display: "block" }}
       data-ad-client="ca-pub-8862694376242127"
-      data-ad-slot=""
+      data-ad-slot="7518048506"
       data-ad-format="auto"
       data-full-width-responsive="true"
     />
