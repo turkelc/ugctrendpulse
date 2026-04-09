@@ -1,19 +1,15 @@
-export type Locale = "en" | "tr" | "he" | "de" | "ar" | "ru";
+export type Locale = "en" | "tr";
 
 export const LOCALE_LABELS: Record<Locale, string> = {
   en: "English",
   tr: "Türkçe",
-  he: "עברית",
-  de: "Deutsch",
-  ar: "العربية",
-  ru: "Русский",
 };
 
-export const RTL_LOCALES: Locale[] = ["he", "ar"];
+export const RTL_LOCALES: Locale[] = [];
 
 const translations: Record<Locale, Record<string, string>> = {
   en: {
-    "header.title": "TrendPulse",
+    "header.title": "TrendZone",
     "hero.prefix": "Catch the ",
     "hero.highlight": "trend",
     "hero.suffix": " before it goes viral",
@@ -46,7 +42,7 @@ const translations: Record<Locale, Record<string, string>> = {
     "footer.text": "Real Trend Data • Built for UGC Creators",
   },
   tr: {
-    "header.title": "TrendPulse",
+    "header.title": "TrendZone",
     "hero.prefix": "Viral olmadan önce ",
     "hero.highlight": "trend hashtagleri",
     "hero.suffix": " yakala",
