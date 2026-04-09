@@ -139,7 +139,7 @@ export function TrendFilters({ filters, onFiltersChange, categories }: TrendFilt
             </SelectTrigger>
             <SelectContent>
               {categoryOptions.map((cat) => (
-                <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                <SelectItem key={cat.value} value={cat.value}>{cat.label}</SelectItem>
               ))}
             </SelectContent>
           </Select>
