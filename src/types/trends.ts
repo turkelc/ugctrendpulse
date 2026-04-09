@@ -28,6 +28,8 @@ export interface TrendVideo {
 
 export type Platform = "tiktok" | "youtube" | "instagram" | "all";
 
+export type TrendState = "new" | "rising" | "early" | "stable" | "saturated";
+
 export interface RankHistoryPoint {
   date: string;
   rank: number;
@@ -46,9 +48,9 @@ export interface PlatformTrend {
   trendingHistogram: number[];
   rankHistory: RankHistoryPoint[];
   relatedVideos: RelatedVideo[];
-  // TikTok-specific
   relatedCreators: RelatedCreator[];
   topVideos: TrendVideo[];
+  trendState?: TrendState;
 }
 
 export interface TrendFilters {
@@ -57,6 +59,7 @@ export interface TrendFilters {
   industry: string;
   platform: Platform;
   onlyNew?: boolean;
+  stateFilters?: TrendState[];
 }
 
 export const COUNTRIES = [
@@ -73,6 +76,12 @@ export const PERIODS = [
   { label: "Last 30 Days", value: "30" },
 ] as const;
 
+export const PERIODS_TR = [
+  { label: "Son 7 Gün", value: "7" },
+  { label: "Son 14 Gün", value: "14" },
+  { label: "Son 30 Gün", value: "30" },
+] as const;
+
 export const INDUSTRIES = [
   "All Industries",
   "Games",
@@ -85,3 +94,11 @@ export const INDUSTRIES = [
 
 // Keep for backward compat
 export type TikTokTrend = PlatformTrend;
+
+export const TREND_STATE_CONFIG: Record<TrendState, { emoji: string; labelEn: string; labelTr: string; color: string }> = {
+  new: { emoji: "🔥", labelEn: "New", labelTr: "Yeni", color: "#A855F7" },
+  rising: { emoji: "🚀", labelEn: "Rising", labelTr: "Yükseliyor", color: "#FF6B00" },
+  early: { emoji: "🌱", labelEn: "Early", labelTr: "Erken", color: "#00D4FF" },
+  stable: { emoji: "✨", labelEn: "Stable", labelTr: "Stabil", color: "#0099FF" },
+  saturated: { emoji: "⚠️", labelEn: "Saturated", labelTr: "Doymuş", color: "#FF3A3A" },
+};
