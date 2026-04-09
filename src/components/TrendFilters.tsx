@@ -1,5 +1,5 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { PERIODS, type TrendFilters as TrendFiltersType, type Platform } from "@/types/trends";
+import { PERIODS, PERIODS_TR, TREND_STATE_CONFIG, type TrendFilters as TrendFiltersType, type Platform, type TrendState } from "@/types/trends";
 import { useI18n } from "@/i18n/I18nContext";
 import { Flame } from "lucide-react";
 
@@ -16,113 +16,134 @@ const PLATFORMS: { label: string; value: Platform }[] = [
   { label: "Instagram", value: "instagram" },
 ];
 
+const ALL_STATES: TrendState[] = ["new", "rising", "early", "stable", "saturated"];
+
 export function TrendFilters({ filters, onFiltersChange, categories }: TrendFiltersProps) {
   const { t, locale } = useI18n();
 
   const categoryOptions = ["All Categories", ...categories];
+  const periods = locale === "tr" ? PERIODS_TR : PERIODS;
 
   const turkishCountries = [
     { label: "Türkiye", value: "Turkey" },
     { label: "Global", value: "United States" },
   ];
 
-  return (
-    <div className={`grid gap-4 items-end ${locale === "tr" ? "sm:grid-cols-5" : "sm:grid-cols-4"}`}>
-      {/* Platform */}
-      <div className="space-y-2">
-        <label className="text-sm font-medium text-muted-foreground">{t("filters.platform")}</label>
-        <Select
-          value={filters.platform}
-          onValueChange={(value) => onFiltersChange({ ...filters, platform: value as Platform, industry: "All Categories" })}
-        >
-          <SelectTrigger className="bg-secondary border-border">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {PLATFORMS.map((p) => (
-              <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+  const toggleState = (state: TrendState) => {
+    const current = filters.stateFilters || [];
+    const next = current.includes(state)
+      ? current.filter((s) => s !== state)
+      : [...current, state];
+    // If toggling "new", sync onlyNew
+    const onlyNew = next.includes("new");
+    onFiltersChange({ ...filters, stateFilters: next, onlyNew });
+  };
 
-      {/* Country - only show for Turkish locale */}
-      {locale === "tr" && (
+  const activeStates = filters.stateFilters || [];
+
+  return (
+    <div className="space-y-4">
+      <div className={`grid gap-4 items-end ${locale === "tr" ? "sm:grid-cols-4" : "sm:grid-cols-3"}`}>
+        {/* Platform */}
         <div className="space-y-2">
-          <label className="text-sm font-medium text-muted-foreground">{t("filters.country")}</label>
+          <label className="text-sm font-medium text-muted-foreground">{t("filters.platform")}</label>
           <Select
-            value={filters.country}
-            onValueChange={(value) => onFiltersChange({ ...filters, country: value })}
+            value={filters.platform}
+            onValueChange={(value) => onFiltersChange({ ...filters, platform: value as Platform, industry: "All Categories" })}
           >
             <SelectTrigger className="bg-secondary border-border">
-              <SelectValue placeholder={t("filters.selectCountry")} />
+              <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {turkishCountries.map((c) => (
-                <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>
+              {PLATFORMS.map((p) => (
+                <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>
               ))}
             </SelectContent>
           </Select>
         </div>
-      )}
 
-      {/* Time Period */}
-      <div className="space-y-2">
-        <label className="text-sm font-medium text-muted-foreground">{t("filters.period")}</label>
-        <Select
-          value={filters.period}
-          onValueChange={(value) => onFiltersChange({ ...filters, period: value })}
-        >
-          <SelectTrigger className="bg-secondary border-border">
-            <SelectValue placeholder={t("filters.selectPeriod")} />
-          </SelectTrigger>
-          <SelectContent>
-            {PERIODS.map((p) => (
-              <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        {/* Country - only show for Turkish locale */}
+        {locale === "tr" && (
+          <div className="space-y-2">
+            <label className="text-sm font-medium text-muted-foreground">{t("filters.country")}</label>
+            <Select
+              value={filters.country}
+              onValueChange={(value) => onFiltersChange({ ...filters, country: value })}
+            >
+              <SelectTrigger className="bg-secondary border-border">
+                <SelectValue placeholder={t("filters.selectCountry")} />
+              </SelectTrigger>
+              <SelectContent>
+                {turkishCountries.map((c) => (
+                  <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
+
+        {/* Time Period */}
+        <div className="space-y-2">
+          <label className="text-sm font-medium text-muted-foreground">{t("filters.period")}</label>
+          <Select
+            value={filters.period}
+            onValueChange={(value) => onFiltersChange({ ...filters, period: value })}
+          >
+            <SelectTrigger className="bg-secondary border-border">
+              <SelectValue placeholder={t("filters.selectPeriod")} />
+            </SelectTrigger>
+            <SelectContent>
+              {periods.map((p) => (
+                <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        {/* Category */}
+        <div className="space-y-2">
+          <label className="text-sm font-medium text-muted-foreground">{t("filters.category")}</label>
+          <Select
+            value={filters.industry}
+            onValueChange={(value) => onFiltersChange({ ...filters, industry: value })}
+          >
+            <SelectTrigger className="bg-secondary border-border">
+              <SelectValue placeholder={t("filters.selectCategory")} />
+            </SelectTrigger>
+            <SelectContent>
+              {categoryOptions.map((cat) => (
+                <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
-      {/* Category */}
-      <div className="space-y-2">
-        <label className="text-sm font-medium text-muted-foreground">{t("filters.industry")}</label>
-        <Select
-          value={filters.industry}
-          onValueChange={(value) => onFiltersChange({ ...filters, industry: value })}
-        >
-          <SelectTrigger className="bg-secondary border-border">
-            <SelectValue placeholder={t("filters.selectIndustry")} />
-          </SelectTrigger>
-          <SelectContent>
-            {categoryOptions.map((cat) => (
-              <SelectItem key={cat} value={cat}>{cat}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+      {/* Trend State Toggles */}
+      <div className="flex flex-wrap gap-2">
+        {ALL_STATES.map((state) => {
+          const cfg = TREND_STATE_CONFIG[state];
+          const isActive = activeStates.includes(state);
+          const label = locale === "tr" ? cfg.labelTr : cfg.labelEn;
 
-      {/* New Only Toggle */}
-      <div className="space-y-2">
-        <label className="text-sm font-medium text-transparent select-none">_</label>
-        <button
-          type="button"
-          onClick={() => onFiltersChange({ ...filters, onlyNew: !filters.onlyNew })}
-          className={`flex items-center gap-1.5 h-10 px-3 rounded-md text-sm font-medium transition-all ${
-            filters.onlyNew
-              ? "text-foreground"
-              : "text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          <Flame
-            className={`h-4 w-4 transition-all ${
-              filters.onlyNew
-                ? "fill-trend-hot text-trend-hot drop-shadow-[0_0_6px_hsl(var(--trend-hot)/0.6)]"
-                : "text-muted-foreground"
-            }`}
-          />
-          {t("filters.newOnly")}
-        </button>
+          return (
+            <button
+              key={state}
+              type="button"
+              onClick={() => toggleState(state)}
+              className="flex items-center gap-1.5 h-8 px-3 rounded-full text-xs font-semibold transition-all border"
+              style={{
+                borderColor: cfg.color,
+                backgroundColor: isActive ? cfg.color : "transparent",
+                color: isActive ? "#fff" : cfg.color,
+                boxShadow: isActive ? `0 0 12px ${cfg.color}40` : "none",
+              }}
+            >
+              <span>{cfg.emoji}</span>
+              {label}
+            </button>
+          );
+        })}
       </div>
     </div>
   );
