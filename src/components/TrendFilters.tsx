@@ -117,7 +117,7 @@ export function TrendFilters({ filters, onFiltersChange, categories }: TrendFilt
           <label className="text-sm font-medium text-muted-foreground">{t("filters.period")}</label>
           <Select
             value={filters.period}
-            onValueChange={(value) => onFiltersChange({ ...filters, period: value })}
+            onValueChange={(value) => onFiltersChange({ ...filters, period: value, industry: "All Categories" })}
           >
             <SelectTrigger className="bg-secondary border-border">
               <SelectValue placeholder={t("filters.selectPeriod")} />
