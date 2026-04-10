@@ -9,5 +9,8 @@ verify_jwt = false
 [functions.instagram-to-platform-trends]
 verify_jwt = false
 
+[functions.fetch-hashtag-videos]
+verify_jwt = false
+
 [functions.tiktok-to-platform-trends]
 verify_jwt = false
