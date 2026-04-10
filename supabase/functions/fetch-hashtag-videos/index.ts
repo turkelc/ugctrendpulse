@@ -23,16 +23,23 @@ serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     const countryCode = body.country_code || "US";
     const maxHashtags = body.max_hashtags || 20;
+    const onlyEmpty = body.only_empty ?? false;
+    const fetchDate = body.fetch_date || new Date().toISOString().split("T")[0];
 
-    // Get latest hashtags from DB
-    const today = new Date().toISOString().split("T")[0];
-    const { data: trends, error: dbError } = await supabase
+    // Get hashtags from DB
+    let query = supabase
       .from("tiktok_trends")
       .select("id, hashtag, rank")
       .eq("country_code", countryCode)
-      .eq("fetch_date", today)
+      .eq("fetch_date", fetchDate)
       .order("rank", { ascending: true })
       .limit(maxHashtags);
+
+    if (onlyEmpty) {
+      query = query.is("top_videos", null);
+    }
+
+    const { data: trends, error: dbError } = await query;
 
     if (dbError) throw new Error(`DB error: ${dbError.message}`);
     if (!trends || trends.length === 0) {
