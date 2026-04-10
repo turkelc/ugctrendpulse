@@ -287,7 +287,7 @@ export function TrendCard({ trend }: TrendCardProps) {
                                   allowFullScreen
                                 />
                               </div>
-                            ) : (
+                            ) : thumbUrl ? (
                               <div
                                 className="relative h-full w-full cursor-pointer"
                                 onClick={() => setPlayingTikTokId(tiktokVideoId)}
@@ -297,9 +297,31 @@ export function TrendCard({ trend }: TrendCardProps) {
                                   alt={video.title || authorName || trend.topic}
                                   className="w-full h-full object-cover"
                                   loading="lazy"
+                                  onError={(e) => {
+                                    (e.currentTarget as HTMLImageElement).style.display = "none";
+                                    const fallback = e.currentTarget.nextElementSibling as HTMLElement;
+                                    if (fallback) fallback.style.display = "flex";
+                                  }}
                                 />
+                                <div
+                                  className="w-full h-full items-center justify-center bg-secondary/40"
+                                  style={{ display: "none" }}
+                                >
+                                  <span className="text-xs font-semibold text-primary">
+                                    {getInitials(authorName || trend.topic)}
+                                  </span>
+                                </div>
                                 <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
                                   <Play className="h-5 w-5 text-white fill-white" />
+                                </div>
+                              </div>
+                            ) : (
+                              <div
+                                className="relative h-full w-full cursor-pointer"
+                                onClick={() => setPlayingTikTokId(tiktokVideoId)}
+                              >
+                                <div className="flex h-full w-full items-center justify-center bg-secondary/40">
+                                  <Play className="h-6 w-6 text-primary" />
                                 </div>
                               </div>
                             )
