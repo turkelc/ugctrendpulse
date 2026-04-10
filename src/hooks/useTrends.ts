@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import type { PlatformTrend, TrendFilters, Platform } from "@/types/trends";
+import type { PlatformTrend, TrendFilters, Platform, RelatedCreator } from "@/types/trends";
 import { assignTrendStates } from "@/lib/trendState";
 
 const COUNTRY_MAP: Record<string, string> = {
