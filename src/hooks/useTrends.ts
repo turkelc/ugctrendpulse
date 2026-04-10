@@ -161,6 +161,11 @@ export function useTrends() {
     fetchBlacklist();
   }, []);
 
+  // Merge map: categories that should be shown as a single entry
+  const CATEGORY_MERGE: Record<string, string> = {
+    "Travel": "Travel & Events",
+  };
+
   const fetchCategories = async (countryCode: string, platform: Platform, period?: string) => {
     const days = period ? parseInt(period, 10) : undefined;
     let query = supabase.from("platform_trends").select("category").eq("country_code", countryCode);
@@ -168,7 +173,12 @@ export function useTrends() {
     if (days) query = query.eq("period", days);
     const { data } = await query;
     if (data) {
-      const unique = [...new Set(data.map((r) => r.category).filter(Boolean))] as string[];
+      const unique = [...new Set(
+        data
+          .map((r) => r.category)
+          .filter(Boolean)
+          .map((c) => CATEGORY_MERGE[c!] || c!)
+      )] as string[];
       unique.sort();
       setCategories(unique);
     }
@@ -294,7 +304,9 @@ export function useTrends() {
       .order("rank", { ascending: true })
       .limit(200);
     if (industry && industry !== "All Industries" && industry !== "All Categories") {
-      q = q.eq("category", industry);
+      // Also match merged categories (e.g. "Travel & Events" should also get "Travel")
+      const mergedFrom = Object.entries(CATEGORY_MERGE).filter(([, v]) => v === industry).map(([k]) => k);
+      q = q.in("category", [industry, ...mergedFrom]);
     }
     return q;
   };
@@ -354,7 +366,7 @@ export function useTrends() {
           ? buildLatestPlatformQuery("youtube", countryCode, days, ytFetchDate, filters.industry)
           : Promise.resolve({ data: [] as any[], error: null });
 
-        const ttPromise = supabase
+        let ttQuery = supabase
           .from("platform_trends")
           .select("*")
           .eq("platform", "tiktok")
@@ -362,6 +374,11 @@ export function useTrends() {
           .eq("period", days)
           .order("rank", { ascending: true })
           .limit(200);
+        if (filters.industry && filters.industry !== "All Industries" && filters.industry !== "All Categories") {
+          const mergedFrom = Object.entries(CATEGORY_MERGE).filter(([, v]) => v === filters.industry).map(([k]) => k);
+          ttQuery = ttQuery.in("category", [filters.industry, ...mergedFrom]);
+        }
+        const ttPromise = ttQuery;
 
         const igPromise = igFetchDate
           ? buildLatestPlatformQuery("instagram", countryCode, days, igFetchDate, filters.industry)
@@ -403,7 +420,8 @@ export function useTrends() {
         .limit(200);
 
       if (filters.industry && filters.industry !== "All Industries" && filters.industry !== "All Categories") {
-        query = query.eq("category", filters.industry);
+        const mergedFrom = Object.entries(CATEGORY_MERGE).filter(([, v]) => v === filters.industry).map(([k]) => k);
+        query = query.in("category", [filters.industry, ...mergedFrom]);
       }
 
       const { data, error: dbError } = await query;

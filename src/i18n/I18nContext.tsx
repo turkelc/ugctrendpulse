@@ -18,9 +18,13 @@ function detectLocale(): Locale {
   const stored = localStorage.getItem("locale") as Locale | null;
   if (stored && translations[stored]) return stored;
 
-  const browserLang = navigator.language?.split("-")[0]?.toLowerCase();
-  if (browserLang && BROWSER_LOCALE_MAP[browserLang]) {
-    return BROWSER_LOCALE_MAP[browserLang];
+  const lang = navigator.language ?? "";
+  // Check full language tag first (e.g. "tr-TR"), then base
+  if (lang.toLowerCase().includes("tr")) return "tr";
+
+  const base = lang.split("-")[0]?.toLowerCase();
+  if (base && BROWSER_LOCALE_MAP[base]) {
+    return BROWSER_LOCALE_MAP[base];
   }
   return "en";
 }
