@@ -190,14 +190,21 @@ serve(async (req) => {
       );
     }
 
-    // ---- Co-occurrence: build keyword → Set<post_url> and post_url → Set<keyword> ----
+    // Helper: extract normalized reel ID from any Instagram URL
+    function extractReelId(url: string): string | null {
+      const m = url.match(/\/reels?\/([A-Za-z0-9_-]+)/);
+      return m ? m[1] : null;
+    }
+
+    // ---- Co-occurrence: build keyword → Set<reelId> and reelId → Set<keyword> ----
     const kwToPosts = new Map<string, Set<string>>();
     const postToKws = new Map<string, Set<string>>();
 
     for (const reel of allReels) {
       const hashtags: string[] | null = reel.hashtags;
       if (!hashtags || hashtags.length === 0 || !reel.post_url) continue;
-      const postKey = reel.post_url;
+      const reelId = extractReelId(reel.post_url);
+      const postKey = reelId || reel.post_url;
       const validKws: string[] = [];
       for (const raw of hashtags) {
         const kw = normalizeTr(raw);
