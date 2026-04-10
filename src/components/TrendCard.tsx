@@ -1,8 +1,9 @@
+import { useState } from "react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
-import { Hash, ExternalLink, Sparkles, Play, Users, Flame, Rocket, Sprout, TriangleAlert } from "lucide-react";
+import { Hash, ExternalLink, Sparkles, Play, Square, Users, Flame, Rocket, Sprout, TriangleAlert } from "lucide-react";
 import { useI18n } from "@/i18n/I18nContext";
 import { TREND_STATE_CONFIG, type PlatformTrend } from "@/types/trends";
 
@@ -92,6 +93,62 @@ function SparkLine({ data, inverted = false }: { data: number[]; inverted?: bool
         strokeLinejoin="round"
       />
     </svg>
+  );
+}
+
+function TikTokTogglePlayer({
+  videoId,
+  thumbUrl,
+  title,
+  fallbackInitials,
+}: {
+  videoId: string;
+  thumbUrl: string;
+  title: string;
+  fallbackInitials: string;
+}) {
+  const [playing, setPlaying] = useState(false);
+
+  return (
+    <button
+      type="button"
+      className="relative h-full w-full bg-secondary/30"
+      onClick={() => setPlaying((p) => !p)}
+      aria-label={playing ? "Stop video" : "Play video"}
+    >
+      {playing ? (
+        <>
+          <iframe
+            src={`https://www.tiktok.com/player/v1/${videoId}?controls=0&description=0&music_info=0&rel=0&autoplay=1`}
+            title={title}
+            className="h-full w-full border-0 pointer-events-none"
+            allow="autoplay; encrypted-media; picture-in-picture"
+            allowFullScreen
+          />
+          <div className="absolute inset-0 flex items-center justify-center bg-black/30 opacity-0 hover:opacity-100 transition-opacity">
+            <Square className="h-5 w-5 text-white fill-white" />
+          </div>
+        </>
+      ) : (
+        <>
+          {thumbUrl ? (
+            <img
+              src={thumbUrl}
+              alt={title}
+              className="w-full h-full object-cover"
+              loading="lazy"
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center bg-secondary/40">
+              <span className="text-xs font-semibold text-primary">{fallbackInitials}</span>
+            </div>
+          )}
+          <div className="absolute inset-0 flex items-center justify-center bg-black/30">
+            <Play className="h-5 w-5 text-white fill-white" />
+          </div>
+        </>
+      )}
+    </button>
   );
 }
 
@@ -267,13 +324,11 @@ export function TrendCard({ trend }: TrendCardProps) {
                       <div className="rounded-lg overflow-hidden bg-secondary/30 mb-1.5">
                         <AspectRatio ratio={isTikTok ? 9 / 16 : 16 / 9}>
                           {isTikTok && tiktokVideoId ? (
-                            <iframe
-                              src={`https://www.tiktok.com/player/v1/${tiktokVideoId}?controls=0&description=0&music_info=0&rel=0`}
+                            <TikTokTogglePlayer
+                              videoId={tiktokVideoId}
+                              thumbUrl={thumbUrl}
                               title={video.title || authorName || trend.topic}
-                              className="h-full w-full border-0"
-                              loading="lazy"
-                              allow="autoplay; encrypted-media; picture-in-picture"
-                              allowFullScreen
+                              fallbackInitials={getInitials(authorName || trend.topic)}
                             />
                           ) : thumbUrl ? (
                             <a
