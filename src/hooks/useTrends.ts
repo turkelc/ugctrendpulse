@@ -34,7 +34,13 @@ const FRONTEND_BLACKLIST_PREFIXES = [
   "keşfet", "kesfet", "viral", "trend",
   "comedy", "gundem", "klip", "yorum", "komedi", "gündem", "gündeme",
   "kesif", "keşif", "block",
+  "interesting", "amazing", "awesome", "incredible", "funny", "cute", "cool", "best",
+  "new", "latest", "official", "video", "watch", "see", "look",
+  "izle", "fyp", "reels", "reel", "yzfr", "mt07",
 ];
+
+// Only allow Latin + Turkish characters
+const LATIN_TURKISH_ONLY = /^[a-zA-ZğüşıöçĞÜŞİÖÇ0-9\s\-_]+$/;
 
 // Category names to block as keywords
 const CATEGORY_NAME_BLACKLIST = new Set([
@@ -83,6 +89,9 @@ function isBlacklistedKeyword(topic: string, dynamicBlacklist?: Set<string>): bo
 
   // Repeated words in n-gram
   if (hasRepeatedWords(topic)) return true;
+
+  // Non-Latin/Turkish characters (Cyrillic, Arabic, etc.)
+  if (!LATIN_TURKISH_ONLY.test(lower)) return true;
 
   // Dynamic blacklist from DB
   if (dynamicBlacklist && (dynamicBlacklist.has(lower) || dynamicBlacklist.has(normalized))) return true;
@@ -207,7 +216,9 @@ export function useTrends() {
       relatedVideos,
       relatedCreators,
       topVideos: [],
-      relatedTags: Array.isArray(row.related_tags) ? (row.related_tags as string[]).filter(t => t.length >= 3) : [],
+      relatedTags: Array.isArray(row.related_tags)
+        ? (row.related_tags as string[]).filter(t => t.length >= 3 && LATIN_TURKISH_ONLY.test(t) && !isBlacklistedKeyword(t))
+        : [],
     };
   };
 

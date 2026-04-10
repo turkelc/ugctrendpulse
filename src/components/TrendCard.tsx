@@ -106,9 +106,14 @@ export function TrendCard({ trend }: TrendCardProps) {
     return trend.relatedVideos
       .filter((video) => {
         if (!(isTikTok ? video.url.includes("/video/") : Boolean(video.url))) return false;
-        const id = video.video_id || video.url;
-        if (seen.has(id)) return false;
-        seen.add(id);
+        // Deduplicate by video_id first, then by url
+        const vid = video.video_id || "";
+        const dedupeKey = vid && vid !== "" ? vid : video.url;
+        if (seen.has(dedupeKey)) return false;
+        seen.add(dedupeKey);
+        // Also dedupe by URL
+        if (vid && video.url && seen.has(video.url)) return false;
+        if (video.url) seen.add(video.url);
         return true;
       })
       .slice(0, 3);
