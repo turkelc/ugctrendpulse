@@ -141,16 +141,17 @@ function TikTokTogglePlayer({
         />
       )}
 
-      {/* Play/Stop overlay */}
-      <div className={`absolute inset-0 flex items-center justify-center z-20 transition-opacity ${
-        playing ? "bg-black/20 opacity-0 hover:opacity-100" : "bg-black/30"
-      }`}>
-        {playing ? (
-          <Square className="h-5 w-5 text-white fill-white drop-shadow-md" />
-        ) : (
-          <Play className="h-5 w-5 text-white fill-white drop-shadow-md" />
-        )}
-      </div>
+      {/* Play/Stop overlay — no dark background, just the icon */}
+      {!playing && (
+        <div className="absolute inset-0 flex items-center justify-center z-20">
+          <Play className="h-6 w-6 text-white fill-white drop-shadow-lg" />
+        </div>
+      )}
+      {playing && (
+        <div className="absolute inset-0 flex items-center justify-center z-20 opacity-0 hover:opacity-100 transition-opacity">
+          <Square className="h-5 w-5 text-white fill-white drop-shadow-lg" />
+        </div>
+      )}
     </button>
   );
 }
