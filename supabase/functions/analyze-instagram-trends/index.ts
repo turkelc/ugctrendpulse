@@ -199,7 +199,7 @@ serve(async (req) => {
       const validKws: string[] = [];
       for (const raw of hashtags) {
         const kw = normalizeTr(raw);
-        if (!kw || dynamicBlacklist.has(kw)) continue;
+        if (!kw || dynamicBlacklist.has(kw) || isBlockedKeyword(kw)) continue;
         validKws.push(kw);
       }
       if (validKws.length === 0) continue;
@@ -253,7 +253,7 @@ serve(async (req) => {
 
       for (const raw of hashtags) {
         const kw = normalizeTr(raw);
-        if (!kw || dynamicBlacklist.has(kw)) continue;
+        if (!kw || dynamicBlacklist.has(kw) || isBlockedKeyword(kw)) continue;
 
         const key = `${kw}||${category}||${country}`;
         const existing = map.get(key);

@@ -189,7 +189,7 @@ serve(async (req) => {
     const beforeFilter = allTrends.length;
     allTrends = allTrends.filter((row: any) => {
       const kw = normalizeKeyword(row.keyword || "");
-      return Boolean(kw) && !IG_KEYWORD_BLACKLIST.has(kw);
+      return Boolean(kw) && !IG_KEYWORD_BLACKLIST.has(kw) && !isBlockedKeyword(kw);
     });
     console.log(`Filtered ${beforeFilter - allTrends.length} blacklisted keywords, ${allTrends.length} remaining`);
 
