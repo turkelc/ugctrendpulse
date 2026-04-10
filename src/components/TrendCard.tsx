@@ -116,7 +116,7 @@ function TikTokTogglePlayer({
       onClick={() => setPlaying((p) => !p)}
       aria-label={playing ? "Stop video" : "Play video"}
     >
-      {/* Always show thumbnail/fallback as background */}
+      {/* Background: thumbnail image or TikTok player as poster */}
       {thumbUrl ? (
         <img
           src={thumbUrl}
@@ -125,12 +125,16 @@ function TikTokTogglePlayer({
           loading="lazy"
         />
       ) : (
-        <div className="flex h-full w-full items-center justify-center bg-secondary/40 absolute inset-0">
-          <span className="text-xs font-semibold text-primary">{fallbackInitials}</span>
-        </div>
+        <iframe
+          src={`https://www.tiktok.com/player/v1/${videoId}?controls=0&description=0&music_info=0&rel=0`}
+          title={title}
+          className="absolute inset-0 h-full w-full border-0 pointer-events-none"
+          loading="lazy"
+          allow="encrypted-media; picture-in-picture"
+        />
       )}
 
-      {/* When playing, overlay the iframe on top of thumbnail */}
+      {/* When playing, overlay the iframe with autoplay on top */}
       {playing && (
         <iframe
           src={`https://www.tiktok.com/player/v1/${videoId}?controls=0&description=0&music_info=0&rel=0&autoplay=1`}
