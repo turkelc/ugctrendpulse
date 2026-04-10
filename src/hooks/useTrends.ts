@@ -193,15 +193,52 @@ export function useTrends() {
         profileUrl: v.profileUrl ?? v.channel_url ?? v.url ?? "",
       }));
 
-    const relatedCreators = row.platform === "tiktok"
-      ? relatedEntries
-          .filter((entry) => !isTikTokVideoEntry(entry) && (entry.avatar || entry.profileUrl || entry.nickName))
-          .map((c: any) => ({
-            avatar: c.avatar ?? c.thumbnail_url ?? c.cover ?? "",
-            nickName: c.nickName ?? c.channel_title ?? c.author ?? "",
-            profileUrl: c.profileUrl ?? c.channel_url ?? c.url ?? "",
-          }))
-      : [];
+    const relatedCreators = (() => {
+      if (row.platform === "tiktok") {
+        // TikTok: extract unique authors from video entries
+        const authorMap = new Map<string, RelatedCreator>();
+        for (const entry of relatedEntries) {
+          const author = entry.nickName || entry.author || entry.channel_title || "";
+          if (author && !authorMap.has(author)) {
+            authorMap.set(author, {
+              avatar: entry.avatar || entry.thumbnail_url || entry.cover || "",
+              nickName: author,
+              profileUrl: entry.profileUrl || entry.channel_url || entry.url || "",
+            });
+          }
+        }
+        // Also include non-video creator entries
+        for (const entry of relatedEntries) {
+          if (!isTikTokVideoEntry(entry) && (entry.avatar || entry.profileUrl || entry.nickName)) {
+            const name = entry.nickName || entry.channel_title || entry.author || "";
+            if (name && !authorMap.has(name)) {
+              authorMap.set(name, {
+                avatar: entry.avatar || "",
+                nickName: name,
+                profileUrl: entry.profileUrl || "",
+              });
+            }
+          }
+        }
+        return Array.from(authorMap.values());
+      }
+      if (row.platform === "instagram") {
+        // Instagram: extract unique usernames from related_videos
+        const userMap = new Map<string, RelatedCreator>();
+        for (const entry of relatedEntries) {
+          const username = entry.username || "";
+          if (username && !userMap.has(username)) {
+            userMap.set(username, {
+              avatar: "",
+              nickName: username,
+              profileUrl: `https://www.instagram.com/${username}/`,
+            });
+          }
+        }
+        return Array.from(userMap.values());
+      }
+      return [];
+    })();
 
     return {
       rank: row.rank ?? 0,
