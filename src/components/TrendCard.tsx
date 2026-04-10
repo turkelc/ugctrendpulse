@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -98,65 +98,60 @@ function SparkLine({ data, inverted = false }: { data: number[]; inverted?: bool
 
 function TikTokTogglePlayer({
   videoId,
-  thumbUrl,
   title,
-  fallbackInitials,
 }: {
   videoId: string;
-  thumbUrl: string;
   title: string;
-  fallbackInitials: string;
 }) {
   const [playing, setPlaying] = useState(false);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+
+  const togglePlay = () => {
+    if (playing) {
+      // Remove and re-add iframe to stop playback
+      const iframe = iframeRef.current;
+      if (iframe) {
+        const src = iframe.src.replace("&autoplay=1", "");
+        iframe.src = src;
+      }
+    } else {
+      const iframe = iframeRef.current;
+      if (iframe) {
+        const src = iframe.src.replace("&autoplay=1", "");
+        iframe.src = src + "&autoplay=1";
+      }
+    }
+    setPlaying((p) => !p);
+  };
 
   return (
-    <button
-      type="button"
-      className="relative h-full w-full bg-secondary/30"
-      onClick={() => setPlaying((p) => !p)}
-      aria-label={playing ? "Stop video" : "Play video"}
-    >
-      {/* Background: thumbnail image or TikTok player as poster */}
-      {thumbUrl ? (
-        <img
-          src={thumbUrl}
-          alt={title}
-          className="w-full h-full object-cover absolute inset-0"
-          loading="lazy"
-        />
-      ) : (
-        <iframe
-          src={`https://www.tiktok.com/player/v1/${videoId}?controls=0&description=0&music_info=0&rel=0`}
-          title={title}
-          className="absolute inset-0 h-full w-full border-0 pointer-events-none"
-          loading="lazy"
-          allow="encrypted-media; picture-in-picture"
-        />
-      )}
-
-      {/* When playing, overlay the iframe with autoplay on top */}
-      {playing && (
-        <iframe
-          src={`https://www.tiktok.com/player/v1/${videoId}?controls=0&description=0&music_info=0&rel=0&autoplay=1`}
-          title={title}
-          className="absolute inset-0 h-full w-full border-0 pointer-events-none z-10"
-          allow="autoplay; encrypted-media; picture-in-picture"
-          allowFullScreen
-        />
-      )}
-
-      {/* Play/Stop overlay — no dark background, just the icon */}
-      {!playing && (
-        <div className="absolute inset-0 flex items-center justify-center z-20">
+    <div className="relative h-full w-full">
+      <iframe
+        ref={iframeRef}
+        src={`https://www.tiktok.com/player/v1/${videoId}?controls=0&description=0&music_info=0&rel=0`}
+        title={title}
+        className="h-full w-full border-0"
+        loading="lazy"
+        allow="autoplay; encrypted-media; picture-in-picture"
+        allowFullScreen
+      />
+      {/* Transparent click overlay for play/pause */}
+      <button
+        type="button"
+        className="absolute inset-0 z-10 flex items-center justify-center"
+        onClick={togglePlay}
+        aria-label={playing ? "Stop video" : "Play video"}
+      >
+        {!playing && (
           <Play className="h-6 w-6 text-white fill-white drop-shadow-lg" />
-        </div>
-      )}
-      {playing && (
-        <div className="absolute inset-0 flex items-center justify-center z-20 opacity-0 hover:opacity-100 transition-opacity">
-          <Square className="h-5 w-5 text-white fill-white drop-shadow-lg" />
-        </div>
-      )}
-    </button>
+        )}
+        {playing && (
+          <div className="opacity-0 hover:opacity-100 transition-opacity">
+            <Square className="h-5 w-5 text-white fill-white drop-shadow-lg" />
+          </div>
+        )}
+      </button>
+    </div>
   );
 }
 
@@ -334,9 +329,7 @@ export function TrendCard({ trend }: TrendCardProps) {
                           {isTikTok && tiktokVideoId ? (
                             <TikTokTogglePlayer
                               videoId={tiktokVideoId}
-                              thumbUrl={thumbUrl}
                               title={video.title || authorName || trend.topic}
-                              fallbackInitials={getInitials(authorName || trend.topic)}
                             />
                           ) : thumbUrl ? (
                             <a
