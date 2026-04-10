@@ -366,7 +366,7 @@ export function useTrends() {
           ? buildLatestPlatformQuery("youtube", countryCode, days, ytFetchDate, filters.industry)
           : Promise.resolve({ data: [] as any[], error: null });
 
-        const ttPromise = supabase
+        let ttQuery = supabase
           .from("platform_trends")
           .select("*")
           .eq("platform", "tiktok")
@@ -374,6 +374,11 @@ export function useTrends() {
           .eq("period", days)
           .order("rank", { ascending: true })
           .limit(200);
+        if (filters.industry && filters.industry !== "All Industries" && filters.industry !== "All Categories") {
+          const mergedFrom = Object.entries(CATEGORY_MERGE).filter(([, v]) => v === filters.industry).map(([k]) => k);
+          ttQuery = ttQuery.in("category", [filters.industry, ...mergedFrom]);
+        }
+        const ttPromise = ttQuery;
 
         const igPromise = igFetchDate
           ? buildLatestPlatformQuery("instagram", countryCode, days, igFetchDate, filters.industry)
@@ -415,7 +420,8 @@ export function useTrends() {
         .limit(200);
 
       if (filters.industry && filters.industry !== "All Industries" && filters.industry !== "All Categories") {
-        query = query.eq("category", filters.industry);
+        const mergedFrom = Object.entries(CATEGORY_MERGE).filter(([, v]) => v === filters.industry).map(([k]) => k);
+        query = query.in("category", [filters.industry, ...mergedFrom]);
       }
 
       const { data, error: dbError } = await query;
