@@ -118,8 +118,8 @@ export function TrendCard({ trend }: TrendCardProps) {
       }))
       .filter((video) => {
         if (!(isTikTok ? video.url.includes("/video/") : Boolean(video.url))) return false;
-        // Filter invalid/empty TikTok thumbnails
-        if (isTikTok && !(video.thumbnail_url || "").trim()) return false;
+        // Filter TikTok videos with null/empty thumbnail
+        if (isTikTok && !video.thumbnail_url) return false;
         const id = video.video_id || video.url;
         if (!id || seen.has(id)) return false;
         seen.add(id);
