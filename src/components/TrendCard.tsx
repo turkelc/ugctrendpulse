@@ -18,6 +18,25 @@ interface TrendCardProps {
   trend: PlatformTrend;
 }
 
+const CATEGORY_TR: Record<string, string> = {
+  "Gaming": "Oyun",
+  "Food & Beverage": "Yemek & İçecek",
+  "Beauty & Personal Care": "Güzellik & Bakım",
+  "Entertainment": "Eğlence",
+  "Sports": "Spor",
+  "Music": "Müzik",
+  "Travel & Events": "Seyahat",
+  "Education": "Eğitim",
+  "Science & Technology": "Bilim & Teknoloji",
+  "How-to & Style": "Nasıl Yapılır",
+  "People & Blogs": "Yaşam & Blog",
+  "Pets & Animals": "Evcil Hayvanlar",
+  "Apparel & Accessories": "Moda & Aksesuar",
+  "Autos & Vehicles": "Otomobil",
+  "News & Politics": "Haber",
+  "Advertisement": "Reklam",
+};
+
 function formatNumber(num: number): string {
   if (num >= 1_000_000_000) return `${(num / 1_000_000_000).toFixed(1)}B`;
   if (num >= 1_000_000) return `${(num / 1_000_000).toFixed(1)}M`;
