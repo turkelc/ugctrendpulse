@@ -1,8 +1,9 @@
+import { useState } from "react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
-import { Hash, ExternalLink, Sparkles, Play, Users, Flame, Rocket, Sprout, TriangleAlert } from "lucide-react";
+import { Hash, ExternalLink, Sparkles, Play, Square, Users, Flame, Rocket, Sprout, TriangleAlert } from "lucide-react";
 import { useI18n } from "@/i18n/I18nContext";
 import { TREND_STATE_CONFIG, type PlatformTrend } from "@/types/trends";
 
@@ -267,13 +268,11 @@ export function TrendCard({ trend }: TrendCardProps) {
                       <div className="rounded-lg overflow-hidden bg-secondary/30 mb-1.5">
                         <AspectRatio ratio={isTikTok ? 9 / 16 : 16 / 9}>
                           {isTikTok && tiktokVideoId ? (
-                            <iframe
-                              src={`https://www.tiktok.com/player/v1/${tiktokVideoId}?controls=0&description=0&music_info=0&rel=0`}
+                            <TikTokTogglePlayer
+                              videoId={tiktokVideoId}
+                              thumbUrl={thumbUrl}
                               title={video.title || authorName || trend.topic}
-                              className="h-full w-full border-0"
-                              loading="lazy"
-                              allow="autoplay; encrypted-media; picture-in-picture"
-                              allowFullScreen
+                              fallbackInitials={getInitials(authorName || trend.topic)}
                             />
                           ) : thumbUrl ? (
                             <a
