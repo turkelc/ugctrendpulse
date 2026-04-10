@@ -45,6 +45,12 @@ function formatNumber(num: number): string {
   return num.toString();
 }
 
+function normalizeInstagramUrl(url: string): string {
+  const match = url.match(/\/reels?\/([A-Za-z0-9_-]+)/);
+  if (match) return `https://www.instagram.com/reel/${match[1]}/`;
+  return url;
+}
+
 function getInitials(value: string): string {
   const parts = value.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return "?";
