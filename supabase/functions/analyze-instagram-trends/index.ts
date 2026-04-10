@@ -294,18 +294,20 @@ serve(async (req) => {
     console.log(`Deleted existing rows for ${targetDate}`);
 
     // Build rows with related_tags
-    const rows = Array.from(map.values()).map((v) => ({
-      keyword: v.keyword,
-      category: v.category,
-      country: v.country,
-      reel_count: v.reel_count,
-      total_views: v.total_views,
-      score: Math.round(v.reel_count * Math.log10(v.total_views + 1) * 100) / 100,
-      example_post_url: v.example_post_url,
-      example_image_url: v.example_image_url,
-      scraped_date: targetDate,
-      related_tags: getRelatedTags(v.keyword),
-    }));
+    const rows = Array.from(map.values())
+      .filter((v) => v.reel_count >= 2)
+      .map((v) => ({
+        keyword: v.keyword,
+        category: v.category,
+        country: v.country,
+        reel_count: v.reel_count,
+        total_views: v.total_views,
+        score: Math.round(v.reel_count * Math.log10(v.total_views + 1) * 100) / 100,
+        example_post_url: v.example_post_url,
+        example_image_url: v.example_image_url,
+        scraped_date: targetDate,
+        related_tags: getRelatedTags(v.keyword),
+      }));
 
     // Upsert in batches
     const BATCH = 500;
