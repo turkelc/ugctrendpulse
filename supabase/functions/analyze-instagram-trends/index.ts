@@ -11,7 +11,6 @@ const stripTurkish = (s: string) => s.replace(/[öüşğıçİ]/g, (ch) => TR_CH
 const normalizeTr = (s: string) => stripTurkish(s.replace(/^#/, "").toLowerCase().trim());
 
 const BLACKLIST = new Set([
-  // ... (same blacklist as before)
   "fyp","viral","reels","trending","explore","foryou","instagram","shorts",
   "tiktok","video","like","follow","share","comment","instagood","explorepage",
   "datespot","aesthetic","asmr","trendingreels","reelsviral","cumbakünefe",
@@ -87,7 +86,6 @@ serve(async (req) => {
     const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseKey);
 
-    // Determine target date
     let targetDate: string;
     try {
       const body = await req.json();
@@ -145,7 +143,7 @@ serve(async (req) => {
 
     console.log(`Dynamic blacklist size: ${dynamicBlacklist.size}`);
 
-    // Fetch ONLY today's instagram_reels (filtered by scraped_at date)
+    // Fetch ONLY today's instagram_reels
     let allReels: any[] = [];
     let from = 0;
     const PAGE = 1000;
@@ -170,6 +168,49 @@ serve(async (req) => {
         JSON.stringify({ success: true, message: `No reels found for ${targetDate}`, trends_count: 0 }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
+    }
+
+    // ---- Co-occurrence: build keyword → Set<post_url> and post_url → Set<keyword> ----
+    const kwToPosts = new Map<string, Set<string>>();
+    const postToKws = new Map<string, Set<string>>();
+
+    for (const reel of allReels) {
+      const hashtags: string[] | null = reel.hashtags;
+      if (!hashtags || hashtags.length === 0 || !reel.post_url) continue;
+      const postKey = reel.post_url;
+      const validKws: string[] = [];
+      for (const raw of hashtags) {
+        const kw = normalizeTr(raw);
+        if (!kw || dynamicBlacklist.has(kw)) continue;
+        validKws.push(kw);
+      }
+      if (validKws.length === 0) continue;
+
+      if (!postToKws.has(postKey)) postToKws.set(postKey, new Set());
+      for (const kw of validKws) {
+        postToKws.get(postKey)!.add(kw);
+        if (!kwToPosts.has(kw)) kwToPosts.set(kw, new Set());
+        kwToPosts.get(kw)!.add(postKey);
+      }
+    }
+
+    // Compute related_tags for each keyword: top 10 co-occurring keywords
+    function getRelatedTags(keyword: string): string[] {
+      const posts = kwToPosts.get(keyword);
+      if (!posts || posts.size === 0) return [];
+      const coCount = new Map<string, number>();
+      for (const postUrl of posts) {
+        const kws = postToKws.get(postUrl);
+        if (!kws) continue;
+        for (const other of kws) {
+          if (other === keyword) continue;
+          coCount.set(other, (coCount.get(other) || 0) + 1);
+        }
+      }
+      return [...coCount.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 10)
+        .map(([tag]) => tag);
     }
 
     // Aggregate per keyword+category+country
@@ -232,7 +273,7 @@ serve(async (req) => {
     if (delError) throw delError;
     console.log(`Deleted existing rows for ${targetDate}`);
 
-    // Build rows
+    // Build rows with related_tags
     const rows = Array.from(map.values()).map((v) => ({
       keyword: v.keyword,
       category: v.category,
@@ -243,6 +284,7 @@ serve(async (req) => {
       example_post_url: v.example_post_url,
       example_image_url: v.example_image_url,
       scraped_date: targetDate,
+      related_tags: getRelatedTags(v.keyword),
     }));
 
     // Upsert in batches
