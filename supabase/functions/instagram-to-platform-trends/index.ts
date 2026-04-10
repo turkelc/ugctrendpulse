@@ -56,29 +56,23 @@ const IG_KEYWORD_BLACKLIST = new Set([
 
 const MAX_REELS_PER_KEYWORD = 6;
 
-type ReelLookupEntry = {
-  uniqueReelCount: number;
-  totalViews: number;
-  topReels: { url: string; thumbnail_url: string; view_count: number; username: string }[];
-};
-
 /**
- * Build a lookup: normalized_keyword+category+country → distinct reel stats for the full period.
- * Uses raw reels so the period aggregation can enforce the same minimum density rule.
+ * Build a lookup: normalized_keyword+country → top reels (sorted by view_count desc).
+ * Uses reels from the given date range.
  */
 async function buildReelLookup(
   supabase: any,
   sinceDate: string,
   targetDate: string,
-): Promise<Map<string, ReelLookupEntry>> {
-  const lookup = new Map<string, Map<string, { url: string; thumbnail_url: string; view_count: number; username: string }>>();
+): Promise<Map<string, { url: string; thumbnail_url: string; view_count: number; username: string }[]>> {
+  const lookup = new Map<string, { url: string; thumbnail_url: string; view_count: number; username: string }[]>();
   let from = 0;
   const PAGE = 1000;
 
   while (true) {
     const { data, error } = await supabase
       .from("instagram_reels")
-      .select("post_url, image_url, view_count, hashtags, category, country, username")
+      .select("post_url, image_url, view_count, hashtags, country, username")
       .not("post_url", "is", null)
       .not("hashtags", "is", null)
       .gte("scraped_at", `${sinceDate}T00:00:00`)
@@ -92,22 +86,23 @@ async function buildReelLookup(
       if (!hashtags || hashtags.length === 0 || !reel.post_url) continue;
       const views = Number(reel.view_count) || 0;
       const country = reel.country || "US";
-      const category = reel.category || "";
       const entry = { url: reel.post_url, thumbnail_url: reel.image_url || "", view_count: views, username: reel.username || "" };
 
       for (const raw of hashtags) {
         const nk = normalizeKeyword(raw);
         if (!nk) continue;
-        const key = `${nk}||${category}||${country}`;
-        let reelMap = lookup.get(key);
-        if (!reelMap) {
-          reelMap = new Map();
-          lookup.set(key, reelMap);
+        const key = `${nk}||${country}`;
+        let list = lookup.get(key);
+        if (!list) {
+          list = [];
+          lookup.set(key, list);
         }
-
-        const existing = reelMap.get(reel.post_url);
-        if (!existing || views > existing.view_count) {
-          reelMap.set(reel.post_url, entry);
+        if (list.length < MAX_REELS_PER_KEYWORD) {
+          list.push(entry);
+          list.sort((a, b) => b.view_count - a.view_count);
+        } else if (views > list[list.length - 1].view_count) {
+          list[list.length - 1] = entry;
+          list.sort((a, b) => b.view_count - a.view_count);
         }
       }
     }
@@ -116,20 +111,7 @@ async function buildReelLookup(
     from += PAGE;
   }
 
-  return new Map(
-    Array.from(lookup.entries()).map(([key, reelMap]) => {
-      const topReels = Array.from(reelMap.values())
-        .sort((a, b) => b.view_count - a.view_count)
-        .slice(0, MAX_REELS_PER_KEYWORD);
-      const totalViews = Array.from(reelMap.values()).reduce((sum, reel) => sum + reel.view_count, 0);
-
-      return [key, {
-        uniqueReelCount: reelMap.size,
-        totalViews,
-        topReels,
-      }];
-    }),
-  );
+  return lookup;
 }
 
 serve(async (req) => {
@@ -254,24 +236,13 @@ serve(async (req) => {
 
     const platformRows: any[] = [];
     for (const [, items] of groups) {
-      const eligibleItems = items
-        .map((row: any) => {
-          const lookupKey = `${row.keyword}||${row.category || ""}||${row.country}`;
-          return {
-            row,
-            reelStats: reelLookup.get(lookupKey),
-          };
-        })
-        .filter(({ reelStats }) => (reelStats?.uniqueReelCount || 0) >= 2)
-        .sort((a, b) => {
-          const scoreA = Math.round((a.reelStats?.uniqueReelCount || 0) * Math.log10((a.reelStats?.totalViews || 0) + 1) * 100) / 100;
-          const scoreB = Math.round((b.reelStats?.uniqueReelCount || 0) * Math.log10((b.reelStats?.totalViews || 0) + 1) * 100) / 100;
-          return scoreB - scoreA;
-        });
+      items.sort((a: any, b: any) => (b.score || 0) - (a.score || 0));
+      items.forEach((row: any, idx: number) => {
+        const lookupKey = `${row.keyword}||${row.country}`;
+        const topReels = reelLookup.get(lookupKey) || [];
 
-      eligibleItems.forEach(({ row, reelStats }, idx: number) => {
         const seen = new Set<string>();
-        const relatedVideos = (reelStats?.topReels || [])
+        const relatedVideos = topReels
           .map((r) => {
             let url = r.url;
             const reelMatch = url.match(/\/reels?\/([A-Za-z0-9_-]+)/);
@@ -293,8 +264,8 @@ serve(async (req) => {
           category: row.category,
           topic: row.keyword,
           rank: idx + 1,
-          view_count: Math.round(reelStats?.totalViews || 0),
-          video_count: reelStats?.uniqueReelCount || 0,
+          view_count: Math.round(row.total_views),
+          video_count: row.reel_count,
           engagement_count: null,
           is_new: false,
           period,
