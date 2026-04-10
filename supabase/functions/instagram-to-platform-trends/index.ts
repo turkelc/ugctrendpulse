@@ -243,13 +243,21 @@ serve(async (req) => {
 
         const seen = new Set<string>();
         const relatedVideos = topReels
+          .map((r) => {
+            // Normalize Instagram reel URL: extract reel ID and reconstruct
+            let url = r.url;
+            const reelMatch = url.match(/\/reels?\/([A-Za-z0-9_-]+)/);
+            if (reelMatch) {
+              url = `https://www.instagram.com/reel/${reelMatch[1]}/`;
+            }
+            return { url, thumbnail_url: r.thumbnail_url };
+          })
           .filter((r) => {
             if (seen.has(r.url)) return false;
             seen.add(r.url);
             return true;
           })
-          .slice(0, MAX_REELS_PER_KEYWORD)
-          .map((r) => ({ url: r.url, thumbnail_url: r.thumbnail_url }));
+          .slice(0, MAX_REELS_PER_KEYWORD);
 
         platformRows.push({
           platform: "instagram",
