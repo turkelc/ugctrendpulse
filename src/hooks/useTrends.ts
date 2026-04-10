@@ -304,7 +304,9 @@ export function useTrends() {
       .order("rank", { ascending: true })
       .limit(200);
     if (industry && industry !== "All Industries" && industry !== "All Categories") {
-      q = q.eq("category", industry);
+      // Also match merged categories (e.g. "Travel & Events" should also get "Travel")
+      const mergedFrom = Object.entries(CATEGORY_MERGE).filter(([, v]) => v === industry).map(([k]) => k);
+      q = q.in("category", [industry, ...mergedFrom]);
     }
     return q;
   };
