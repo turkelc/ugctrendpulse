@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -43,12 +42,6 @@ function formatNumber(num: number): string {
   if (num >= 1_000_000) return `${(num / 1_000_000).toFixed(1)}M`;
   if (num >= 1_000) return `${(num / 1_000).toFixed(1)}K`;
   return num.toString();
-}
-
-function normalizeInstagramUrl(url: string): string {
-  const match = url.match(/\/reels?\/([A-Za-z0-9_-]+)/);
-  if (match) return `https://www.instagram.com/reel/${match[1]}/`;
-  return url;
 }
 
 function getInitials(value: string): string {
@@ -104,7 +97,6 @@ function SparkLine({ data, inverted = false }: { data: number[]; inverted?: bool
 
 export function TrendCard({ trend }: TrendCardProps) {
   const { t } = useI18n();
-  const [playingTikTokId, setPlayingTikTokId] = useState<string | null>(null);
   const isTikTok = trend.platform === "tiktok";
   const isYouTube = trend.platform === "youtube";
   const isInstagram = trend.platform === "instagram";
@@ -112,14 +104,10 @@ export function TrendCard({ trend }: TrendCardProps) {
   const previewVideos = (() => {
     const seen = new Set<string>();
     return trend.relatedVideos
-      .map((video) => ({
-        ...video,
-        url: isInstagram ? normalizeInstagramUrl(video.url) : video.url,
-      }))
       .filter((video) => {
         if (!(isTikTok ? video.url.includes("/video/") : Boolean(video.url))) return false;
         const id = video.video_id || video.url;
-        if (!id || seen.has(id)) return false;
+        if (seen.has(id)) return false;
         seen.add(id);
         return true;
       })
@@ -274,57 +262,14 @@ export function TrendCard({ trend }: TrendCardProps) {
                       <div className="rounded-lg overflow-hidden bg-secondary/30 mb-1.5">
                         <AspectRatio ratio={isTikTok ? 9 / 16 : 16 / 9}>
                           {isTikTok && tiktokVideoId ? (
-                            playingTikTokId === tiktokVideoId ? (
-                              <div
-                                className="relative h-full w-full cursor-pointer"
-                                onClick={() => setPlayingTikTokId(null)}
-                              >
-                                <iframe
-                                  src={`https://www.tiktok.com/player/v1/${tiktokVideoId}?controls=0&description=0&music_info=0&rel=0&autoplay=1`}
-                                  title={video.title || authorName || trend.topic}
-                                  className="h-full w-full border-0"
-                                  allow="autoplay; encrypted-media; picture-in-picture"
-                                  allowFullScreen
-                                />
-                              </div>
-                            ) : thumbUrl ? (
-                              <div
-                                className="relative h-full w-full cursor-pointer"
-                                onClick={() => setPlayingTikTokId(tiktokVideoId)}
-                              >
-                                <img
-                                  src={thumbUrl}
-                                  alt={video.title || authorName || trend.topic}
-                                  className="w-full h-full object-cover"
-                                  loading="lazy"
-                                  onError={(e) => {
-                                    (e.currentTarget as HTMLImageElement).style.display = "none";
-                                    const fallback = e.currentTarget.nextElementSibling as HTMLElement;
-                                    if (fallback) fallback.style.display = "flex";
-                                  }}
-                                />
-                                <div
-                                  className="w-full h-full items-center justify-center bg-secondary/40"
-                                  style={{ display: "none" }}
-                                >
-                                  <span className="text-xs font-semibold text-primary">
-                                    {getInitials(authorName || trend.topic)}
-                                  </span>
-                                </div>
-                                <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
-                                  <Play className="h-5 w-5 text-white fill-white" />
-                                </div>
-                              </div>
-                            ) : (
-                              <div
-                                className="relative h-full w-full cursor-pointer"
-                                onClick={() => setPlayingTikTokId(tiktokVideoId)}
-                              >
-                                <div className="flex h-full w-full items-center justify-center bg-secondary/40">
-                                  <Play className="h-6 w-6 text-primary" />
-                                </div>
-                              </div>
-                            )
+                            <iframe
+                              src={`https://www.tiktok.com/player/v1/${tiktokVideoId}?controls=0&description=0&music_info=0&rel=0`}
+                              title={video.title || authorName || trend.topic}
+                              className="h-full w-full border-0"
+                              loading="lazy"
+                              allow="autoplay; encrypted-media; picture-in-picture"
+                              allowFullScreen
+                            />
                           ) : thumbUrl ? (
                             <a
                               href={video.url}
