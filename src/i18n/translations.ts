@@ -9,6 +9,7 @@ export const RTL_LOCALES: Locale[] = [];
 
 const translations: Record<Locale, Record<string, string>> = {
   en: {
+    "locale": "en",
     "header.title": "TrendZone",
     "hero.prefix": "Catch the ",
     "hero.highlight": "trend",
@@ -43,6 +44,7 @@ const translations: Record<Locale, Record<string, string>> = {
     "footer.text": "Real Trend Data • Built for UGC Creators",
   },
   tr: {
+    "locale": "tr",
     "header.title": "TrendZone",
     "hero.prefix": "Viral olmadan önce ",
     "hero.highlight": "trend hashtagleri",

@@ -207,7 +207,7 @@ export function useTrends() {
       relatedVideos,
       relatedCreators,
       topVideos: [],
-      relatedTags: Array.isArray(row.related_tags) ? (row.related_tags as string[]) : [],
+      relatedTags: Array.isArray(row.related_tags) ? (row.related_tags as string[]).filter(t => t.length >= 3) : [],
     };
   };
 
@@ -382,6 +382,8 @@ export function useTrends() {
       if (row.platform === "tiktok" && !isTopicAllowedForCountry(row.topic, row.country_code ?? countryCode)) return false;
       // Frontend blacklist
       if (isBlacklistedKeyword(row.topic, dynamicBlacklistRef.current)) return false;
+      // Filter keywords shorter than 3 characters
+      if (typeof row.topic === "string" && row.topic.trim().length < 3) return false;
       return true;
     });
 

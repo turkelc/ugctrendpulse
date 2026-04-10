@@ -2,7 +2,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
-import { Hash, Eye, Film, ExternalLink, Sparkles, Play, ThumbsUp, Users, Flame, Rocket, Sprout, TriangleAlert } from "lucide-react";
+import { Hash, ExternalLink, Sparkles, Play, Users, Flame, Rocket, Sprout, TriangleAlert } from "lucide-react";
 import { useI18n } from "@/i18n/I18nContext";
 import { TREND_STATE_CONFIG, type PlatformTrend } from "@/types/trends";
 
@@ -17,6 +17,25 @@ const ICON_MAP: Record<string, React.FC<{ className?: string; style?: React.CSSP
 interface TrendCardProps {
   trend: PlatformTrend;
 }
+
+const CATEGORY_TR: Record<string, string> = {
+  "Gaming": "Oyun",
+  "Food & Beverage": "Yemek & İçecek",
+  "Beauty & Personal Care": "Güzellik & Bakım",
+  "Entertainment": "Eğlence",
+  "Sports": "Spor",
+  "Music": "Müzik",
+  "Travel & Events": "Seyahat",
+  "Education": "Eğitim",
+  "Science & Technology": "Bilim & Teknoloji",
+  "How-to & Style": "Nasıl Yapılır",
+  "People & Blogs": "Yaşam & Blog",
+  "Pets & Animals": "Evcil Hayvanlar",
+  "Apparel & Accessories": "Moda & Aksesuar",
+  "Autos & Vehicles": "Otomobil",
+  "News & Politics": "Haber",
+  "Advertisement": "Reklam",
+};
 
 function formatNumber(num: number): string {
   if (num >= 1_000_000_000) return `${(num / 1_000_000_000).toFixed(1)}B`;
@@ -134,7 +153,7 @@ export function TrendCard({ trend }: TrendCardProps) {
                     }}
                   >
                     {IconComponent && <IconComponent className="h-3 w-3" style={{ fill: "none" }} />}
-                    {cfg.labelEn}
+                    {t("locale") === "tr" ? cfg.labelTr : cfg.labelEn}
                   </Badge>
                 );
               })()}
@@ -145,35 +164,9 @@ export function TrendCard({ trend }: TrendCardProps) {
 
       <CardContent className="space-y-4">
         <Badge variant="secondary" className="text-xs">
-          {trend.category}
+          {t("locale") === "tr" ? (CATEGORY_TR[trend.category] ?? trend.category) : trend.category}
         </Badge>
 
-        {/* Stats */}
-        <div className={`grid gap-3 ${trend.engagementCount > 0 ? "grid-cols-3" : "grid-cols-2"}`}>
-          <div className="flex items-center gap-2 rounded-lg bg-secondary/50 p-3">
-            <Film className="h-4 w-4 text-primary" />
-            <div>
-              <p className="text-xs text-muted-foreground">{t("card.videos")}</p>
-              <p className="text-sm font-semibold text-foreground">{formatNumber(trend.videoCount)}</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 rounded-lg bg-secondary/50 p-3">
-            <Eye className="h-4 w-4 text-accent" />
-            <div>
-              <p className="text-xs text-muted-foreground">{t("card.views")}</p>
-              <p className="text-sm font-semibold text-foreground">{formatNumber(trend.viewCount)}</p>
-            </div>
-          </div>
-          {trend.engagementCount > 0 && (
-            <div className="flex items-center gap-2 rounded-lg bg-secondary/50 p-3">
-              <ThumbsUp className="h-4 w-4 text-primary" />
-              <div>
-                <p className="text-xs text-muted-foreground">{t("card.engagement")}</p>
-                <p className="text-sm font-semibold text-foreground">{formatNumber(trend.engagementCount)}</p>
-              </div>
-            </div>
-          )}
-        </div>
 
         {/* TikTok sparkline */}
         {isTikTok && trend.trendingHistogram && trend.trendingHistogram.length > 0 && (
