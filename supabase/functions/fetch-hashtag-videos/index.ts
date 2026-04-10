@@ -21,146 +21,139 @@ serve(async (req) => {
     const supabase = createClient(supabaseUrl, supabaseKey);
 
     const body = await req.json().catch(() => ({}));
-    const countryCode = body.country_code || "US";
-    const maxHashtags = body.max_hashtags || 20;
-    const onlyEmpty = body.only_empty ?? false;
+    const countries = body.countries || ["US", "TR"];
+    const maxHashtags = body.max_hashtags || 50;
     const fetchDate = body.fetch_date || new Date().toISOString().split("T")[0];
 
-    // Get hashtags from DB
-    let query = supabase
-      .from("tiktok_trends")
-      .select("id, hashtag, rank")
-      .eq("country_code", countryCode)
-      .eq("fetch_date", fetchDate)
-      .order("rank", { ascending: true })
-      .limit(maxHashtags);
+    const allResults: Record<string, any> = {};
 
-    if (onlyEmpty) {
-      query = query.is("top_videos", null);
-    }
+    for (const countryCode of countries) {
+      console.log(`Processing ${countryCode}...`);
 
-    const { data: trends, error: dbError } = await query;
+      const { data: trends, error: dbError } = await supabase
+        .from("tiktok_trends")
+        .select("id, hashtag, rank")
+        .eq("country_code", countryCode)
+        .eq("fetch_date", fetchDate)
+        .is("top_videos", null)
+        .order("rank", { ascending: true })
+        .limit(maxHashtags);
 
-    if (dbError) throw new Error(`DB error: ${dbError.message}`);
-    if (!trends || trends.length === 0) {
-      return new Response(
-        JSON.stringify({ success: false, error: "No trends found for today. Run fetch-tiktok-trends first." }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    const hashtags = [...new Set(trends.map((t) => t.hashtag))];
-    console.log(`Fetching videos for ${hashtags.length} hashtags in ${countryCode}...`);
-
-    // Call Apify TikTok scraper to get videos for these hashtags
-    const apifyUrl = `https://api.apify.com/v2/acts/clockworks~tiktok-scraper/run-sync-get-dataset-items?token=${APIFY_TOKEN}&timeout=300`;
-
-    const apifyInput = {
-      hashtags: hashtags,
-      resultsPerPage: 3,
-      proxyCountryCode: "None",
-      shouldDownloadCovers: false,
-      shouldDownloadVideos: false,
-      shouldDownloadSubtitles: false,
-    };
-
-    const response = await fetch(apifyUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(apifyInput),
-    });
-
-    if (!response.ok) {
-      const errText = await response.text();
-      throw new Error(`Apify error ${response.status}: ${errText.slice(0, 300)}`);
-    }
-
-    const videos = await response.json();
-    if (!Array.isArray(videos)) {
-      throw new Error("Unexpected Apify response format");
-    }
-
-    console.log(`Got ${videos.length} videos from Apify`);
-
-    // Group videos by hashtag
-    const videosByHashtag: Record<string, any[]> = {};
-
-    for (const video of videos) {
-      // Extract hashtags from video
-      const videoHashtags: string[] = [];
-
-      if (Array.isArray(video.hashtags)) {
-        for (const h of video.hashtags) {
-          const name = typeof h === "string" ? h : h?.name || h?.title || "";
-          if (name) videoHashtags.push(name.toLowerCase().replace(/^#/, ""));
-        }
+      if (dbError) throw new Error(`DB error (${countryCode}): ${dbError.message}`);
+      if (!trends || trends.length === 0) {
+        allResults[countryCode] = { skipped: true, reason: "No empty trends found" };
+        continue;
       }
 
-      // Also check the text/description for hashtags
-      const text = video.text || video.desc || "";
-      const hashtagMatches = text.match(/#(\w+)/g);
-      if (hashtagMatches) {
-        for (const m of hashtagMatches) {
-          videoHashtags.push(m.slice(1).toLowerCase());
-        }
+      const hashtags = [...new Set(trends.map((t) => t.hashtag))];
+      console.log(`Fetching videos for ${hashtags.length} hashtags in ${countryCode}...`);
+
+      const apifyUrl = `https://api.apify.com/v2/acts/clockworks~tiktok-scraper/run-sync-get-dataset-items?token=${APIFY_TOKEN}&timeout=300`;
+
+      const apifyInput = {
+        hashtags: hashtags,
+        resultsPerPage: 3,
+        proxyCountryCode: "None",
+        shouldDownloadCovers: false,
+        shouldDownloadVideos: false,
+        shouldDownloadSubtitles: false,
+      };
+
+      const response = await fetch(apifyUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(apifyInput),
+      });
+
+      if (!response.ok) {
+        const errText = await response.text();
+        throw new Error(`Apify error ${response.status} (${countryCode}): ${errText.slice(0, 300)}`);
       }
 
-      // Map video to matching hashtags
-      for (const ht of hashtags) {
-        const htLower = ht.toLowerCase();
-        if (videoHashtags.includes(htLower)) {
-          if (!videosByHashtag[htLower]) videosByHashtag[htLower] = [];
-          if (videosByHashtag[htLower].length < 3) {
-            const videoId =
-              video.id || video.videoId || (video.webVideoUrl || video.url || "").split("/").pop();
-            
-            videosByHashtag[htLower].push({
-              id: videoId,
-              url: video.webVideoUrl || video.url || "",
-              desc: (video.text || video.desc || "").slice(0, 100),
-              cover: video.covers?.default || video.cover || video.thumbnail || "",
-              author: video.authorMeta?.name || video.author?.uniqueId || video.authorName || "",
-              plays: video.playCount || video.plays || 0,
-              likes: video.diggCount || video.likes || 0,
-            });
+      const videos = await response.json();
+      if (!Array.isArray(videos)) {
+        throw new Error(`Unexpected Apify response format for ${countryCode}`);
+      }
+
+      console.log(`Got ${videos.length} videos from Apify for ${countryCode}`);
+
+      // Group videos by hashtag
+      const videosByHashtag: Record<string, any[]> = {};
+
+      for (const video of videos) {
+        const videoHashtags: string[] = [];
+
+        if (Array.isArray(video.hashtags)) {
+          for (const h of video.hashtags) {
+            const name = typeof h === "string" ? h : h?.name || h?.title || "";
+            if (name) videoHashtags.push(name.toLowerCase().replace(/^#/, ""));
+          }
+        }
+
+        const text = video.text || video.desc || "";
+        const hashtagMatches = text.match(/#(\w+)/g);
+        if (hashtagMatches) {
+          for (const m of hashtagMatches) {
+            videoHashtags.push(m.slice(1).toLowerCase());
+          }
+        }
+
+        for (const ht of hashtags) {
+          const htLower = ht.toLowerCase();
+          if (videoHashtags.includes(htLower)) {
+            if (!videosByHashtag[htLower]) videosByHashtag[htLower] = [];
+            if (videosByHashtag[htLower].length < 3) {
+              const videoId =
+                video.id || video.videoId || (video.webVideoUrl || video.url || "").split("/").pop();
+
+              videosByHashtag[htLower].push({
+                id: videoId,
+                url: video.webVideoUrl || video.url || "",
+                desc: (video.text || video.desc || "").slice(0, 100),
+                cover: video.covers?.default || video.cover || video.thumbnail || "",
+                author: video.authorMeta?.name || video.author?.uniqueId || video.authorName || "",
+                plays: video.playCount || video.plays || 0,
+                likes: video.diggCount || video.likes || 0,
+              });
+            }
           }
         }
       }
-    }
 
-    console.log(`Grouped videos for ${Object.keys(videosByHashtag).length} hashtags`);
+      // Update tiktok_trends
+      let updated = 0;
+      const errors: string[] = [];
 
-    // Update tiktok_trends with video data
-    let updated = 0;
-    let errors: string[] = [];
+      for (const trend of trends) {
+        const htLower = trend.hashtag.toLowerCase();
+        const vids = videosByHashtag[htLower];
+        if (vids && vids.length > 0) {
+          const { error } = await supabase
+            .from("tiktok_trends")
+            .update({ top_videos: vids })
+            .eq("id", trend.id);
 
-    for (const trend of trends) {
-      const htLower = trend.hashtag.toLowerCase();
-      const vids = videosByHashtag[htLower];
-      if (vids && vids.length > 0) {
-        const { error } = await supabase
-          .from("tiktok_trends")
-          .update({ top_videos: vids })
-          .eq("id", trend.id);
-
-        if (error) {
-          errors.push(`${trend.hashtag}: ${error.message}`);
-        } else {
-          updated++;
+          if (error) {
+            errors.push(`${trend.hashtag}: ${error.message}`);
+          } else {
+            updated++;
+          }
         }
       }
-    }
 
-    console.log(`Updated ${updated} trends with video data`);
-
-    return new Response(
-      JSON.stringify({
-        success: true,
+      allResults[countryCode] = {
         totalVideos: videos.length,
         hashtagsWithVideos: Object.keys(videosByHashtag).length,
+        trendsProcessed: trends.length,
         updated,
         errors: errors.length > 0 ? errors : undefined,
-      }),
+      };
+
+      console.log(`${countryCode}: Updated ${updated}/${trends.length} trends`);
+    }
+
+    return new Response(
+      JSON.stringify({ success: true, results: allResults }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (error) {
