@@ -22,15 +22,15 @@ const defaultFilters: TrendFiltersType = {
   country: "United States",
   period: "7",
   industry: "All Categories",
-  platform: "all",
+  platform: "tiktok",
 };
 
 export default function Index() {
   const { t, locale } = useI18n();
-  const [filters, setFilters] = useState<TrendFiltersType>({
+  const [filters, setFilters] = useState<TrendFiltersType>(() => ({
     ...defaultFilters,
     country: locale === "tr" ? "Turkey" : "United States",
-  });
+  }));
   const [hasSearched, setHasSearched] = useState(false);
   const { trends, isLoading, error, analyzeTrends, categories, fetchCategories } = useTrends();
 

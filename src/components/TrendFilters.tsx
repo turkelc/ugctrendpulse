@@ -33,6 +33,7 @@ const CATEGORY_TR: Record<string, string> = {
   "Beauty & Personal Care": "Güzellik & Bakım",
   "Education": "Eğitim",
   "Entertainment": "Eğlence",
+  "Financial Services": "Finans",
   "Food & Beverage": "Yemek & İçecek",
   "Gaming": "Oyun",
   "How-to & Style": "Nasıl Yapılır",
