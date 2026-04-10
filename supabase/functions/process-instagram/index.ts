@@ -184,6 +184,13 @@ function extractHashtagTopic(inputUrl: string): string | null {
   return last ? last.toLowerCase() : null;
 }
 
+function normalizePostUrl(url: string | null): string | null {
+  if (!url) return null;
+  const match = url.match(/\/reels?\/([A-Za-z0-9_-]+)/);
+  if (match) return `https://www.instagram.com/reel/${match[1]}/`;
+  return url;
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -212,7 +219,7 @@ serve(async (req) => {
       for (const post of posts) {
         const caption = (post.caption as string) || "";
         const username = (post.username as string) || null;
-        const postUrl = (post.post_url as string) || null;
+        const postUrl = normalizePostUrl((post.post_url as string) || null);
         const imageUrl = (post.image_url as string) || null;
         // Always parse view count from caption — scraper's view_count field is unreliable
         const viewCount = parseViewCountFromCaption(caption);
