@@ -329,9 +329,7 @@ export function TrendCard({ trend }: TrendCardProps) {
                           {isTikTok && tiktokVideoId ? (
                             <TikTokTogglePlayer
                               videoId={tiktokVideoId}
-                              thumbUrl={thumbUrl}
                               title={video.title || authorName || trend.topic}
-                              fallbackInitials={getInitials(authorName || trend.topic)}
                             />
                           ) : thumbUrl ? (
                             <a
