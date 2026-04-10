@@ -116,38 +116,41 @@ function TikTokTogglePlayer({
       onClick={() => setPlaying((p) => !p)}
       aria-label={playing ? "Stop video" : "Play video"}
     >
-      {playing ? (
-        <>
-          <iframe
-            src={`https://www.tiktok.com/player/v1/${videoId}?controls=0&description=0&music_info=0&rel=0&autoplay=1`}
-            title={title}
-            className="h-full w-full border-0 pointer-events-none"
-            allow="autoplay; encrypted-media; picture-in-picture"
-            allowFullScreen
-          />
-          <div className="absolute inset-0 flex items-center justify-center bg-black/30 opacity-0 hover:opacity-100 transition-opacity">
-            <Square className="h-5 w-5 text-white fill-white" />
-          </div>
-        </>
+      {/* Always show thumbnail/fallback as background */}
+      {thumbUrl ? (
+        <img
+          src={thumbUrl}
+          alt={title}
+          className="w-full h-full object-cover absolute inset-0"
+          loading="lazy"
+        />
       ) : (
-        <>
-          {thumbUrl ? (
-            <img
-              src={thumbUrl}
-              alt={title}
-              className="w-full h-full object-cover"
-              loading="lazy"
-            />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center bg-secondary/40">
-              <span className="text-xs font-semibold text-primary">{fallbackInitials}</span>
-            </div>
-          )}
-          <div className="absolute inset-0 flex items-center justify-center bg-black/30">
-            <Play className="h-5 w-5 text-white fill-white" />
-          </div>
-        </>
+        <div className="flex h-full w-full items-center justify-center bg-secondary/40 absolute inset-0">
+          <span className="text-xs font-semibold text-primary">{fallbackInitials}</span>
+        </div>
       )}
+
+      {/* When playing, overlay the iframe on top of thumbnail */}
+      {playing && (
+        <iframe
+          src={`https://www.tiktok.com/player/v1/${videoId}?controls=0&description=0&music_info=0&rel=0&autoplay=1`}
+          title={title}
+          className="absolute inset-0 h-full w-full border-0 pointer-events-none z-10"
+          allow="autoplay; encrypted-media; picture-in-picture"
+          allowFullScreen
+        />
+      )}
+
+      {/* Play/Stop overlay */}
+      <div className={`absolute inset-0 flex items-center justify-center z-20 transition-opacity ${
+        playing ? "bg-black/20 opacity-0 hover:opacity-100" : "bg-black/30"
+      }`}>
+        {playing ? (
+          <Square className="h-5 w-5 text-white fill-white drop-shadow-md" />
+        ) : (
+          <Play className="h-5 w-5 text-white fill-white drop-shadow-md" />
+        )}
+      </div>
     </button>
   );
 }
