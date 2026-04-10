@@ -161,6 +161,11 @@ export function useTrends() {
     fetchBlacklist();
   }, []);
 
+  // Merge map: categories that should be shown as a single entry
+  const CATEGORY_MERGE: Record<string, string> = {
+    "Travel": "Travel & Events",
+  };
+
   const fetchCategories = async (countryCode: string, platform: Platform, period?: string) => {
     const days = period ? parseInt(period, 10) : undefined;
     let query = supabase.from("platform_trends").select("category").eq("country_code", countryCode);
@@ -168,7 +173,12 @@ export function useTrends() {
     if (days) query = query.eq("period", days);
     const { data } = await query;
     if (data) {
-      const unique = [...new Set(data.map((r) => r.category).filter(Boolean))] as string[];
+      const unique = [...new Set(
+        data
+          .map((r) => r.category)
+          .filter(Boolean)
+          .map((c) => CATEGORY_MERGE[c!] || c!)
+      )] as string[];
       unique.sort();
       setCategories(unique);
     }
