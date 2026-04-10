@@ -276,14 +276,35 @@ export function TrendCard({ trend }: TrendCardProps) {
                       <div className="rounded-lg overflow-hidden bg-secondary/30 mb-1.5">
                         <AspectRatio ratio={isTikTok ? 9 / 16 : 16 / 9}>
                           {isTikTok && tiktokVideoId ? (
-                            <iframe
-                              src={`https://www.tiktok.com/player/v1/${tiktokVideoId}?controls=0&description=0&music_info=0&rel=0`}
-                              title={video.title || authorName || trend.topic}
-                              className="h-full w-full border-0"
-                              loading="lazy"
-                              allow="autoplay; encrypted-media; picture-in-picture"
-                              allowFullScreen
-                            />
+                            playingTikTokId === tiktokVideoId ? (
+                              <div
+                                className="relative h-full w-full cursor-pointer"
+                                onClick={() => setPlayingTikTokId(null)}
+                              >
+                                <iframe
+                                  src={`https://www.tiktok.com/player/v1/${tiktokVideoId}?controls=0&description=0&music_info=0&rel=0&autoplay=1`}
+                                  title={video.title || authorName || trend.topic}
+                                  className="h-full w-full border-0"
+                                  allow="autoplay; encrypted-media; picture-in-picture"
+                                  allowFullScreen
+                                />
+                              </div>
+                            ) : (
+                              <div
+                                className="relative h-full w-full cursor-pointer"
+                                onClick={() => setPlayingTikTokId(tiktokVideoId)}
+                              >
+                                <img
+                                  src={thumbUrl}
+                                  alt={video.title || authorName || trend.topic}
+                                  className="w-full h-full object-cover"
+                                  loading="lazy"
+                                />
+                                <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
+                                  <Play className="h-5 w-5 text-white fill-white" />
+                                </div>
+                              </div>
+                            )
                           ) : thumbUrl ? (
                             <a
                               href={video.url}
