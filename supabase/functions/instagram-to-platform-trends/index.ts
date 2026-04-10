@@ -64,15 +64,15 @@ async function buildReelLookup(
   supabase: any,
   sinceDate: string,
   targetDate: string,
-): Promise<Map<string, { url: string; thumbnail_url: string; view_count: number }[]>> {
-  const lookup = new Map<string, { url: string; thumbnail_url: string; view_count: number }[]>();
+): Promise<Map<string, { url: string; thumbnail_url: string; view_count: number; username: string }[]>> {
+  const lookup = new Map<string, { url: string; thumbnail_url: string; view_count: number; username: string }[]>();
   let from = 0;
   const PAGE = 1000;
 
   while (true) {
     const { data, error } = await supabase
       .from("instagram_reels")
-      .select("post_url, image_url, view_count, hashtags, country")
+      .select("post_url, image_url, view_count, hashtags, country, username")
       .not("post_url", "is", null)
       .not("hashtags", "is", null)
       .gte("scraped_at", `${sinceDate}T00:00:00`)
@@ -86,7 +86,7 @@ async function buildReelLookup(
       if (!hashtags || hashtags.length === 0 || !reel.post_url) continue;
       const views = Number(reel.view_count) || 0;
       const country = reel.country || "US";
-      const entry = { url: reel.post_url, thumbnail_url: reel.image_url || "", view_count: views };
+      const entry = { url: reel.post_url, thumbnail_url: reel.image_url || "", view_count: views, username: reel.username || "" };
 
       for (const raw of hashtags) {
         const nk = normalizeKeyword(raw);
@@ -244,13 +244,12 @@ serve(async (req) => {
         const seen = new Set<string>();
         const relatedVideos = topReels
           .map((r) => {
-            // Normalize Instagram reel URL: extract reel ID and reconstruct
             let url = r.url;
             const reelMatch = url.match(/\/reels?\/([A-Za-z0-9_-]+)/);
             if (reelMatch) {
               url = `https://www.instagram.com/reel/${reelMatch[1]}/`;
             }
-            return { url, thumbnail_url: r.thumbnail_url };
+            return { url, thumbnail_url: r.thumbnail_url, username: r.username || "" };
           })
           .filter((r) => {
             if (seen.has(r.url)) return false;

@@ -420,10 +420,13 @@ export function TrendCard({ trend }: TrendCardProps) {
           </div>
         )}
 
-        {/* TikTok: Related Creators */}
-        {isTikTok && trend.relatedCreators.length > 0 && (
+        {/* TikTok & Instagram: Related Creators */}
+        {(isTikTok || isInstagram) && trend.relatedCreators.length > 0 && (
           <div className="pt-2 border-t border-border/50">
-            <p className="text-xs text-muted-foreground mb-2">{t("card.topCreators")}</p>
+            <p className="text-xs text-muted-foreground mb-2 flex items-center gap-1.5">
+              <Users className="h-3.5 w-3.5 text-primary" />
+              {t("card.topCreators")}
+            </p>
             <div className="flex flex-wrap gap-2">
               {trend.relatedCreators.slice(0, 4).map((creator, idx) => (
                 <a
@@ -434,9 +437,9 @@ export function TrendCard({ trend }: TrendCardProps) {
                   className="flex items-center gap-1.5 rounded-full bg-secondary/50 px-2 py-1 hover:bg-secondary transition-colors"
                 >
                   <Avatar className="h-5 w-5">
-                      {creator.avatar ? <AvatarImage src={creator.avatar} alt={creator.nickName} /> : null}
-                    <AvatarFallback className="text-[8px]">
-                        {getInitials(creator.nickName)}
+                    {creator.avatar ? <AvatarImage src={creator.avatar} alt={creator.nickName} /> : null}
+                    <AvatarFallback className="text-[8px] bg-primary/20 text-primary">
+                      {(creator.nickName || "?").charAt(0)}
                     </AvatarFallback>
                   </Avatar>
                   <span className="text-xs text-foreground truncate max-w-[80px]">

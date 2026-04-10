@@ -46,8 +46,8 @@ export default function Index() {
   // Fetch categories when platform or country changes
   useEffect(() => {
     const countryCode = COUNTRY_MAP[filters.country] || "US";
-    fetchCategories(countryCode, filters.platform);
-  }, [filters.country, filters.platform]);
+    fetchCategories(countryCode, filters.platform, filters.period);
+  }, [filters.country, filters.platform, filters.period]);
 
   const handleAnalyze = async () => {
     setHasSearched(true);
