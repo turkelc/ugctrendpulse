@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState } from "react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -99,43 +99,33 @@ function SparkLine({ data, inverted = false }: { data: number[]; inverted?: bool
 function TikTokTogglePlayer({
   videoId,
   title,
+  authorName,
 }: {
   videoId: string;
   title: string;
+  authorName?: string;
 }) {
   const [playing, setPlaying] = useState(false);
-  const iframeRef = useRef<HTMLIFrameElement>(null);
 
-  const togglePlay = () => {
-    if (playing) {
-      // Remove and re-add iframe to stop playback
-      const iframe = iframeRef.current;
-      if (iframe) {
-        const src = iframe.src.replace("&autoplay=1", "");
-        iframe.src = src;
-      }
-    } else {
-      const iframe = iframeRef.current;
-      if (iframe) {
-        const src = iframe.src.replace("&autoplay=1", "");
-        iframe.src = src + "&autoplay=1";
-      }
-    }
-    setPlaying((p) => !p);
-  };
+  const togglePlay = () => setPlaying((p) => !p);
 
   return (
     <div className="relative h-full w-full">
-      <iframe
-        ref={iframeRef}
-        src={`https://www.tiktok.com/player/v1/${videoId}?controls=0&description=0&music_info=0&rel=0`}
-        title={title}
-        className="h-full w-full border-0"
-        loading="lazy"
-        allow="autoplay; encrypted-media; picture-in-picture"
-        allowFullScreen
-      />
-      {/* Transparent click overlay for play/pause */}
+      {playing ? (
+        <iframe
+          src={`https://www.tiktok.com/player/v1/${videoId}?controls=0&description=0&music_info=0&rel=0&autoplay=1`}
+          title={title}
+          className="h-full w-full border-0"
+          allow="autoplay; encrypted-media; picture-in-picture"
+          allowFullScreen
+        />
+      ) : (
+        <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-primary/30 to-accent/20">
+          <span className="text-sm font-bold text-primary">
+            {getInitials(authorName || title)}
+          </span>
+        </div>
+      )}
       <button
         type="button"
         className="absolute inset-0 z-10 flex items-center justify-center"
@@ -330,6 +320,7 @@ export function TrendCard({ trend }: TrendCardProps) {
                             <TikTokTogglePlayer
                               videoId={tiktokVideoId}
                               title={video.title || authorName || trend.topic}
+                              authorName={authorName}
                             />
                           ) : thumbUrl ? (
                             <a
