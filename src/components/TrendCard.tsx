@@ -320,6 +320,7 @@ export function TrendCard({ trend }: TrendCardProps) {
                             <TikTokTogglePlayer
                               videoId={tiktokVideoId}
                               title={video.title || authorName || trend.topic}
+                              authorName={authorName}
                             />
                           ) : thumbUrl ? (
                             <a
