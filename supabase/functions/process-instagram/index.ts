@@ -184,6 +184,13 @@ function extractHashtagTopic(inputUrl: string): string | null {
   return last ? last.toLowerCase() : null;
 }
 
+function normalizePostUrl(url: string | null): string | null {
+  if (!url) return null;
+  const match = url.match(/\/reels?\/([A-Za-z0-9_-]+)/);
+  if (match) return `https://www.instagram.com/reel/${match[1]}/`;
+  return url;
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
