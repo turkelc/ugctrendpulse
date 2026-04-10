@@ -11,17 +11,12 @@ const COUNTRY_MAP: Record<string, string> = {
   "Germany": "DE",
 };
 
-const SCRIPT_RULES = [
-  { pattern: /\p{Script=Cyrillic}/u, allowedCountries: new Set(["RU", "UA", "BY", "KZ"]) },
-  { pattern: /\p{Script=Arabic}/u, allowedCountries: new Set(["SA", "AE", "EG", "IR", "IQ", "JO", "LB", "MA", "DZ", "TN", "QA", "KW", "OM", "BH", "YE", "SY", "PS"]) },
-  { pattern: /\p{Script=Hebrew}/u, allowedCountries: new Set(["IL"]) },
-] as const;
+// Only allow Latin + Turkish characters (a-z, ğüşıöçİ and their uppercase)
+const LATIN_TURKISH_ONLY = /^[a-zA-ZğüşıöçĞÜŞİÖÇ0-9\s\-_.#&+'"!?@]+$/;
 
-const isTopicAllowedForCountry = (topic: unknown, countryCode: string) => {
+const isTopicAllowedScript = (topic: unknown) => {
   if (typeof topic !== "string" || !topic.trim()) return false;
-  return SCRIPT_RULES.every(
-    ({ pattern, allowedCountries }) => !pattern.test(topic) || allowedCountries.has(countryCode),
-  );
+  return LATIN_TURKISH_ONLY.test(topic);
 };
 
 // Frontend keyword blacklist - exact matches
@@ -34,6 +29,9 @@ const FRONTEND_BLACKLIST_PREFIXES = [
   "keşfet", "kesfet", "viral", "trend",
   "comedy", "gundem", "klip", "yorum", "komedi", "gündem", "gündeme",
   "kesif", "keşif", "block",
+  "interesting", "amazing", "awesome", "incredible", "funny", "cute", "cool",
+  "best", "new", "latest", "official", "video", "watch", "see", "look",
+  "izle", "fyp", "reels", "reel", "yzfr", "mt07",
 ];
 
 // Category names to block as keywords
@@ -379,7 +377,8 @@ export function useTrends() {
     rows = rows.filter((row) => {
       if (row.country_code !== countryCode) return false;
       if (filters.platform !== "all" && row.platform !== filters.platform) return false;
-      if (row.platform === "tiktok" && !isTopicAllowedForCountry(row.topic, row.country_code ?? countryCode)) return false;
+      // Only allow Latin + Turkish characters
+      if (!isTopicAllowedScript(row.topic)) return false;
       // Frontend blacklist
       if (isBlacklistedKeyword(row.topic, dynamicBlacklistRef.current)) return false;
       // Filter keywords shorter than 3 characters
