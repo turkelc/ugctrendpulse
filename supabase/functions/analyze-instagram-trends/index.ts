@@ -319,11 +319,6 @@ serve(async (req) => {
           related_tags: getRelatedTags(v.keyword),
         };
       });
-        example_post_url: v.example_post_url,
-        example_image_url: v.example_image_url,
-        scraped_date: targetDate,
-        related_tags: getRelatedTags(v.keyword),
-      }));
 
     // Upsert in batches
     const BATCH = 500;
