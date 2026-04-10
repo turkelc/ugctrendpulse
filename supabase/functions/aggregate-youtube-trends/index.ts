@@ -591,6 +591,34 @@ serve(async (req) => {
         const topicsToInsert = deduplicatedKws.slice(0, 200);
         topicSummary[country] = topicsToInsert.length;
 
+        // Compute co-occurrence related_tags for YouTube keywords
+        // kwVideos has keyword → video list; build video_id → keyword set
+        const vidToKws = new Map<string, Set<string>>();
+        const topicSet = new Set(topicsToInsert.map(([kw]) => kw));
+        for (const [kw] of topicsToInsert) {
+          const vids = kwVideos.get(kw) || [];
+          for (const v of vids) {
+            if (!vidToKws.has(v.id)) vidToKws.set(v.id, new Set());
+            vidToKws.get(v.id)!.add(kw);
+          }
+        }
+        function getYtRelatedTags(keyword: string): string[] {
+          const vids = kwVideos.get(keyword) || [];
+          const coCount = new Map<string, number>();
+          for (const v of vids) {
+            const kws = vidToKws.get(v.id);
+            if (!kws) continue;
+            for (const other of kws) {
+              if (other === keyword) continue;
+              coCount.set(other, (coCount.get(other) || 0) + 1);
+            }
+          }
+          return [...coCount.entries()]
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 10)
+            .map(([tag]) => tag);
+        }
+
         const rows = topicsToInsert.map(([kw, count], idx) => {
           const vids = kwVideos.get(kw) || [];
           const sorted = vids.sort((a, b) => b.vc - a.vc);
@@ -617,12 +645,15 @@ serve(async (req) => {
           const topCat = Object.entries(catFreq).sort((a, b) => b[1] - a[1])[0];
           const category = topCat ? (CATEGORY_MAP[topCat[0]] || topCat[0]) : "General";
 
+          const relatedTags = getYtRelatedTags(kw);
+
           return {
             platform: "youtube", country_code: country, topic: kw, category,
             rank: idx + 1, video_count: count,
             view_count: kwViews.get(kw) || 0,
             engagement_count: kwEngagement.get(kw) || 0,
             is_new: false, period, related_videos: relatedVideos,
+            related_tags: relatedTags.length > 0 ? relatedTags : null,
             source_url: `https://www.youtube.com/results?search_query=${encodeURIComponent(kw)}`,
             fetch_date: targetDate, fetched_at: new Date().toISOString(),
           };

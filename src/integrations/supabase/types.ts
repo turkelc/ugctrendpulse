@@ -68,6 +68,7 @@ export type Database = {
           id: string
           keyword: string
           reel_count: number
+          related_tags: Json | null
           score: number
           scraped_date: string
           total_views: number
@@ -80,6 +81,7 @@ export type Database = {
           id?: string
           keyword: string
           reel_count?: number
+          related_tags?: Json | null
           score?: number
           scraped_date?: string
           total_views?: number
@@ -92,6 +94,7 @@ export type Database = {
           id?: string
           keyword?: string
           reel_count?: number
+          related_tags?: Json | null
           score?: number
           scraped_date?: string
           total_views?: number
@@ -111,6 +114,7 @@ export type Database = {
           platform: string
           rank: number | null
           rank_diff: number | null
+          related_tags: Json | null
           related_videos: Json | null
           source_url: string | null
           topic: string
@@ -130,6 +134,7 @@ export type Database = {
           platform: string
           rank?: number | null
           rank_diff?: number | null
+          related_tags?: Json | null
           related_videos?: Json | null
           source_url?: string | null
           topic: string
@@ -149,6 +154,7 @@ export type Database = {
           platform?: string
           rank?: number | null
           rank_diff?: number | null
+          related_tags?: Json | null
           related_videos?: Json | null
           source_url?: string | null
           topic?: string

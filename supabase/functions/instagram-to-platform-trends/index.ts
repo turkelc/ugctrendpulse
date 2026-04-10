@@ -154,7 +154,7 @@ serve(async (req) => {
     while (true) {
       const { data, error } = await supabase
         .from("instagram_trends")
-        .select("keyword, category, country, score, total_views, reel_count, example_post_url, example_image_url, scraped_date")
+        .select("keyword, category, country, score, total_views, reel_count, example_post_url, example_image_url, scraped_date, related_tags")
         .gte("scraped_date", sinceDateStr)
         .lte("scraped_date", targetDate)
         .range(from, from + PAGE - 1);
@@ -183,6 +183,7 @@ serve(async (req) => {
     }
 
     // Step 4: Aggregate across days — merge by keyword+category+country (sum reel_count, total_views, recalc score)
+    // Also merge related_tags across days (union, then pick top 10 by frequency)
     const mergeMap = new Map<string, any>();
     for (const row of allTrends) {
       const nk = normalizeKeyword(row.keyword || "");
@@ -191,20 +192,38 @@ serve(async (req) => {
       if (existing) {
         existing.total_views += Number(row.total_views) || 0;
         existing.reel_count += Number(row.reel_count) || 0;
+        // Merge related_tags frequency
+        const tags: string[] = Array.isArray(row.related_tags) ? row.related_tags : [];
+        for (const tag of tags) {
+          existing._tagFreq.set(tag, (existing._tagFreq.get(tag) || 0) + 1);
+        }
       } else {
+        const tagFreq = new Map<string, number>();
+        const tags: string[] = Array.isArray(row.related_tags) ? row.related_tags : [];
+        for (const tag of tags) {
+          tagFreq.set(tag, (tagFreq.get(tag) || 0) + 1);
+        }
         mergeMap.set(key, {
           keyword: nk,
           category: row.category || null,
           country: row.country || "US",
           total_views: Number(row.total_views) || 0,
           reel_count: Number(row.reel_count) || 0,
+          _tagFreq: tagFreq,
         });
       }
     }
 
-    // Recalculate score after aggregation
+    // Recalculate score and finalize related_tags after aggregation
     for (const entry of mergeMap.values()) {
       entry.score = Math.round(entry.reel_count * Math.log10(entry.total_views + 1) * 100) / 100;
+      // Convert tag frequency map to sorted top-10 array
+      const tagFreq: Map<string, number> = entry._tagFreq;
+      entry.related_tags = [...tagFreq.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 10)
+        .map(([tag]) => tag);
+      delete entry._tagFreq;
     }
 
     // Step 5: Group by category + country, sort by score desc, assign rank
@@ -245,6 +264,7 @@ serve(async (req) => {
           period,
           trending_histogram: null,
           related_videos: relatedVideos.length > 0 ? relatedVideos : null,
+          related_tags: row.related_tags && row.related_tags.length > 0 ? row.related_tags : null,
           source_url: relatedVideos[0]?.url || null,
           fetch_date: targetDate,
           rank_diff: null,
