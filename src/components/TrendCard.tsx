@@ -105,17 +105,13 @@ export function TrendCard({ trend }: TrendCardProps) {
     const seen = new Set<string>();
     return trend.relatedVideos
       .filter((video) => {
-        if (!video.url) return false;
-        if (isTikTok) {
-          // TikTok: only show if has a valid thumbnail
-          if (!video.thumbnail_url && !video.avatar) return false;
-          if (!video.url.includes("/video/")) return false;
-        }
+        if (!(isTikTok ? video.url.includes("/video/") : Boolean(video.url))) return false;
         // Deduplicate by video_id first, then by url
         const vid = video.video_id || "";
         const dedupeKey = vid && vid !== "" ? vid : video.url;
         if (seen.has(dedupeKey)) return false;
         seen.add(dedupeKey);
+        // Also dedupe by URL
         if (vid && video.url && seen.has(video.url)) return false;
         if (video.url) seen.add(video.url);
         return true;
@@ -270,23 +266,15 @@ export function TrendCard({ trend }: TrendCardProps) {
                     >
                       <div className="rounded-lg overflow-hidden bg-secondary/30 mb-1.5">
                         <AspectRatio ratio={isTikTok ? 9 / 16 : 16 / 9}>
-                          {isTikTok && thumbUrl ? (
-                            <a
-                              href={video.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="block h-full w-full relative"
-                            >
-                              <img
-                                src={thumbUrl}
-                                alt={video.title || authorName || trend.topic}
-                                className="w-full h-full object-cover"
-                                loading="lazy"
-                              />
-                              <div className="absolute inset-0 bg-black/30 opacity-0 hover:opacity-100 transition-opacity flex items-center justify-center">
-                                <Play className="h-6 w-6 text-white fill-white" />
-                              </div>
-                            </a>
+                          {isTikTok && tiktokVideoId ? (
+                            <iframe
+                              src={`https://www.tiktok.com/player/v1/${tiktokVideoId}?controls=0&description=0&music_info=0&rel=0`}
+                              title={video.title || authorName || trend.topic}
+                              className="h-full w-full border-0"
+                              loading="lazy"
+                              allow="autoplay; encrypted-media; picture-in-picture"
+                              allowFullScreen
+                            />
                           ) : thumbUrl ? (
                             <a
                               href={video.url}
