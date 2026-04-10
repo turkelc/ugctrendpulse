@@ -104,6 +104,7 @@ function SparkLine({ data, inverted = false }: { data: number[]; inverted?: bool
 
 export function TrendCard({ trend }: TrendCardProps) {
   const { t } = useI18n();
+  const [playingTikTokId, setPlayingTikTokId] = useState<string | null>(null);
   const isTikTok = trend.platform === "tiktok";
   const isYouTube = trend.platform === "youtube";
   const isInstagram = trend.platform === "instagram";
@@ -111,10 +112,16 @@ export function TrendCard({ trend }: TrendCardProps) {
   const previewVideos = (() => {
     const seen = new Set<string>();
     return trend.relatedVideos
+      .map((video) => ({
+        ...video,
+        url: isInstagram ? normalizeInstagramUrl(video.url) : video.url,
+      }))
       .filter((video) => {
         if (!(isTikTok ? video.url.includes("/video/") : Boolean(video.url))) return false;
+        // Filter invalid/empty TikTok thumbnails
+        if (isTikTok && !(video.thumbnail_url || "").trim()) return false;
         const id = video.video_id || video.url;
-        if (seen.has(id)) return false;
+        if (!id || seen.has(id)) return false;
         seen.add(id);
         return true;
       })
