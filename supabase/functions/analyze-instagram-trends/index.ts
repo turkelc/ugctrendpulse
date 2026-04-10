@@ -303,14 +303,22 @@ serve(async (req) => {
 
     // Build rows with related_tags
     const rows = Array.from(map.values())
-      .filter((v) => v.reel_count >= 2)
-      .map((v) => ({
-        keyword: v.keyword,
-        category: v.category,
-        country: v.country,
-        reel_count: v.reel_count,
-        total_views: v.total_views,
-        score: Math.round(v.reel_count * Math.log10(v.total_views + 1) * 100) / 100,
+      .filter((v) => v.reelIds.size >= 2)
+      .map((v) => {
+        const uniqueReelCount = v.reelIds.size;
+        return {
+          keyword: v.keyword,
+          category: v.category,
+          country: v.country,
+          reel_count: uniqueReelCount,
+          total_views: v.total_views,
+          score: Math.round(uniqueReelCount * Math.log10(v.total_views + 1) * 100) / 100,
+          example_post_url: v.example_post_url,
+          example_image_url: v.example_image_url,
+          scraped_date: targetDate,
+          related_tags: getRelatedTags(v.keyword),
+        };
+      });
         example_post_url: v.example_post_url,
         example_image_url: v.example_image_url,
         scraped_date: targetDate,
