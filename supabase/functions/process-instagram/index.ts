@@ -219,7 +219,7 @@ serve(async (req) => {
       for (const post of posts) {
         const caption = (post.caption as string) || "";
         const username = (post.username as string) || null;
-        const postUrl = (post.post_url as string) || null;
+        const postUrl = normalizePostUrl((post.post_url as string) || null);
         const imageUrl = (post.image_url as string) || null;
         // Always parse view count from caption — scraper's view_count field is unreliable
         const viewCount = parseViewCountFromCaption(caption);
