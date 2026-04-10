@@ -245,7 +245,7 @@ serve(async (req) => {
       keyword: string;
       category: string | null;
       country: string;
-      reel_count: number;
+      reelIds: Set<string>;
       total_views: number;
       best_view: number;
       example_post_url: string | null;
@@ -254,8 +254,9 @@ serve(async (req) => {
 
     for (const reel of allReels) {
       const hashtags: string[] | null = reel.hashtags;
-      if (!hashtags || hashtags.length === 0) continue;
+      if (!hashtags || hashtags.length === 0 || !reel.post_url) continue;
 
+      const reelId = extractReelId(reel.post_url) || reel.post_url;
       const viewCount = Number(reel.view_count) || 0;
       const category = reel.category || null;
       const country = reel.country || "US";
@@ -268,7 +269,7 @@ serve(async (req) => {
         const existing = map.get(key);
 
         if (existing) {
-          existing.reel_count += 1;
+          existing.reelIds.add(reelId);
           existing.total_views += viewCount;
           if (viewCount > existing.best_view) {
             existing.best_view = viewCount;
@@ -280,7 +281,7 @@ serve(async (req) => {
             keyword: kw,
             category,
             country,
-            reel_count: 1,
+            reelIds: new Set([reelId]),
             total_views: viewCount,
             best_view: viewCount,
             example_post_url: reel.post_url,
