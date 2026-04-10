@@ -161,9 +161,11 @@ export function useTrends() {
     fetchBlacklist();
   }, []);
 
-  const fetchCategories = async (countryCode: string, platform: Platform) => {
+  const fetchCategories = async (countryCode: string, platform: Platform, period?: string) => {
+    const days = period ? parseInt(period, 10) : undefined;
     let query = supabase.from("platform_trends").select("category").eq("country_code", countryCode);
     if (platform !== "all") query = query.eq("platform", platform);
+    if (days) query = query.eq("period", days);
     const { data } = await query;
     if (data) {
       const unique = [...new Set(data.map((r) => r.category).filter(Boolean))] as string[];
