@@ -10,6 +10,24 @@ const TR_CHAR_MAP: Record<string, string> = { ö: "o", ü: "u", ş: "s", ğ: "g"
 const stripTurkish = (s: string) => s.replace(/[öüşğıçİ]/g, (ch) => TR_CHAR_MAP[ch] ?? ch);
 const normalizeTr = (s: string) => stripTurkish(s.replace(/^#/, "").toLowerCase().trim());
 
+// Only allow Latin + Turkish chars
+const LATIN_TURKISH_ONLY = /^[a-zA-ZğüşıöçĞÜŞİÖÇ0-9\s\-_.#&+'"!?@]+$/;
+
+// Prefix blacklist — block any keyword starting with these
+const PREFIX_BLACKLIST = [
+  "interesting", "amazing", "awesome", "incredible", "funny", "cute", "cool",
+  "best", "new", "latest", "official", "video", "watch", "see", "look",
+  "izle", "kesfet", "kesif", "fyp", "reels", "reel", "yzfr", "mt07",
+].map(normalizeTr);
+
+function isBlockedKeyword(kw: string): boolean {
+  if (!LATIN_TURKISH_ONLY.test(kw)) return true;
+  for (const prefix of PREFIX_BLACKLIST) {
+    if (kw.startsWith(prefix)) return true;
+  }
+  return false;
+}
+
 const BLACKLIST = new Set([
   "fyp","viral","reels","trending","explore","foryou","instagram","shorts",
   "tiktok","video","like","follow","share","comment","instagood","explorepage",
@@ -181,7 +199,7 @@ serve(async (req) => {
       const validKws: string[] = [];
       for (const raw of hashtags) {
         const kw = normalizeTr(raw);
-        if (!kw || dynamicBlacklist.has(kw)) continue;
+        if (!kw || dynamicBlacklist.has(kw) || isBlockedKeyword(kw)) continue;
         validKws.push(kw);
       }
       if (validKws.length === 0) continue;
@@ -235,7 +253,7 @@ serve(async (req) => {
 
       for (const raw of hashtags) {
         const kw = normalizeTr(raw);
-        if (!kw || dynamicBlacklist.has(kw)) continue;
+        if (!kw || dynamicBlacklist.has(kw) || isBlockedKeyword(kw)) continue;
 
         const key = `${kw}||${category}||${country}`;
         const existing = map.get(key);

@@ -18,6 +18,24 @@ const normalizeKeyword = (value: string) =>
       .replace(/\s+/g, " "),
   );
 
+// Only allow Latin + Turkish chars
+const LATIN_TURKISH_ONLY = /^[a-zA-ZğüşıöçĞÜŞİÖÇ0-9\s\-_.#&+'"!?@]+$/;
+
+// Prefix blacklist
+const PREFIX_BLACKLIST = [
+  "interesting", "amazing", "awesome", "incredible", "funny", "cute", "cool",
+  "best", "new", "latest", "official", "video", "watch", "see", "look",
+  "izle", "kesfet", "kesif", "fyp", "reels", "reel", "yzfr", "mt07",
+].map(normalizeKeyword);
+
+function isBlockedKeyword(kw: string): boolean {
+  if (!LATIN_TURKISH_ONLY.test(kw)) return true;
+  for (const prefix of PREFIX_BLACKLIST) {
+    if (kw.startsWith(prefix)) return true;
+  }
+  return false;
+}
+
 const IG_KEYWORD_BLACKLIST = new Set([
   "skincare", "makeup", "beauty", "skincareroutine", "glowup", "selfcare", "nailart", "hairstyle", "grwm", "cosmetics",
   "pets", "dogsofinstagram", "catsofinstagram", "puppy", "kitten", "doglife", "catlife", "petcare", "wildlife", "animals", "dogs", "cats",
@@ -171,7 +189,7 @@ serve(async (req) => {
     const beforeFilter = allTrends.length;
     allTrends = allTrends.filter((row: any) => {
       const kw = normalizeKeyword(row.keyword || "");
-      return Boolean(kw) && !IG_KEYWORD_BLACKLIST.has(kw);
+      return Boolean(kw) && !IG_KEYWORD_BLACKLIST.has(kw) && !isBlockedKeyword(kw);
     });
     console.log(`Filtered ${beforeFilter - allTrends.length} blacklisted keywords, ${allTrends.length} remaining`);
 
