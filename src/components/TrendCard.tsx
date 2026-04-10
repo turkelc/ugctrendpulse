@@ -266,18 +266,15 @@ export function TrendCard({ trend }: TrendCardProps) {
                     >
                       <div className="rounded-lg overflow-hidden bg-secondary/30 mb-1.5">
                         <AspectRatio ratio={isTikTok ? 9 / 16 : 16 / 9}>
-                          {isTikTok && tiktokVideoId && !thumbUrl ? (
-                            <a
-                              href={video.url || `https://www.tiktok.com/@${authorName}/video/${tiktokVideoId}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-secondary/60 to-secondary/30 gap-1"
-                            >
-                              <Play className="h-5 w-5 text-primary" />
-                              <span className="text-[10px] font-medium text-primary">
-                                {authorName || getInitials(trend.topic)}
-                              </span>
-                            </a>
+                          {isTikTok && tiktokVideoId ? (
+                            <iframe
+                              src={`https://www.tiktok.com/player/v1/${tiktokVideoId}?controls=0&description=0&music_info=0&rel=0`}
+                              title={video.title || authorName || trend.topic}
+                              className="h-full w-full border-0"
+                              loading="lazy"
+                              allow="autoplay; encrypted-media; picture-in-picture"
+                              allowFullScreen
+                            />
                           ) : thumbUrl ? (
                             <a
                               href={video.url}
