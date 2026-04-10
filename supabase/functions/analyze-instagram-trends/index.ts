@@ -190,14 +190,21 @@ serve(async (req) => {
       );
     }
 
-    // ---- Co-occurrence: build keyword → Set<post_url> and post_url → Set<keyword> ----
+    // Helper: extract normalized reel ID from any Instagram URL
+    function extractReelId(url: string): string | null {
+      const m = url.match(/\/reels?\/([A-Za-z0-9_-]+)/);
+      return m ? m[1] : null;
+    }
+
+    // ---- Co-occurrence: build keyword → Set<reelId> and reelId → Set<keyword> ----
     const kwToPosts = new Map<string, Set<string>>();
     const postToKws = new Map<string, Set<string>>();
 
     for (const reel of allReels) {
       const hashtags: string[] | null = reel.hashtags;
       if (!hashtags || hashtags.length === 0 || !reel.post_url) continue;
-      const postKey = reel.post_url;
+      const reelId = extractReelId(reel.post_url);
+      const postKey = reelId || reel.post_url;
       const validKws: string[] = [];
       for (const raw of hashtags) {
         const kw = normalizeTr(raw);
@@ -238,7 +245,7 @@ serve(async (req) => {
       keyword: string;
       category: string | null;
       country: string;
-      reel_count: number;
+      reelIds: Set<string>;
       total_views: number;
       best_view: number;
       example_post_url: string | null;
@@ -247,8 +254,9 @@ serve(async (req) => {
 
     for (const reel of allReels) {
       const hashtags: string[] | null = reel.hashtags;
-      if (!hashtags || hashtags.length === 0) continue;
+      if (!hashtags || hashtags.length === 0 || !reel.post_url) continue;
 
+      const reelId = extractReelId(reel.post_url) || reel.post_url;
       const viewCount = Number(reel.view_count) || 0;
       const category = reel.category || null;
       const country = reel.country || "US";
@@ -261,7 +269,7 @@ serve(async (req) => {
         const existing = map.get(key);
 
         if (existing) {
-          existing.reel_count += 1;
+          existing.reelIds.add(reelId);
           existing.total_views += viewCount;
           if (viewCount > existing.best_view) {
             existing.best_view = viewCount;
@@ -273,7 +281,7 @@ serve(async (req) => {
             keyword: kw,
             category,
             country,
-            reel_count: 1,
+            reelIds: new Set([reelId]),
             total_views: viewCount,
             best_view: viewCount,
             example_post_url: reel.post_url,
@@ -295,19 +303,22 @@ serve(async (req) => {
 
     // Build rows with related_tags
     const rows = Array.from(map.values())
-      .filter((v) => v.reel_count >= 2)
-      .map((v) => ({
-        keyword: v.keyword,
-        category: v.category,
-        country: v.country,
-        reel_count: v.reel_count,
-        total_views: v.total_views,
-        score: Math.round(v.reel_count * Math.log10(v.total_views + 1) * 100) / 100,
-        example_post_url: v.example_post_url,
-        example_image_url: v.example_image_url,
-        scraped_date: targetDate,
-        related_tags: getRelatedTags(v.keyword),
-      }));
+      .filter((v) => v.reelIds.size >= 2)
+      .map((v) => {
+        const uniqueReelCount = v.reelIds.size;
+        return {
+          keyword: v.keyword,
+          category: v.category,
+          country: v.country,
+          reel_count: uniqueReelCount,
+          total_views: v.total_views,
+          score: Math.round(uniqueReelCount * Math.log10(v.total_views + 1) * 100) / 100,
+          example_post_url: v.example_post_url,
+          example_image_url: v.example_image_url,
+          scraped_date: targetDate,
+          related_tags: getRelatedTags(v.keyword),
+        };
+      });
 
     // Upsert in batches
     const BATCH = 500;
