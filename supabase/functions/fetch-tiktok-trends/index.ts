@@ -6,7 +6,7 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-const COUNTRIES = ["US", "TR", "IL", "GB", "DE"];
+const COUNTRIES = ["US", "TR"];
 const PERIODS = ["7", "14", "30"];
 
 serve(async (req) => {
