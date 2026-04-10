@@ -205,7 +205,9 @@ export function useTrends() {
       relatedVideos,
       relatedCreators,
       topVideos: [],
-      relatedTags: Array.isArray(row.related_tags) ? (row.related_tags as string[]).filter(t => t.length >= 3) : [],
+      relatedTags: Array.isArray(row.related_tags)
+        ? (row.related_tags as string[]).filter(t => t.length >= 3 && LATIN_TURKISH_ONLY.test(t) && !isBlacklistedKeyword(t, dynamicBlacklistRef.current))
+        : [],
     };
   };
 
