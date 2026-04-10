@@ -207,6 +207,7 @@ export function useTrends() {
       relatedVideos,
       relatedCreators,
       topVideos: [],
+      relatedTags: Array.isArray(row.related_tags) ? (row.related_tags as string[]) : [],
     };
   };
 

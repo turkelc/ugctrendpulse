@@ -394,6 +394,34 @@ export function TrendCard({ trend }: TrendCardProps) {
           </div>
         )}
 
+        {/* Related Tags - Instagram & YouTube only */}
+        {!isTikTok && trend.relatedTags && trend.relatedTags.length > 0 && (
+          <div className="pt-2 border-t border-border/50">
+            <p className="text-xs text-muted-foreground mb-2 flex items-center gap-1.5">
+              <Hash className="h-3.5 w-3.5 text-accent" />
+              {t("card.relatedTags")}
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {trend.relatedTags.map((tag, idx) => (
+                <a
+                  key={idx}
+                  href={
+                    isInstagram
+                      ? `https://www.instagram.com/explore/tags/${encodeURIComponent(tag)}/`
+                      : `https://www.youtube.com/results?search_query=${encodeURIComponent(tag)}`
+                  }
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-0.5 rounded-full bg-accent/10 px-2.5 py-1 text-[11px] font-medium text-accent hover:bg-accent/20 transition-colors cursor-pointer"
+                >
+                  <Hash className="h-2.5 w-2.5" />
+                  {tag}
+                </a>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* View link */}
         <a
           href={topicUrl}
