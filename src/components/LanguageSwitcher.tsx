@@ -1,5 +1,6 @@
 import { useI18n } from "@/i18n/I18nContext";
 import type { Locale } from "@/i18n/translations";
+import { trackEvent } from "@/lib/analytics";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -29,7 +30,7 @@ export function LanguageSwitcher() {
         {FLAG_OPTIONS.map((o) => (
           <DropdownMenuItem
             key={o.locale}
-            onClick={() => setLocale(o.locale)}
+            onClick={() => { trackEvent('language_switch', { locale: o.locale }); setLocale(o.locale); }}
             className="gap-2 text-base cursor-pointer"
           >
             <img

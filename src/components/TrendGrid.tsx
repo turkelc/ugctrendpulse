@@ -90,7 +90,9 @@ export function TrendGrid({ trends, isLoading, error, hasSearched }: TrendGridPr
     for (let i = 0; i < trends.length; i++) {
       const trend = trends[i];
       items.push(
-        <TrendCard key={`${trend.platform}-${trend.topic}-${trend.rank}`} trend={trend} />
+        <div key={`${trend.platform}-${trend.topic}-${trend.rank}`} data-trend-index={i}>
+          <TrendCard trend={trend} />
+        </div>
       );
       if ((i + 1) % 5 === 0) {
         items.push(<AdPlaceholder key={`ad-${adIndex++}`} />);
@@ -103,7 +105,9 @@ export function TrendGrid({ trends, isLoading, error, hasSearched }: TrendGridPr
     for (let i = 0; i < trends.length; i++) {
       const trend = trends[i];
       items.push(
-        <TrendCard key={`${trend.platform}-${trend.topic}-${trend.rank}`} trend={trend} />
+        <div key={`${trend.platform}-${trend.topic}-${trend.rank}`} data-trend-index={i}>
+          <TrendCard trend={trend} />
+        </div>
       );
       if ((i + 1) % 6 === 0) {
         items.push(<AdPlaceholder key={`ad-${adIndex++}`} />);
@@ -114,7 +118,7 @@ export function TrendGrid({ trends, isLoading, error, hasSearched }: TrendGridPr
   }
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-trend-grid>
       {items}
     </div>
   );
