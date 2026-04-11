@@ -2,6 +2,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { PERIODS, PERIODS_TR, TREND_STATE_CONFIG, type TrendFilters as TrendFiltersType, type Platform, type TrendState } from "@/types/trends";
 import { useI18n } from "@/i18n/I18nContext";
 import { Flame, Rocket, Sprout, Sparkles, TriangleAlert } from "lucide-react";
+import { trackEvent } from "@/lib/analytics";
 
 const ICON_MAP: Record<string, React.FC<{ className?: string; style?: React.CSSProperties }>> = {
   flame: Flame,
@@ -82,7 +83,7 @@ export function TrendFilters({ filters, onFiltersChange, categories }: TrendFilt
           <label className="text-sm font-medium text-muted-foreground">{t("filters.platform")}</label>
           <Select
             value={filters.platform}
-            onValueChange={(value) => onFiltersChange({ ...filters, platform: value as Platform, industry: "All Categories" })}
+            onValueChange={(value) => { trackEvent('platform_filter_change', { platform: value }); onFiltersChange({ ...filters, platform: value as Platform, industry: "All Categories" }); }}
           >
             <SelectTrigger className="bg-secondary border-border">
               <SelectValue />
@@ -100,7 +101,7 @@ export function TrendFilters({ filters, onFiltersChange, categories }: TrendFilt
             <label className="text-sm font-medium text-muted-foreground">{t("filters.country")}</label>
             <Select
               value={filters.country}
-              onValueChange={(value) => onFiltersChange({ ...filters, country: value })}
+              onValueChange={(value) => { trackEvent('country_filter_change', { country: value }); onFiltersChange({ ...filters, country: value }); }}
             >
               <SelectTrigger className="bg-secondary border-border">
                 <SelectValue placeholder={t("filters.selectCountry")} />
@@ -118,7 +119,7 @@ export function TrendFilters({ filters, onFiltersChange, categories }: TrendFilt
           <label className="text-sm font-medium text-muted-foreground">{t("filters.period")}</label>
           <Select
             value={filters.period}
-            onValueChange={(value) => onFiltersChange({ ...filters, period: value, industry: "All Categories" })}
+            onValueChange={(value) => { trackEvent('period_filter_change', { period: value }); onFiltersChange({ ...filters, period: value, industry: "All Categories" }); }}
           >
             <SelectTrigger className="bg-secondary border-border">
               <SelectValue placeholder={t("filters.selectPeriod")} />
@@ -135,7 +136,7 @@ export function TrendFilters({ filters, onFiltersChange, categories }: TrendFilt
           <label className="text-sm font-medium text-muted-foreground">{t("filters.category")}</label>
           <Select
             value={filters.industry}
-            onValueChange={(value) => onFiltersChange({ ...filters, industry: value })}
+            onValueChange={(value) => { trackEvent('category_filter_change', { category: value }); onFiltersChange({ ...filters, industry: value }); }}
           >
             <SelectTrigger className="bg-secondary border-border">
               <SelectValue placeholder={t("filters.selectCategory")} />
@@ -161,7 +162,7 @@ export function TrendFilters({ filters, onFiltersChange, categories }: TrendFilt
             <button
               key={state}
               type="button"
-              onClick={() => toggleState(state)}
+              onClick={() => { trackEvent('badge_filter_toggle', { state }); toggleState(state); }}
               className="flex items-center gap-1.5 h-8 px-3 rounded-full text-xs font-semibold transition-all border"
               style={{
                 borderColor: isActive ? cfg.color : `${cfg.color}60`,
