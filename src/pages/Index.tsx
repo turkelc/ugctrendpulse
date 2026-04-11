@@ -51,6 +51,14 @@ export default function Index() {
     fetchCategories(countryCode, filters.platform, filters.period);
   }, [filters.country, filters.platform, filters.period]);
 
+  // Auto-load trends on first mount
+  useEffect(() => {
+    if (!initialLoaded) {
+      setInitialLoaded(true);
+      analyzeTrends(filters);
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   const handleAnalyze = async () => {
     trackEvent('analyze_button_click');
     setHasSearched(true);
