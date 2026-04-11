@@ -32,8 +32,9 @@ export default function Index() {
     ...defaultFilters,
     country: locale === "tr" ? "Turkey" : "United States",
   }));
-  const [hasSearched, setHasSearched] = useState(false);
+  const [hasSearched, setHasSearched] = useState(true);
   const { trends, isLoading, error, analyzeTrends, categories, fetchCategories } = useTrends();
+  const [initialLoaded, setInitialLoaded] = useState(false);
 
   // When locale changes, update country accordingly
   useEffect(() => {
@@ -49,6 +50,14 @@ export default function Index() {
     const countryCode = COUNTRY_MAP[filters.country] || "US";
     fetchCategories(countryCode, filters.platform, filters.period);
   }, [filters.country, filters.platform, filters.period]);
+
+  // Auto-load trends on first mount
+  useEffect(() => {
+    if (!initialLoaded) {
+      setInitialLoaded(true);
+      analyzeTrends(filters);
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleAnalyze = async () => {
     trackEvent('analyze_button_click');
@@ -99,8 +108,8 @@ export default function Index() {
         </div>
       </header>
 
-      <main className="container py-8 space-y-8">
-        <section className="text-center space-y-4 py-8">
+      <main className="container py-4 sm:py-8 space-y-4 sm:space-y-8">
+        <section className="text-center space-y-3 sm:space-y-4 py-4 sm:py-8">
           <h1 className="font-display text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl">
             <span className="text-foreground">{t("hero.prefix")}</span>
             <span className="text-gradient">{t("hero.highlight")}</span>
