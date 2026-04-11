@@ -9,6 +9,7 @@ import type { TrendFilters as TrendFiltersType } from "@/types/trends";
 import { Sparkles } from "lucide-react";
 import { Link } from "react-router-dom";
 import trendzoneLogo from "@/assets/trendzone-logo-final.png";
+import { trackEvent } from "@/lib/analytics";
 
 const COUNTRY_MAP: Record<string, string> = {
   "United States": "US",
@@ -50,9 +51,41 @@ export default function Index() {
   }, [filters.country, filters.platform, filters.period]);
 
   const handleAnalyze = async () => {
+    trackEvent('analyze_button_click');
     setHasSearched(true);
     await analyzeTrends(filters);
   };
+
+  // IntersectionObserver for card visibility tracking
+  useEffect(() => {
+    if (!hasSearched || trends.length === 0) return;
+    const indices = [6, 12];
+    const container = document.querySelector('[data-trend-grid]');
+    if (!container) return;
+
+    const trackedSet = new Set<number>();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            const idx = Number((entry.target as HTMLElement).dataset.trendIndex);
+            if (!trackedSet.has(idx)) {
+              trackedSet.add(idx);
+              trackEvent('card_viewed', { rank: idx + 1 });
+            }
+          }
+        });
+      },
+      { threshold: 0.5 }
+    );
+
+    indices.forEach((i) => {
+      const el = container.querySelector(`[data-trend-index="${i}"]`);
+      if (el) observer.observe(el);
+    });
+
+    return () => observer.disconnect();
+  }, [hasSearched, trends]);
 
   return (
     <div className="min-h-screen bg-background">
