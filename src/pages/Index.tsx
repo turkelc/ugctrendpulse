@@ -6,7 +6,7 @@ import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { useTrends } from "@/hooks/useTrends";
 import { useI18n } from "@/i18n/I18nContext";
 import type { TrendFilters as TrendFiltersType } from "@/types/trends";
-import { Sparkles } from "lucide-react";
+import { Sparkles, Instagram } from "lucide-react";
 import { Link } from "react-router-dom";
 import trendzoneLogo from "@/assets/trendzone-logo-final.png";
 import { trackEvent } from "@/lib/analytics";
@@ -161,6 +161,10 @@ export default function Index() {
           <Link to="/privacy" className="hover:text-foreground transition-colors">
             {locale === "tr" ? "Gizlilik Politikası" : "Privacy Policy"}
           </Link>
+          <span>•</span>
+          <a href="https://www.instagram.com/trendzone_me/" target="_blank" rel="noopener noreferrer" className="hover:text-foreground transition-colors">
+            <Instagram className="h-5 w-5" />
+          </a>
         </div>
       </footer>
     </div>
