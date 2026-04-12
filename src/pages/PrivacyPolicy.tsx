@@ -34,8 +34,17 @@ export default function PrivacyPolicy() {
               <h2 className="text-foreground">Çerezler</h2>
               <p>Bu site yalnızca Google Analytics ve Google AdSense tarafından kullanılan üçüncü taraf çerezleri kullanmaktadır. Çerezleri tarayıcı ayarlarınızdan devre dışı bırakabilirsiniz.</p>
 
+              <h2 className="text-foreground">KVKK</h2>
+              <p>Türkiye'deki kullanıcılar KVKK kapsamında verilerine erişim, düzeltme ve silme hakkına sahiptir. İletişim: <a href="mailto:turkelcem@gmail.com" className="text-primary hover:underline">turkelcem@gmail.com</a></p>
+
+              <h2 className="text-foreground">GDPR</h2>
+              <p>AB/AEA kullanıcıları verilerine erişme, düzeltme veya silme hakkına sahiptir. Google Analytics takibinden çıkmak için <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Google Analytics Opt-out</a> sayfasını ziyaret edin.</p>
+
+              <h2 className="text-foreground">CCPA</h2>
+              <p>Kaliforniya'daki kullanıcılar hangi verilerin toplandığını bilme hakkına sahiptir. TrendZone kişisel verileri satmaz.</p>
+
               <h2 className="text-foreground">İletişim</h2>
-              <p>Sorularınız için bize ulaşabilirsiniz.</p>
+              <p>Sorularınız için bize ulaşabilirsiniz: <a href="mailto:turkelcem@gmail.com" className="text-primary hover:underline">turkelcem@gmail.com</a></p>
             </>
           ) : (
             <>
@@ -53,8 +62,17 @@ export default function PrivacyPolicy() {
               <h2 className="text-foreground">Cookies</h2>
               <p>This site only uses third-party cookies from Google Analytics and Google AdSense. You can disable cookies through your browser settings.</p>
 
+              <h2 className="text-foreground">GDPR</h2>
+              <p>EU/EEA users have the right to access, correct, or delete their data. To opt out of Google Analytics tracking, visit <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Google Analytics Opt-out</a>.</p>
+
+              <h2 className="text-foreground">CCPA</h2>
+              <p>California residents have the right to know what data is collected. TrendZone does not sell personal data.</p>
+
+              <h2 className="text-foreground">KVKK</h2>
+              <p>Users in Turkey have the right to access, correct, and delete their data under KVKK. Contact: <a href="mailto:turkelcem@gmail.com" className="text-primary hover:underline">turkelcem@gmail.com</a></p>
+
               <h2 className="text-foreground">Contact</h2>
-              <p>If you have questions about this privacy policy, please contact us.</p>
+              <p>If you have questions about this privacy policy, please contact us at <a href="mailto:turkelcem@gmail.com" className="text-primary hover:underline">turkelcem@gmail.com</a>.</p>
             </>
           )}
         </div>
