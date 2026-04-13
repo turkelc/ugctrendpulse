@@ -118,7 +118,7 @@ export function TrendGrid({ trends, isLoading, error, hasSearched }: TrendGridPr
   }
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-trend-grid>
+    <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 min-w-0" data-trend-grid>
       {items}
     </div>
   );

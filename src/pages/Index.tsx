@@ -97,7 +97,7 @@ export default function Index() {
   }, [hasSearched, trends]);
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background overflow-x-hidden">
       <header className="border-b border-border/50 bg-card/50 backdrop-blur-sm sticky top-0 z-50">
         <div className="container flex h-16 items-center justify-between">
           <div className="flex items-center gap-2">
@@ -108,7 +108,7 @@ export default function Index() {
         </div>
       </header>
 
-      <main className="container py-4 sm:py-8 space-y-4 sm:space-y-8">
+      <main className="container px-4 py-4 sm:py-8 space-y-4 sm:space-y-8 max-w-full">
         <section className="text-center space-y-3 sm:space-y-4 py-4 sm:py-8">
           <h1 className="font-display text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl">
             <span className="text-foreground">{t("hero.prefix")}</span>
