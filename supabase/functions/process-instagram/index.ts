@@ -221,8 +221,9 @@ serve(async (req) => {
         const username = (post.username as string) || null;
         const postUrl = normalizePostUrl((post.post_url as string) || null);
         const imageUrl = (post.image_url as string) || null;
-        // Always parse view count from caption — scraper's view_count field is unreliable
-        const viewCount = parseViewCountFromCaption(caption);
+        // Prefer webhook payload's view_count; fall back to caption parse
+        const rawViewCount = post.view_count != null ? Number(post.view_count) : 0;
+        const viewCount = rawViewCount > 0 ? rawViewCount : parseViewCountFromCaption(caption);
         const hashtags = extractHashtags(caption);
 
         rows.push({
