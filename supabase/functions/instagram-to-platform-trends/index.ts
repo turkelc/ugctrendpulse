@@ -190,7 +190,7 @@ serve(async (req) => {
       const key = `${nk}||${row.category || ""}||${row.country || "US"}`;
       const existing = mergeMap.get(key);
       if (existing) {
-        existing.total_views += Number(row.total_views) || 0;
+        existing.total_views = Math.max(existing.total_views, Number(row.total_views) || 0);
         existing.reel_count += Number(row.reel_count) || 0;
         // Merge related_tags frequency
         const tags: string[] = Array.isArray(row.related_tags) ? row.related_tags : [];
