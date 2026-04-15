@@ -473,7 +473,7 @@ export function useTrends() {
           deduped.set(key, trend);
         }
       }
-      mapped = Array.from(deduped.values()).sort((a, b) => a.rank - b.rank || b.viewCount - a.viewCount);
+      mapped = Array.from(deduped.values()).sort((a, b) => b.viewCount - a.viewCount || a.rank - b.rank);
     }
 
     if (filters.onlyNew) {
