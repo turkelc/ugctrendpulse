@@ -218,13 +218,13 @@ async function uploadThumbnail(
 
     const path = `instagram/${reelId}.jpg`;
     const { error } = await supabase.storage
-      .from("thumbnails")
+      .from("thumbnails1")
       .upload(path, bytes, { contentType, upsert: true, cacheControl: "31536000" });
     if (error) {
       console.warn(`Upload failed ${reelId}: ${error.message}`);
       return null;
     }
-    return `${supabaseUrl}/storage/v1/object/public/thumbnails/${path}`;
+    return `${supabaseUrl}/storage/v1/object/public/thumbnails1/${path}`;
   } catch (e) {
     console.warn(`Thumb error ${reelId}:`, e instanceof Error ? e.message : e);
     return null;
