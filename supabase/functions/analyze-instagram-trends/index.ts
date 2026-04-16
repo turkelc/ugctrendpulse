@@ -269,8 +269,10 @@ serve(async (req) => {
         const existing = map.get(key);
 
         if (existing) {
-          existing.reelIds.add(reelId);
-          existing.total_views += viewCount;
+          if (!existing.reelIds.has(reelId)) {
+            existing.reelIds.add(reelId);
+            existing.total_views += viewCount;
+          }
           if (viewCount > existing.best_view) {
             existing.best_view = viewCount;
             existing.example_post_url = reel.post_url;
