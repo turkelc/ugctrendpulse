@@ -193,6 +193,8 @@ serve(async (req) => {
         totalVideos: videos.length,
         hashtagsWithVideos: Object.keys(videosByHashtag).length,
         trendsProcessed: trends.length,
+        reusedFromHistory: reusedCount,
+        apifyHashtagsRequested: hashtags.length,
         updated,
         errors: errors.length > 0 ? errors : undefined,
       };
