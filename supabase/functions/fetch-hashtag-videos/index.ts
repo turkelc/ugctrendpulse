@@ -45,8 +45,56 @@ serve(async (req) => {
         continue;
       }
 
-      const hashtags = [...new Set(trends.map((t) => t.hashtag))];
-      console.log(`Fetching videos for ${hashtags.length} hashtags in ${countryCode}...`);
+      const allHashtags = [...new Set(trends.map((t) => t.hashtag))];
+
+      // Step 1: For each hashtag, try to reuse top_videos from a previous fetch_date
+      const reusedByHashtag: Record<string, any[]> = {};
+      let reusedCount = 0;
+
+      for (const ht of allHashtags) {
+        const { data: prev, error: prevErr } = await supabase
+          .from("tiktok_trends")
+          .select("top_videos, fetch_date")
+          .eq("hashtag", ht)
+          .eq("country_code", countryCode)
+          .not("top_videos", "is", null)
+          .order("fetch_date", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+        if (!prevErr && prev?.top_videos && Array.isArray(prev.top_videos) && prev.top_videos.length > 0) {
+          reusedByHashtag[ht.toLowerCase()] = prev.top_videos as any[];
+        }
+      }
+
+      // Apply reused videos to current trends
+      for (const trend of trends) {
+        const htLower = trend.hashtag.toLowerCase();
+        const vids = reusedByHashtag[htLower];
+        if (vids) {
+          const { error } = await supabase
+            .from("tiktok_trends")
+            .update({ top_videos: vids })
+            .eq("id", trend.id);
+          if (!error) reusedCount++;
+        }
+      }
+
+      // Step 2: only call Apify for hashtags with no historical top_videos
+      const hashtags = allHashtags.filter((h) => !reusedByHashtag[h.toLowerCase()]);
+      console.log(
+        `${countryCode}: reused ${reusedCount} from history, fetching ${hashtags.length} new hashtags from Apify...`
+      );
+
+      if (hashtags.length === 0) {
+        allResults[countryCode] = {
+          skipped: false,
+          reusedFromHistory: reusedCount,
+          apifyCalled: false,
+          trendsProcessed: trends.length,
+        };
+        continue;
+      }
 
       const apifyUrl = `https://api.apify.com/v2/acts/clockworks~tiktok-scraper/run-sync-get-dataset-items?token=${APIFY_TOKEN}&timeout=300`;
 
