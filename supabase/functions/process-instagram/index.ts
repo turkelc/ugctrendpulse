@@ -191,6 +191,46 @@ function normalizePostUrl(url: string | null): string | null {
   return url;
 }
 
+function extractReelId(url: string | null): string | null {
+  if (!url) return null;
+  const match = url.match(/\/(?:reels?|p)\/([A-Za-z0-9_-]+)/);
+  return match ? match[1] : null;
+}
+
+async function uploadThumbnail(
+  supabase: ReturnType<typeof createClient>,
+  imageUrl: string,
+  reelId: string,
+  supabaseUrl: string,
+): Promise<string | null> {
+  try {
+    const res = await fetch(imageUrl, {
+      headers: { "User-Agent": "Mozilla/5.0" },
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!res.ok) {
+      console.warn(`Fetch thumb failed ${reelId}: ${res.status}`);
+      return null;
+    }
+    const contentType = res.headers.get("content-type") || "image/jpeg";
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    if (bytes.byteLength === 0) return null;
+
+    const path = `instagram/${reelId}.jpg`;
+    const { error } = await supabase.storage
+      .from("thumbnails")
+      .upload(path, bytes, { contentType, upsert: true, cacheControl: "31536000" });
+    if (error) {
+      console.warn(`Upload failed ${reelId}: ${error.message}`);
+      return null;
+    }
+    return `${supabaseUrl}/storage/v1/object/public/thumbnails/${path}`;
+  } catch (e) {
+    console.warn(`Thumb error ${reelId}:`, e instanceof Error ? e.message : e);
+    return null;
+  }
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
