@@ -79,7 +79,7 @@ export default function TrendDetail() {
       setLoading(true);
 
       // Latest row per platform (highest fetch_date)
-      const { data: rows } = await supabase
+      let { data: rows, error } = await supabase
         .from("platform_trends")
         .select("*")
         .eq("country_code", country)
@@ -87,6 +87,23 @@ export default function TrendDetail() {
         .ilike("topic", topic)
         .order("fetch_date", { ascending: false })
         .limit(500);
+
+      console.log("[TrendDetail] query", { topic, country, period, rowCount: rows?.length || 0, error });
+
+      // Fallback: try the other country if no data found (topic may exist only in TR or US)
+      if (!rows || rows.length === 0) {
+        const fallbackCountry = country === "US" ? "TR" : "US";
+        const { data: fbRows } = await supabase
+          .from("platform_trends")
+          .select("*")
+          .eq("country_code", fallbackCountry)
+          .eq("period", period)
+          .ilike("topic", topic)
+          .order("fetch_date", { ascending: false })
+          .limit(500);
+        console.log("[TrendDetail] fallback query", { fallbackCountry, rowCount: fbRows?.length || 0 });
+        if (fbRows && fbRows.length > 0) rows = fbRows;
+      }
 
       if (cancelled) return;
 
