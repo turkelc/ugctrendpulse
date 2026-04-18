@@ -415,7 +415,7 @@ export default function TrendDetail() {
                     key={`${topic}-${actualCountry}`}
                     src={src}
                     className="w-full border-0 block"
-                    style={{ height: 200, filter: "invert(0.92) hue-rotate(180deg)" }}
+                    style={{ height: 380, filter: "invert(0.92) hue-rotate(180deg)" }}
                     loading="lazy"
                     onError={() => setTrendsError(true)}
                     title={`Google Trends: ${topic}`}
