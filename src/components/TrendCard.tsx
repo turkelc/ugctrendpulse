@@ -453,12 +453,12 @@ export function TrendCard({ trend }: TrendCardProps) {
 
         {/* Related Tags - Instagram & YouTube only */}
         {!isTikTok && trend.relatedTags && trend.relatedTags.length > 0 && (
-          <div className="pt-2 border-t border-border/50">
+          <div className="pt-2 border-t border-border/50 min-h-[88px]">
             <p className="text-xs text-muted-foreground mb-2 flex items-center gap-1.5">
               <Hash className="h-3.5 w-3.5 text-accent" />
               {t("card.relatedTags")}
             </p>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-1.5 content-start">
               {trend.relatedTags.map((tag, idx) => (
                 <a
                   key={idx}
@@ -484,7 +484,7 @@ export function TrendCard({ trend }: TrendCardProps) {
           href={topicUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center gap-1.5 text-xs font-medium transition-colors pt-2 border-t border-border/50"
+          className="flex items-center gap-1.5 text-xs font-medium transition-colors pt-2 border-t border-border/50 mt-auto"
           style={{ color: "hsl(280 100% 70%)" }}
         >
           <Play className="h-3.5 w-3.5" />
