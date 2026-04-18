@@ -93,6 +93,7 @@ export default function TrendDetail() {
       console.log("[TrendDetail] query", { topic, country, period, rowCount: rows?.length || 0, error });
 
       // Fallback: try the other country if no data found (topic may exist only in TR or US)
+      let usedCountry = country;
       if (!rows || rows.length === 0) {
         const fallbackCountry = country === "US" ? "TR" : "US";
         const { data: fbRows } = await supabase
@@ -104,8 +105,13 @@ export default function TrendDetail() {
           .order("fetch_date", { ascending: false })
           .limit(500);
         console.log("[TrendDetail] fallback query", { fallbackCountry, rowCount: fbRows?.length || 0 });
-        if (fbRows && fbRows.length > 0) rows = fbRows;
+        if (fbRows && fbRows.length > 0) {
+          rows = fbRows;
+          usedCountry = fallbackCountry;
+        }
       }
+      setActualCountry(usedCountry);
+      setTrendsError(false);
 
       if (cancelled) return;
 
