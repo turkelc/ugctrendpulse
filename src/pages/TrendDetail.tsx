@@ -71,6 +71,8 @@ export default function TrendDetail() {
   const [loading, setLoading] = useState(true);
   const [latest, setLatest] = useState<PlatformRow[]>([]);
   const [history, setHistory] = useState<RankPoint[]>([]);
+  const [actualCountry, setActualCountry] = useState<string>(country);
+  const [trendsError, setTrendsError] = useState(false);
 
   useEffect(() => {
     if (!topic) return;
@@ -91,6 +93,7 @@ export default function TrendDetail() {
       console.log("[TrendDetail] query", { topic, country, period, rowCount: rows?.length || 0, error });
 
       // Fallback: try the other country if no data found (topic may exist only in TR or US)
+      let usedCountry = country;
       if (!rows || rows.length === 0) {
         const fallbackCountry = country === "US" ? "TR" : "US";
         const { data: fbRows } = await supabase
@@ -102,8 +105,13 @@ export default function TrendDetail() {
           .order("fetch_date", { ascending: false })
           .limit(500);
         console.log("[TrendDetail] fallback query", { fallbackCountry, rowCount: fbRows?.length || 0 });
-        if (fbRows && fbRows.length > 0) rows = fbRows;
+        if (fbRows && fbRows.length > 0) {
+          rows = fbRows;
+          usedCountry = fallbackCountry;
+        }
       }
+      setActualCountry(usedCountry);
+      setTrendsError(false);
 
       if (cancelled) return;
 
@@ -300,6 +308,43 @@ export default function TrendDetail() {
           ))}
         </CardContent>
       </Card>
+
+      {/* Google Trends embed */}
+      {(() => {
+        const tz = actualCountry === "TR" ? -180 : 300;
+        const req = JSON.stringify({
+          comparisonItem: [{ keyword: topic, geo: actualCountry, time: "today 3-m" }],
+          category: 0,
+          property: "",
+        });
+        const src = `https://trends.google.com/trends/embed/explore/TIMESERIES?req=${encodeURIComponent(req)}&tz=${tz}`;
+        return (
+          <Card className="border-border/50">
+            <CardHeader className="p-3 pb-1">
+              <CardTitle className="text-xs font-medium flex items-center gap-1">
+                <TrendingUp className="h-3.5 w-3.5 text-primary" />
+                Google Trends · {actualCountry} · {isTr ? "Son 3 ay" : "Last 3 months"}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-3 pt-1">
+              {trendsError ? (
+                <div className="h-32 flex items-center justify-center text-xs text-muted-foreground border border-dashed border-border/40 rounded-md">
+                  {isTr ? "Google Trends verisi yüklenemedi" : "Google Trends data could not be loaded"}
+                </div>
+              ) : (
+                <iframe
+                  key={`${topic}-${actualCountry}`}
+                  src={src}
+                  className="w-full h-72 border-0 rounded-md bg-secondary/20"
+                  loading="lazy"
+                  onError={() => setTrendsError(true)}
+                  title={`Google Trends: ${topic}`}
+                />
+              )}
+            </CardContent>
+          </Card>
+        );
+      })()}
 
       {/* Two column: trendline + tags */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
