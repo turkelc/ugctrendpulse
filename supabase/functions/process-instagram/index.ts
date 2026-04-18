@@ -298,7 +298,7 @@ serve(async (req) => {
 
     for (let i = 0; i < rows.length; i += 50) {
       const batch = rows.slice(i, i + 50);
-      const { error } = await supabase.from("instagram_reels").insert(batch);
+      const { error } = await supabase.from("instagram_reels").upsert(batch, { onConflict: "post_url,hashtag_topic" });
       if (error) {
         console.error(`Batch ${i} error:`, error.message);
         errors.push(`Batch ${i}: ${error.message}`);
