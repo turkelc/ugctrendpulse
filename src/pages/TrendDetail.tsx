@@ -71,6 +71,8 @@ export default function TrendDetail() {
   const [loading, setLoading] = useState(true);
   const [latest, setLatest] = useState<PlatformRow[]>([]);
   const [history, setHistory] = useState<RankPoint[]>([]);
+  const [actualCountry, setActualCountry] = useState<string>(country);
+  const [trendsError, setTrendsError] = useState(false);
 
   useEffect(() => {
     if (!topic) return;
