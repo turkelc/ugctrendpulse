@@ -1,4 +1,5 @@
 import { useState, useRef } from "react";
+import { Link } from "react-router-dom";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -6,6 +7,8 @@ import { AspectRatio } from "@/components/ui/aspect-ratio";
 import { Hash, ExternalLink, Sparkles, Play, Square, Users, Flame, Rocket, Sprout, TriangleAlert } from "lucide-react";
 import { useI18n } from "@/i18n/I18nContext";
 import { TREND_STATE_CONFIG, type PlatformTrend } from "@/types/trends";
+
+const stop = (e: React.MouseEvent) => e.stopPropagation();
 
 const ICON_MAP: Record<string, React.FC<{ className?: string; style?: React.CSSProperties }>> = {
   flame: Flame,
