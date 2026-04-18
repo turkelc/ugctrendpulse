@@ -394,7 +394,8 @@ export default function TrendDetail() {
           category: 0,
           property: "",
         });
-        const src = `https://trends.google.com/trends/embed/explore/TIMESERIES?req=${encodeURIComponent(req)}&tz=${tz}`;
+        const hl = isTr ? "tr" : "en";
+        const src = `https://trends.google.com/trends/embed/explore/TIMESERIES?req=${encodeURIComponent(req)}&tz=${tz}&hl=${hl}`;
         return (
           <Card className="border-border/50">
             <CardHeader className="p-3 pb-1">
