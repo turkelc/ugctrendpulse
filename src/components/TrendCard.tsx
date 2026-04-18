@@ -227,7 +227,7 @@ export function TrendCard({ trend }: TrendCardProps) {
         </div>
       </CardHeader>
 
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-4 flex flex-col flex-1">
         <Badge variant="secondary" className="text-xs">
           {t("locale") === "tr" ? (CATEGORY_TR[trend.category] ?? trend.category) : trend.category}
         </Badge>
