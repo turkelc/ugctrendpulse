@@ -316,22 +316,32 @@ export function useTrends() {
     countryCode: string,
     period: number,
     platform?: string,
+    industry?: string,
   ): Promise<Map<string, { date: string; rank: number }[]>> => {
     const result = new Map<string, { date: string; rank: number }[]>();
     if (topics.length === 0) return result;
+
+    const isAllCategories = !industry || industry === "All Industries" || industry === "All Categories";
+    const categoryFilter: string[] | null = isAllCategories
+      ? null
+      : (() => {
+          const mergedFrom = Object.entries(CATEGORY_MERGE).filter(([, v]) => v === industry).map(([k]) => k);
+          return [industry!, ...mergedFrom];
+        })();
 
     let offset = 0;
     const allRows: any[] = [];
     while (true) {
       let q = supabase
         .from("platform_trends")
-        .select("topic, fetch_date, rank, platform")
+        .select("topic, fetch_date, rank, platform, category")
         .eq("country_code", countryCode)
         .eq("period", period)
         .in("topic", topics)
         .order("fetch_date", { ascending: true })
         .range(offset, offset + 999);
       if (platform) q = q.eq("platform", platform);
+      if (categoryFilter) q = q.in("category", categoryFilter);
       const { data, error } = await q;
       if (error || !data || data.length === 0) break;
       allRows.push(...data);
@@ -339,10 +349,26 @@ export function useTrends() {
       if (data.length < 1000) break;
     }
 
+    // Group by platform::topic::date, then pick the lowest rank per date
+    // (when All Categories is selected, multiple rows per date exist — one per category)
+    const dateGroup = new Map<string, Map<string, number>>(); // key -> (date -> minRank)
     for (const row of allRows) {
       const key = `${row.platform}::${row.topic}`;
-      if (!result.has(key)) result.set(key, []);
-      result.get(key)!.push({ date: row.fetch_date, rank: row.rank ?? 0 });
+      if (!dateGroup.has(key)) dateGroup.set(key, new Map());
+      const dateMap = dateGroup.get(key)!;
+      const rank = row.rank ?? 0;
+      if (rank <= 0) continue;
+      const existing = dateMap.get(row.fetch_date);
+      if (existing === undefined || rank < existing) {
+        dateMap.set(row.fetch_date, rank);
+      }
+    }
+
+    for (const [key, dateMap] of dateGroup) {
+      const arr = [...dateMap.entries()]
+        .map(([date, rank]) => ({ date, rank }))
+        .sort((a, b) => a.date.localeCompare(b.date));
+      result.set(key, arr);
     }
 
     return result;
