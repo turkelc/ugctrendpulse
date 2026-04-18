@@ -1,4 +1,5 @@
 import { useState, useRef } from "react";
+import { Link } from "react-router-dom";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -6,6 +7,8 @@ import { AspectRatio } from "@/components/ui/aspect-ratio";
 import { Hash, ExternalLink, Sparkles, Play, Square, Users, Flame, Rocket, Sprout, TriangleAlert } from "lucide-react";
 import { useI18n } from "@/i18n/I18nContext";
 import { TREND_STATE_CONFIG, type PlatformTrend } from "@/types/trends";
+
+const stop = (e: React.MouseEvent) => e.stopPropagation();
 
 const ICON_MAP: Record<string, React.FC<{ className?: string; style?: React.CSSProperties }>> = {
   flame: Flame,
@@ -17,6 +20,8 @@ const ICON_MAP: Record<string, React.FC<{ className?: string; style?: React.CSSP
 
 interface TrendCardProps {
   trend: PlatformTrend;
+  country?: string;
+  period?: string;
 }
 
 const CATEGORY_TR: Record<string, string> = {
@@ -139,7 +144,7 @@ function TikTokTogglePlayer({
       <button
         type="button"
         className="absolute inset-0 z-10 flex items-center justify-center"
-        onClick={togglePlay}
+        onClick={(e) => { e.stopPropagation(); e.preventDefault(); togglePlay(); }}
         aria-label={playing ? "Stop video" : "Play video"}
       >
         {!playing && (
@@ -155,7 +160,7 @@ function TikTokTogglePlayer({
   );
 }
 
-export function TrendCard({ trend }: TrendCardProps) {
+export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProps) {
   const { t } = useI18n();
   const isTikTok = trend.platform === "tiktok";
   const isYouTube = trend.platform === "youtube";
@@ -188,8 +193,11 @@ export function TrendCard({ trend }: TrendCardProps) {
     ? `https://www.instagram.com/explore/tags/${encodeURIComponent(trend.topic)}/`
     : trend.sourceUrl || `https://www.youtube.com/results?search_query=${encodeURIComponent(trend.topic)}`;
 
+  const detailUrl = `/trend/${encodeURIComponent(trend.topic)}?country=${country}&period=${period}`;
+
   return (
-    <Card className="gradient-card shadow-card border-border/50 overflow-hidden transition-all duration-300 hover:shadow-glow gradient-border-hover group min-w-0 h-full flex flex-col">
+    <Link to={detailUrl} className="block h-full">
+    <Card className="gradient-card shadow-card border-border/50 overflow-hidden transition-all duration-300 hover:shadow-glow gradient-border-hover group min-w-0 h-full flex flex-col cursor-pointer">
       <CardHeader className="pb-3">
         <div className="flex items-start gap-3">
           <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-primary/15 text-lg font-black text-primary font-display">
@@ -266,7 +274,7 @@ export function TrendCard({ trend }: TrendCardProps) {
                     <a
                       key={idx}
                       href={video.url}
-                      target="_blank"
+                      target="_blank" onClick={stop}
                       rel="noopener noreferrer"
                       className="group/ig relative rounded-md overflow-hidden bg-secondary/30"
                     >
@@ -334,7 +342,7 @@ export function TrendCard({ trend }: TrendCardProps) {
                           ) : thumbUrl ? (
                             <a
                               href={video.url}
-                              target="_blank"
+                              target="_blank" onClick={stop}
                               rel="noopener noreferrer"
                               className="block h-full w-full"
                             >
@@ -369,7 +377,7 @@ export function TrendCard({ trend }: TrendCardProps) {
                       </div>
                       <a
                         href={video.url}
-                        target="_blank"
+                        target="_blank" onClick={stop}
                         rel="noopener noreferrer"
                         className="block"
                       >
@@ -402,7 +410,7 @@ export function TrendCard({ trend }: TrendCardProps) {
                   <a
                     key={idx}
                     href={video.channel_url || "#"}
-                    target="_blank"
+                    target="_blank" onClick={stop}
                     rel="noopener noreferrer"
                     className="flex items-center gap-1.5 rounded-full bg-secondary/50 px-2 py-1 hover:bg-secondary transition-colors"
                   >
@@ -432,7 +440,7 @@ export function TrendCard({ trend }: TrendCardProps) {
                 <a
                   key={idx}
                   href={creator.profileUrl}
-                  target="_blank"
+                  target="_blank" onClick={stop}
                   rel="noopener noreferrer"
                   className="flex items-center gap-1.5 rounded-full bg-secondary/50 px-2 py-1 hover:bg-secondary transition-colors"
                 >
@@ -467,7 +475,7 @@ export function TrendCard({ trend }: TrendCardProps) {
                       ? `https://www.instagram.com/explore/tags/${encodeURIComponent(tag)}/`
                       : `https://www.youtube.com/results?search_query=${encodeURIComponent(tag)}`
                   }
-                  target="_blank"
+                  target="_blank" onClick={stop}
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-0.5 rounded-full bg-accent/10 px-2.5 py-1 text-[11px] font-medium text-accent hover:bg-accent/20 transition-colors cursor-pointer"
                 >
@@ -482,7 +490,7 @@ export function TrendCard({ trend }: TrendCardProps) {
         {/* View link */}
         <a
           href={topicUrl}
-          target="_blank"
+          target="_blank" onClick={stop}
           rel="noopener noreferrer"
           className="flex items-center gap-1.5 text-xs font-medium transition-colors pt-2 border-t border-border/50 mt-auto"
           style={{ color: "hsl(280 100% 70%)" }}
@@ -493,5 +501,6 @@ export function TrendCard({ trend }: TrendCardProps) {
         </a>
       </CardContent>
     </Card>
+    </Link>
   );
 }
