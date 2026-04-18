@@ -453,7 +453,7 @@ export function TrendCard({ trend }: TrendCardProps) {
 
         {/* Related Tags - Instagram & YouTube only */}
         {!isTikTok && trend.relatedTags && trend.relatedTags.length > 0 && (
-          <div className="pt-2 border-t border-border/50 min-h-[88px]">
+          <div className="pt-2 border-t border-border/50 min-h-[144px]">
             <p className="text-xs text-muted-foreground mb-2 flex items-center gap-1.5">
               <Hash className="h-3.5 w-3.5 text-accent" />
               {t("card.relatedTags")}
