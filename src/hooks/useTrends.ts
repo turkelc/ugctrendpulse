@@ -513,7 +513,7 @@ export function useTrends() {
     const days = parseInt(filters.period, 10);
     const allTopics = mapped.map((t) => t.topic);
     if (allTopics.length > 0) {
-      const historyMap = await fetchRankHistory(allTopics, countryCode, days);
+      const historyMap = await fetchRankHistory(allTopics, countryCode, days, undefined, filters.industry);
       mapped = mapped.map((t) => {
         const key = `${t.platform}::${t.topic}`;
         if (historyMap.has(key)) {
