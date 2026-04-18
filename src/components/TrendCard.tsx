@@ -392,7 +392,7 @@ export function TrendCard({ trend }: TrendCardProps) {
 
         {/* YouTube: Top Channels */}
         {isYouTube && topChannels.length > 0 && (
-          <div className="pt-2 border-t border-border/50 min-h-[88px]">
+          <div className="pt-2 border-t border-border/50 min-h-[120px]">
             <p className="text-xs text-muted-foreground mb-2 flex items-center gap-1.5">
               <Users className="h-3.5 w-3.5 text-primary" />
               {t("card.topChannels")}
