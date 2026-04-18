@@ -11,6 +11,8 @@ interface TrendGridProps {
   isLoading: boolean;
   error: string | null;
   hasSearched: boolean;
+  country?: string;
+  period?: string;
 }
 
 function TrendCardSkeleton() {
@@ -32,7 +34,7 @@ function TrendCardSkeleton() {
   );
 }
 
-export function TrendGrid({ trends, isLoading, error, hasSearched }: TrendGridProps) {
+export function TrendGrid({ trends, isLoading, error, hasSearched, country = "US", period = "7" }: TrendGridProps) {
   const { t } = useI18n();
   const isMobile = useIsMobile();
 
