@@ -406,7 +406,7 @@ export default function TrendDetail() {
             </CardHeader>
             <CardContent className="p-3 pt-1">
               {trendsError ? (
-                <div className="h-[200px] flex items-center justify-center text-xs text-muted-foreground border border-dashed border-border/40 rounded-md">
+                <div className="h-[380px] flex items-center justify-center text-xs text-muted-foreground border border-dashed border-border/40 rounded-md">
                   {isTr ? "Google Trends verisi yüklenemedi" : "Google Trends data could not be loaded"}
                 </div>
               ) : (
