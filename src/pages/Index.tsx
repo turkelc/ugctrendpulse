@@ -150,6 +150,8 @@ export default function Index() {
             isLoading={isLoading}
             error={error}
             hasSearched={hasSearched}
+            country={COUNTRY_MAP[filters.country] || "US"}
+            period={filters.period}
           />
         </section>
       </main>
