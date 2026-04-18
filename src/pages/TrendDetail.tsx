@@ -204,26 +204,26 @@ export default function TrendDetail() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-6xl space-y-6">
-      <Button variant="ghost" onClick={() => navigate(-1)} className="-ml-3">
-        <ArrowLeft className="h-4 w-4" /> {isTr ? "Geri" : "Back"}
+    <div className="container mx-auto px-4 py-4 max-w-5xl space-y-3">
+      <Button variant="ghost" size="sm" onClick={() => navigate(-1)} className="-ml-2 h-7 text-xs">
+        <ArrowLeft className="h-3.5 w-3.5" /> {isTr ? "Geri" : "Back"}
       </Button>
 
       {/* Header */}
       <Card className="gradient-card border-border/50">
-        <CardContent className="p-6 space-y-4">
-          <div className="flex flex-wrap items-start gap-4 justify-between">
+        <CardContent className="p-4">
+          <div className="flex flex-wrap items-center gap-3 justify-between">
             <div className="min-w-0 flex-1">
-              <h1 className="font-display text-3xl sm:text-4xl font-bold text-gradient break-words">
-                <Hash className="inline h-7 w-7 text-accent mr-1" />
+              <h1 className="font-display text-xl sm:text-2xl font-bold text-gradient break-words">
+                <Hash className="inline h-5 w-5 text-accent mr-0.5" />
                 {topic}
               </h1>
-              <div className="flex flex-wrap gap-2 mt-3">
-                <Badge variant="secondary">{category}</Badge>
+              <div className="flex flex-wrap gap-1.5 mt-2">
+                <Badge variant="secondary" className="text-[10px] py-0 px-2">{category}</Badge>
                 {platforms.map((p) => (
                   <Badge
                     key={p}
-                    className="border-0 text-white capitalize"
+                    className="border-0 text-white capitalize text-[10px] py-0 px-2"
                     style={{ backgroundColor: PLATFORM_COLORS[p] }}
                   >
                     {PLATFORM_LABEL[p] || p}
@@ -233,8 +233,8 @@ export default function TrendDetail() {
             </div>
             {bestRank && (
               <div className="text-right">
-                <p className="text-xs text-muted-foreground uppercase tracking-wider">{isTr ? "En İyi Sıra" : "Best Rank"}</p>
-                <p className="font-display text-4xl font-black text-primary">#{bestRank}</p>
+                <p className="text-[9px] text-muted-foreground uppercase tracking-wider">{isTr ? "En İyi Sıra" : "Best Rank"}</p>
+                <p className="font-display text-2xl font-black text-primary leading-none">#{bestRank}</p>
               </div>
             )}
           </div>
@@ -242,67 +242,47 @@ export default function TrendDetail() {
       </Card>
 
       {/* Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Card className="border-border/50">
-          <CardContent className="p-4">
-            <div className="flex items-center gap-2 text-muted-foreground text-xs mb-1">
-              <Eye className="h-4 w-4" /> {isTr ? "Toplam İzlenme" : "Total Views"}
-            </div>
-            <p className="font-display text-2xl font-bold">{formatNumber(totalViews)}</p>
-          </CardContent>
-        </Card>
-        <Card className="border-border/50">
-          <CardContent className="p-4">
-            <div className="flex items-center gap-2 text-muted-foreground text-xs mb-1">
-              <Video className="h-4 w-4" /> {isTr ? "Toplam Video" : "Total Videos"}
-            </div>
-            <p className="font-display text-2xl font-bold">{formatNumber(totalVideos)}</p>
-          </CardContent>
-        </Card>
-        <Card className="border-border/50">
-          <CardContent className="p-4">
-            <div className="flex items-center gap-2 text-muted-foreground text-xs mb-1">
-              <TrendingUp className="h-4 w-4" /> {isTr ? "Platform Sayısı" : "Platforms"}
-            </div>
-            <p className="font-display text-2xl font-bold">{platforms.length}</p>
-          </CardContent>
-        </Card>
-        <Card className="border-border/50">
-          <CardContent className="p-4">
-            <div className="flex items-center gap-2 text-muted-foreground text-xs mb-1">
-              <Hash className="h-4 w-4" /> {isTr ? "İlgili Tag" : "Related Tags"}
-            </div>
-            <p className="font-display text-2xl font-bold">{allTags.length}</p>
-          </CardContent>
-        </Card>
+      <div className="grid grid-cols-4 gap-2">
+        {[
+          { icon: Eye, label: isTr ? "İzlenme" : "Views", value: formatNumber(totalViews) },
+          { icon: Video, label: isTr ? "Video" : "Videos", value: formatNumber(totalVideos) },
+          { icon: TrendingUp, label: isTr ? "Platform" : "Platforms", value: platforms.length },
+          { icon: Hash, label: isTr ? "Tag" : "Tags", value: allTags.length },
+        ].map((s, i) => (
+          <Card key={i} className="border-border/50">
+            <CardContent className="p-2.5">
+              <div className="flex items-center gap-1 text-muted-foreground text-[10px] mb-0.5">
+                <s.icon className="h-3 w-3" /> {s.label}
+              </div>
+              <p className="font-display text-base font-bold leading-tight">{s.value}</p>
+            </CardContent>
+          </Card>
+        ))}
       </div>
 
       {/* Per-platform breakdown */}
       <Card className="border-border/50">
-        <CardHeader>
-          <CardTitle className="text-lg">{isTr ? "Platform Bazlı" : "Platform Breakdown"}</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
+        <CardContent className="p-3 space-y-1.5">
           {latest.map((r) => (
             <div
               key={r.platform}
-              className="flex flex-wrap items-center gap-4 rounded-lg border border-border/50 p-3"
+              className="flex flex-wrap items-center gap-3 rounded-md border border-border/40 px-2.5 py-1.5"
             >
               <Badge
-                className="border-0 text-white capitalize"
+                className="border-0 text-white capitalize text-[10px] py-0 px-2"
                 style={{ backgroundColor: PLATFORM_COLORS[r.platform] }}
               >
                 {PLATFORM_LABEL[r.platform] || r.platform}
               </Badge>
-              <div className="text-sm">
+              <div className="text-xs">
                 <span className="text-muted-foreground">{isTr ? "Sıra" : "Rank"}:</span>{" "}
                 <span className="font-semibold">#{r.rank ?? "—"}</span>
               </div>
-              <div className="text-sm">
+              <div className="text-xs">
                 <span className="text-muted-foreground">{isTr ? "İzlenme" : "Views"}:</span>{" "}
                 <span className="font-semibold">{formatNumber(Number(r.view_count || 0))}</span>
               </div>
-              <div className="text-sm">
+              <div className="text-xs">
                 <span className="text-muted-foreground">{isTr ? "Video" : "Videos"}:</span>{" "}
                 <span className="font-semibold">{formatNumber(r.video_count || 0)}</span>
               </div>
@@ -311,7 +291,7 @@ export default function TrendDetail() {
                   href={r.source_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="ms-auto inline-flex items-center gap-1 text-xs text-primary hover:underline"
+                  className="ms-auto inline-flex items-center gap-1 text-[10px] text-primary hover:underline"
                 >
                   <ExternalLink className="h-3 w-3" /> {isTr ? "Kaynak" : "Source"}
                 </a>
@@ -321,100 +301,96 @@ export default function TrendDetail() {
         </CardContent>
       </Card>
 
-      {/* Cross-platform trendline */}
-      {history.length >= 2 && (
-        <Card className="border-border/50">
-          <CardHeader>
-            <CardTitle className="text-lg">
-              {isTr ? "Platformlar Arası Sıralama" : "Cross-Platform Rank History"}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="h-72 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={history} margin={{ top: 10, right: 20, left: 0, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border) / 0.3)" />
-                  <XAxis
-                    dataKey="date"
-                    stroke="hsl(var(--muted-foreground))"
-                    fontSize={11}
-                    tickFormatter={(v) => v.slice(5)}
-                  />
-                  <YAxis
-                    reversed
-                    stroke="hsl(var(--muted-foreground))"
-                    fontSize={11}
-                    label={{ value: isTr ? "Sıra" : "Rank", angle: -90, position: "insideLeft", fill: "hsl(var(--muted-foreground))", fontSize: 11 }}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      background: "hsl(var(--background))",
-                      border: "1px solid hsl(var(--border))",
-                      borderRadius: 8,
-                      fontSize: 12,
-                    }}
-                  />
-                  <Legend wrapperStyle={{ fontSize: 12 }} />
-                  {platforms.map((p) => (
-                    <Line
-                      key={p}
-                      type="monotone"
-                      dataKey={p}
-                      name={PLATFORM_LABEL[p] || p}
-                      stroke={PLATFORM_COLORS[p]}
-                      strokeWidth={2.5}
-                      dot={{ r: 3 }}
-                      connectNulls
+      {/* Two column: trendline + tags */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+        {history.length >= 2 && (
+          <Card className="border-border/50">
+            <CardHeader className="p-3 pb-1">
+              <CardTitle className="text-xs font-medium">
+                {isTr ? "Platform Sıralaması" : "Cross-Platform Rank"}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-3 pt-1">
+              <div className="h-40 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={history} margin={{ top: 5, right: 8, left: -12, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border) / 0.3)" />
+                    <XAxis
+                      dataKey="date"
+                      stroke="hsl(var(--muted-foreground))"
+                      fontSize={9}
+                      tickFormatter={(v) => v.slice(5)}
                     />
-                  ))}
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-          </CardContent>
-        </Card>
-      )}
+                    <YAxis reversed stroke="hsl(var(--muted-foreground))" fontSize={9} />
+                    <Tooltip
+                      contentStyle={{
+                        background: "hsl(var(--background))",
+                        border: "1px solid hsl(var(--border))",
+                        borderRadius: 6,
+                        fontSize: 11,
+                        padding: "4px 8px",
+                      }}
+                    />
+                    <Legend wrapperStyle={{ fontSize: 10 }} iconSize={8} />
+                    {platforms.map((p) => (
+                      <Line
+                        key={p}
+                        type="monotone"
+                        dataKey={p}
+                        name={PLATFORM_LABEL[p] || p}
+                        stroke={PLATFORM_COLORS[p]}
+                        strokeWidth={2}
+                        dot={{ r: 2 }}
+                        connectNulls
+                      />
+                    ))}
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
-      {/* Co-occurring tags */}
-      {allTags.length > 0 && (
-        <Card className="border-border/50">
-          <CardHeader>
-            <CardTitle className="text-lg flex items-center gap-2">
-              <Hash className="h-5 w-5 text-accent" />
-              {isTr ? "Birlikte Geçen Hashtagler" : "Co-occurring Hashtags"}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-wrap gap-2">
-              {allTags.map((tag) => (
-                <Link
-                  key={tag}
-                  to={`/trend/${encodeURIComponent(tag)}?country=${country}&period=${period}`}
-                  className="inline-flex items-center gap-1 rounded-full bg-accent/10 hover:bg-accent/20 px-4 py-2 text-sm font-medium text-accent transition-colors"
-                >
-                  <Hash className="h-3.5 w-3.5" />
-                  {tag}
-                </Link>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      )}
+        {allTags.length > 0 && (
+          <Card className="border-border/50">
+            <CardHeader className="p-3 pb-1">
+              <CardTitle className="text-xs font-medium flex items-center gap-1">
+                <Hash className="h-3.5 w-3.5 text-accent" />
+                {isTr ? "İlgili Hashtagler" : "Related Hashtags"}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-3 pt-1">
+              <div className="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto">
+                {allTags.map((tag) => (
+                  <Link
+                    key={tag}
+                    to={`/trend/${encodeURIComponent(tag)}?country=${country}&period=${period}`}
+                    className="inline-flex items-center gap-0.5 rounded-full bg-accent/10 hover:bg-accent/20 px-2.5 py-1 text-[11px] font-medium text-accent transition-colors"
+                  >
+                    <Hash className="h-2.5 w-2.5" />
+                    {tag}
+                  </Link>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        )}
+      </div>
 
       {/* Popular videos */}
       {allVideos.length > 0 && (
         <Card className="border-border/50">
-          <CardHeader>
-            <CardTitle className="text-lg flex items-center gap-2">
-              <Play className="h-5 w-5 text-primary" />
+          <CardHeader className="p-3 pb-1">
+            <CardTitle className="text-xs font-medium flex items-center gap-1">
+              <Play className="h-3.5 w-3.5 text-primary" />
               {isTr ? "Popüler Videolar" : "Popular Videos"}
             </CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-              {allVideos.map((v, idx) => {
+          <CardContent className="p-3 pt-1">
+            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2">
+              {allVideos.slice(0, 6).map((v, idx) => {
                 const thumb = v.thumbnail_url || v.cover || v.avatar || v.image_url || "";
                 const title = v.title || v.desc || v.nickName || v.channel_title || topic;
-                const author = v.nickName || v.channel_title || v.author || v.username || "";
                 const isVertical = v._platform === "tiktok" || v._platform === "instagram";
                 return (
                   <a
@@ -422,35 +398,21 @@ export default function TrendDetail() {
                     href={v.url || v.post_url || "#"}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="group block rounded-lg overflow-hidden bg-secondary/30 hover:ring-2 hover:ring-primary/50 transition-all"
+                    className="group block rounded-md overflow-hidden bg-secondary/30 hover:ring-1 hover:ring-primary/50 transition-all"
                   >
                     <div className={`w-full bg-secondary/40 ${isVertical ? "aspect-[9/16]" : "aspect-video"}`}>
                       {thumb ? (
-                        <img
-                          src={thumb}
-                          alt={title}
-                          className="w-full h-full object-cover"
-                          loading="lazy"
-                        />
+                        <img src={thumb} alt={title} className="w-full h-full object-cover" loading="lazy" />
                       ) : (
                         <div className="flex h-full w-full items-center justify-center">
-                          <Play className="h-8 w-8 text-primary" />
+                          <Play className="h-5 w-5 text-primary" />
                         </div>
                       )}
                     </div>
-                    <div className="p-3">
-                      <p className="text-xs text-foreground line-clamp-2 group-hover:text-primary transition-colors">
+                    <div className="p-1.5">
+                      <p className="text-[10px] text-foreground line-clamp-2 group-hover:text-primary transition-colors leading-tight">
                         {title}
                       </p>
-                      {author && (
-                        <p className="text-[10px] text-muted-foreground mt-1 truncate">{author}</p>
-                      )}
-                      <Badge
-                        className="border-0 text-white capitalize text-[9px] mt-2"
-                        style={{ backgroundColor: PLATFORM_COLORS[v._platform] }}
-                      >
-                        {PLATFORM_LABEL[v._platform] || v._platform}
-                      </Badge>
                     </div>
                   </a>
                 );
