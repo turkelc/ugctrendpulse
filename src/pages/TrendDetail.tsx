@@ -19,7 +19,7 @@ import {
 } from "recharts";
 
 const PLATFORM_COLORS: Record<string, string> = {
-  tiktok: "#FF3A5C",
+  tiktok: "#00EFE0",
   youtube: "#FF0000",
   instagram: "#E1306C",
 };
@@ -406,7 +406,7 @@ export default function TrendDetail() {
             </CardHeader>
             <CardContent className="p-3 pt-1">
               {trendsError ? (
-                <div className="h-[380px] flex items-center justify-center text-xs text-muted-foreground border border-dashed border-border/40 rounded-md">
+                <div className="h-[320px] flex items-center justify-center text-xs text-muted-foreground border border-dashed border-border/40 rounded-md">
                   {isTr ? "Google Trends verisi yüklenemedi" : "Google Trends data could not be loaded"}
                 </div>
               ) : (
@@ -415,7 +415,7 @@ export default function TrendDetail() {
                     key={`${topic}-${actualCountry}`}
                     src={src}
                     className="w-full border-0 block"
-                    style={{ height: 380, filter: "invert(0.92) hue-rotate(180deg)" }}
+                    style={{ height: 320, filter: "invert(0.92) hue-rotate(180deg)" }}
                     loading="lazy"
                     onError={() => setTrendsError(true)}
                     title={`Google Trends: ${topic}`}
