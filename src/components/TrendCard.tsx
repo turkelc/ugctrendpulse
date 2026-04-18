@@ -189,7 +189,7 @@ export function TrendCard({ trend }: TrendCardProps) {
     : trend.sourceUrl || `https://www.youtube.com/results?search_query=${encodeURIComponent(trend.topic)}`;
 
   return (
-    <Card className="gradient-card shadow-card border-border/50 overflow-hidden transition-all duration-300 hover:shadow-glow gradient-border-hover group min-w-0">
+    <Card className="gradient-card shadow-card border-border/50 overflow-hidden transition-all duration-300 hover:shadow-glow gradient-border-hover group min-w-0 h-full flex flex-col">
       <CardHeader className="pb-3">
         <div className="flex items-start gap-3">
           <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-primary/15 text-lg font-black text-primary font-display">
