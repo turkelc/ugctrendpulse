@@ -394,7 +394,8 @@ export default function TrendDetail() {
           category: 0,
           property: "",
         });
-        const src = `https://trends.google.com/trends/embed/explore/TIMESERIES?req=${encodeURIComponent(req)}&tz=${tz}`;
+        const hl = isTr ? "tr" : "en";
+        const src = `https://trends.google.com/trends/embed/explore/TIMESERIES?req=${encodeURIComponent(req)}&tz=${tz}&hl=${hl}`;
         return (
           <Card className="border-border/50">
             <CardHeader className="p-3 pb-1">
@@ -405,7 +406,7 @@ export default function TrendDetail() {
             </CardHeader>
             <CardContent className="p-3 pt-1">
               {trendsError ? (
-                <div className="h-[200px] flex items-center justify-center text-xs text-muted-foreground border border-dashed border-border/40 rounded-md">
+                <div className="h-[380px] flex items-center justify-center text-xs text-muted-foreground border border-dashed border-border/40 rounded-md">
                   {isTr ? "Google Trends verisi yüklenemedi" : "Google Trends data could not be loaded"}
                 </div>
               ) : (
@@ -414,7 +415,7 @@ export default function TrendDetail() {
                     key={`${topic}-${actualCountry}`}
                     src={src}
                     className="w-full border-0 block"
-                    style={{ height: 200, filter: "invert(0.92) hue-rotate(180deg)" }}
+                    style={{ height: 380, filter: "invert(0.92) hue-rotate(180deg)" }}
                     loading="lazy"
                     onError={() => setTrendsError(true)}
                     title={`Google Trends: ${topic}`}
