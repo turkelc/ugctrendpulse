@@ -258,11 +258,12 @@ export default function TrendDetail() {
           { icon: Hash, label: isTr ? "Tag" : "Tags", value: allTags.length },
         ].map((s, i) => (
           <Card key={i} className="border-border/50">
-            <CardContent className="p-2.5">
-              <div className="flex items-center gap-1 text-muted-foreground text-[10px] mb-0.5">
-                <s.icon className="h-3 w-3" /> {s.label}
+            <CardContent className="px-2 py-1.5 flex items-center gap-2">
+              <s.icon className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+              <div className="min-w-0">
+                <p className="text-[9px] text-muted-foreground leading-none">{s.label}</p>
+                <p className="font-display text-sm font-bold leading-tight">{s.value}</p>
               </div>
-              <p className="font-display text-base font-bold leading-tight">{s.value}</p>
             </CardContent>
           </Card>
         ))}
