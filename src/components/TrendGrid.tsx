@@ -90,7 +90,7 @@ export function TrendGrid({ trends, isLoading, error, hasSearched }: TrendGridPr
     for (let i = 0; i < trends.length; i++) {
       const trend = trends[i];
       items.push(
-        <div key={`${trend.platform}-${trend.topic}-${trend.rank}`} data-trend-index={i}>
+        <div key={`${trend.platform}-${trend.topic}-${trend.rank}`} data-trend-index={i} className="h-full">
           <TrendCard trend={trend} />
         </div>
       );
