@@ -189,7 +189,7 @@ export function TrendCard({ trend }: TrendCardProps) {
     : trend.sourceUrl || `https://www.youtube.com/results?search_query=${encodeURIComponent(trend.topic)}`;
 
   return (
-    <Card className="gradient-card shadow-card border-border/50 overflow-hidden transition-all duration-300 hover:shadow-glow gradient-border-hover group min-w-0">
+    <Card className="gradient-card shadow-card border-border/50 overflow-hidden transition-all duration-300 hover:shadow-glow gradient-border-hover group min-w-0 h-full flex flex-col">
       <CardHeader className="pb-3">
         <div className="flex items-start gap-3">
           <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-primary/15 text-lg font-black text-primary font-display">
@@ -227,7 +227,7 @@ export function TrendCard({ trend }: TrendCardProps) {
         </div>
       </CardHeader>
 
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-4 flex flex-col flex-1">
         <Badge variant="secondary" className="text-xs">
           {t("locale") === "tr" ? (CATEGORY_TR[trend.category] ?? trend.category) : trend.category}
         </Badge>
@@ -392,12 +392,12 @@ export function TrendCard({ trend }: TrendCardProps) {
 
         {/* YouTube: Top Channels */}
         {isYouTube && topChannels.length > 0 && (
-          <div className="pt-2 border-t border-border/50">
+          <div className="pt-2 border-t border-border/50 min-h-[88px]">
             <p className="text-xs text-muted-foreground mb-2 flex items-center gap-1.5">
               <Users className="h-3.5 w-3.5 text-primary" />
               {t("card.topChannels")}
             </p>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2 content-start">
               {topChannels.map((video, idx) => (
                   <a
                     key={idx}
@@ -422,12 +422,12 @@ export function TrendCard({ trend }: TrendCardProps) {
 
         {/* TikTok & Instagram: Related Creators */}
         {(isTikTok || isInstagram) && trend.relatedCreators.length > 0 && (
-          <div className="pt-2 border-t border-border/50">
+          <div className="pt-2 border-t border-border/50 min-h-[88px]">
             <p className="text-xs text-muted-foreground mb-2 flex items-center gap-1.5">
               <Users className="h-3.5 w-3.5 text-primary" />
               {t("card.topCreators")}
             </p>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2 content-start">
               {trend.relatedCreators.slice(0, 4).map((creator, idx) => (
                 <a
                   key={idx}
@@ -453,12 +453,12 @@ export function TrendCard({ trend }: TrendCardProps) {
 
         {/* Related Tags - Instagram & YouTube only */}
         {!isTikTok && trend.relatedTags && trend.relatedTags.length > 0 && (
-          <div className="pt-2 border-t border-border/50">
+          <div className="pt-2 border-t border-border/50 min-h-[88px]">
             <p className="text-xs text-muted-foreground mb-2 flex items-center gap-1.5">
               <Hash className="h-3.5 w-3.5 text-accent" />
               {t("card.relatedTags")}
             </p>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-1.5 content-start">
               {trend.relatedTags.map((tag, idx) => (
                 <a
                   key={idx}
@@ -484,7 +484,7 @@ export function TrendCard({ trend }: TrendCardProps) {
           href={topicUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center gap-1.5 text-xs font-medium transition-colors pt-2 border-t border-border/50"
+          className="flex items-center gap-1.5 text-xs font-medium transition-colors pt-2 border-t border-border/50 mt-auto"
           style={{ color: "hsl(280 100% 70%)" }}
         >
           <Play className="h-3.5 w-3.5" />
