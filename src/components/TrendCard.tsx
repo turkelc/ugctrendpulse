@@ -20,6 +20,8 @@ const ICON_MAP: Record<string, React.FC<{ className?: string; style?: React.CSSP
 
 interface TrendCardProps {
   trend: PlatformTrend;
+  country?: string;
+  period?: string;
 }
 
 const CATEGORY_TR: Record<string, string> = {
@@ -158,7 +160,7 @@ function TikTokTogglePlayer({
   );
 }
 
-export function TrendCard({ trend }: TrendCardProps) {
+export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProps) {
   const { t } = useI18n();
   const isTikTok = trend.platform === "tiktok";
   const isYouTube = trend.platform === "youtube";
