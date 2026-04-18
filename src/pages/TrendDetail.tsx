@@ -330,7 +330,7 @@ export default function TrendDetail() {
                       fontSize={9}
                       tickFormatter={(v) => v.slice(5)}
                     />
-                    <YAxis reversed stroke="hsl(var(--muted-foreground))" fontSize={9} />
+                    <YAxis reversed stroke="hsl(var(--muted-foreground))" fontSize={9} domain={[1, 'auto']} allowDecimals={false} />
                     <Tooltip
                       contentStyle={{
                         background: "hsl(var(--background))",
