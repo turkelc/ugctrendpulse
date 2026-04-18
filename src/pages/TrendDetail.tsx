@@ -386,6 +386,46 @@ export default function TrendDetail() {
         )}
       </div>
 
+      {/* Google Trends embed - full width under the two-column grid */}
+      {(() => {
+        const tz = actualCountry === "TR" ? -180 : 300;
+        const req = JSON.stringify({
+          comparisonItem: [{ keyword: topic, geo: actualCountry, time: "today 3-m" }],
+          category: 0,
+          property: "",
+        });
+        const src = `https://trends.google.com/trends/embed/explore/TIMESERIES?req=${encodeURIComponent(req)}&tz=${tz}`;
+        return (
+          <Card className="border-border/50">
+            <CardHeader className="p-3 pb-1">
+              <CardTitle className="text-xs font-medium flex items-center gap-1">
+                <TrendingUp className="h-3.5 w-3.5 text-primary" />
+                Google Trends · {actualCountry} · {isTr ? "Son 3 ay" : "Last 3 months"}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-3 pt-1">
+              {trendsError ? (
+                <div className="h-[200px] flex items-center justify-center text-xs text-muted-foreground border border-dashed border-border/40 rounded-md">
+                  {isTr ? "Google Trends verisi yüklenemedi" : "Google Trends data could not be loaded"}
+                </div>
+              ) : (
+                <div className="rounded-md overflow-hidden bg-white">
+                  <iframe
+                    key={`${topic}-${actualCountry}`}
+                    src={src}
+                    className="w-full border-0 block"
+                    style={{ height: 200, filter: "invert(0.92) hue-rotate(180deg)" }}
+                    loading="lazy"
+                    onError={() => setTrendsError(true)}
+                    title={`Google Trends: ${topic}`}
+                  />
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        );
+      })()}
+
       {/* Popular videos */}
       {allVideos.length > 0 && (
         <Card className="border-border/50">
