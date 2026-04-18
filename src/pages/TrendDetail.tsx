@@ -332,14 +332,17 @@ export default function TrendDetail() {
                   {isTr ? "Google Trends verisi yüklenemedi" : "Google Trends data could not be loaded"}
                 </div>
               ) : (
-                <iframe
-                  key={`${topic}-${actualCountry}`}
-                  src={src}
-                  className="w-full h-72 border-0 rounded-md bg-secondary/20"
-                  loading="lazy"
-                  onError={() => setTrendsError(true)}
-                  title={`Google Trends: ${topic}`}
-                />
+                <div className="rounded-md overflow-hidden bg-white">
+                  <iframe
+                    key={`${topic}-${actualCountry}`}
+                    src={src}
+                    className="w-full h-72 border-0 block"
+                    style={{ filter: "invert(0.92) hue-rotate(180deg)" }}
+                    loading="lazy"
+                    onError={() => setTrendsError(true)}
+                    title={`Google Trends: ${topic}`}
+                  />
+                </div>
               )}
             </CardContent>
           </Card>
