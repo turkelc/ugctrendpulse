@@ -144,7 +144,7 @@ function TikTokTogglePlayer({
       <button
         type="button"
         className="absolute inset-0 z-10 flex items-center justify-center"
-        onClick={togglePlay}
+        onClick={(e) => { e.stopPropagation(); e.preventDefault(); togglePlay(); }}
         aria-label={playing ? "Stop video" : "Play video"}
       >
         {!playing && (
@@ -274,7 +274,7 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
                     <a
                       key={idx}
                       href={video.url}
-                      target="_blank"
+                      target="_blank" onClick={stop}
                       rel="noopener noreferrer"
                       className="group/ig relative rounded-md overflow-hidden bg-secondary/30"
                     >
@@ -342,7 +342,7 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
                           ) : thumbUrl ? (
                             <a
                               href={video.url}
-                              target="_blank"
+                              target="_blank" onClick={stop}
                               rel="noopener noreferrer"
                               className="block h-full w-full"
                             >
@@ -377,7 +377,7 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
                       </div>
                       <a
                         href={video.url}
-                        target="_blank"
+                        target="_blank" onClick={stop}
                         rel="noopener noreferrer"
                         className="block"
                       >
@@ -410,7 +410,7 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
                   <a
                     key={idx}
                     href={video.channel_url || "#"}
-                    target="_blank"
+                    target="_blank" onClick={stop}
                     rel="noopener noreferrer"
                     className="flex items-center gap-1.5 rounded-full bg-secondary/50 px-2 py-1 hover:bg-secondary transition-colors"
                   >
@@ -440,7 +440,7 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
                 <a
                   key={idx}
                   href={creator.profileUrl}
-                  target="_blank"
+                  target="_blank" onClick={stop}
                   rel="noopener noreferrer"
                   className="flex items-center gap-1.5 rounded-full bg-secondary/50 px-2 py-1 hover:bg-secondary transition-colors"
                 >
@@ -475,7 +475,7 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
                       ? `https://www.instagram.com/explore/tags/${encodeURIComponent(tag)}/`
                       : `https://www.youtube.com/results?search_query=${encodeURIComponent(tag)}`
                   }
-                  target="_blank"
+                  target="_blank" onClick={stop}
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-0.5 rounded-full bg-accent/10 px-2.5 py-1 text-[11px] font-medium text-accent hover:bg-accent/20 transition-colors cursor-pointer"
                 >
@@ -490,7 +490,7 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
         {/* View link */}
         <a
           href={topicUrl}
-          target="_blank"
+          target="_blank" onClick={stop}
           rel="noopener noreferrer"
           className="flex items-center gap-1.5 text-xs font-medium transition-colors pt-2 border-t border-border/50 mt-auto"
           style={{ color: "hsl(280 100% 70%)" }}
