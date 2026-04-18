@@ -310,97 +310,55 @@ export default function TrendDetail() {
         </CardContent>
       </Card>
 
-      {/* Two column: trendline (+ google trends) + tags */}
+      {/* Two column: trendline + tags */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-        <div className="space-y-3">
-          {history.length >= 2 && (
-            <Card className="border-border/50">
-              <CardHeader className="p-3 pb-1">
-                <CardTitle className="text-xs font-medium">
-                  {isTr ? "Platform Sıralaması" : "Cross-Platform Rank"}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="p-3 pt-1">
-                <div className="h-28 w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={history} margin={{ top: 4, right: 8, left: -16, bottom: 0 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border) / 0.3)" />
-                      <XAxis
-                        dataKey="date"
-                        stroke="hsl(var(--muted-foreground))"
-                        fontSize={9}
-                        tickFormatter={(v) => v.slice(5)}
+        {history.length >= 2 && (
+          <Card className="border-border/50">
+            <CardHeader className="p-3 pb-1">
+              <CardTitle className="text-xs font-medium">
+                {isTr ? "Platform Sıralaması" : "Cross-Platform Rank"}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-3 pt-1">
+              <div className="h-40 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={history} margin={{ top: 5, right: 8, left: -12, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border) / 0.3)" />
+                    <XAxis
+                      dataKey="date"
+                      stroke="hsl(var(--muted-foreground))"
+                      fontSize={9}
+                      tickFormatter={(v) => v.slice(5)}
+                    />
+                    <YAxis reversed stroke="hsl(var(--muted-foreground))" fontSize={9} />
+                    <Tooltip
+                      contentStyle={{
+                        background: "hsl(var(--background))",
+                        border: "1px solid hsl(var(--border))",
+                        borderRadius: 6,
+                        fontSize: 11,
+                        padding: "4px 8px",
+                      }}
+                    />
+                    <Legend wrapperStyle={{ fontSize: 10 }} iconSize={8} />
+                    {platforms.map((p) => (
+                      <Line
+                        key={p}
+                        type="monotone"
+                        dataKey={p}
+                        name={PLATFORM_LABEL[p] || p}
+                        stroke={PLATFORM_COLORS[p]}
+                        strokeWidth={2}
+                        dot={{ r: 2 }}
+                        connectNulls
                       />
-                      <YAxis reversed stroke="hsl(var(--muted-foreground))" fontSize={9} width={20} />
-                      <Tooltip
-                        contentStyle={{
-                          background: "hsl(var(--background))",
-                          border: "1px solid hsl(var(--border))",
-                          borderRadius: 6,
-                          fontSize: 11,
-                          padding: "4px 8px",
-                        }}
-                      />
-                      <Legend wrapperStyle={{ fontSize: 10 }} iconSize={8} />
-                      {platforms.map((p) => (
-                        <Line
-                          key={p}
-                          type="monotone"
-                          dataKey={p}
-                          name={PLATFORM_LABEL[p] || p}
-                          stroke={PLATFORM_COLORS[p]}
-                          strokeWidth={2}
-                          dot={{ r: 2 }}
-                          connectNulls
-                        />
-                      ))}
-                    </LineChart>
-                  </ResponsiveContainer>
-                </div>
-              </CardContent>
-            </Card>
-          )}
-
-          {/* Google Trends embed - under platform ranking */}
-          {(() => {
-            const tz = actualCountry === "TR" ? -180 : 300;
-            const req = JSON.stringify({
-              comparisonItem: [{ keyword: topic, geo: actualCountry, time: "today 3-m" }],
-              category: 0,
-              property: "",
-            });
-            const src = `https://trends.google.com/trends/embed/explore/TIMESERIES?req=${encodeURIComponent(req)}&tz=${tz}`;
-            return (
-              <Card className="border-border/50">
-                <CardHeader className="p-3 pb-1">
-                  <CardTitle className="text-xs font-medium flex items-center gap-1">
-                    <TrendingUp className="h-3.5 w-3.5 text-primary" />
-                    Google Trends · {actualCountry} · {isTr ? "Son 3 ay" : "Last 3 months"}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="p-3 pt-1">
-                  {trendsError ? (
-                    <div className="h-[200px] flex items-center justify-center text-xs text-muted-foreground border border-dashed border-border/40 rounded-md">
-                      {isTr ? "Google Trends verisi yüklenemedi" : "Google Trends data could not be loaded"}
-                    </div>
-                  ) : (
-                    <div className="rounded-md overflow-hidden bg-white">
-                      <iframe
-                        key={`${topic}-${actualCountry}`}
-                        src={src}
-                        className="w-full border-0 block"
-                        style={{ height: 200, filter: "invert(0.92) hue-rotate(180deg)" }}
-                        loading="lazy"
-                        onError={() => setTrendsError(true)}
-                        title={`Google Trends: ${topic}`}
-                      />
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            );
-          })()}
-        </div>
+                    ))}
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         {allTags.length > 0 && (
           <Card className="border-border/50">
