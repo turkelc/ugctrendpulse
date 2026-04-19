@@ -104,7 +104,18 @@ export default function Index() {
             <img src={trendzoneLogo} alt="TrendZone" className="h-7" style={{ width: 'auto' }} />
             <span className="font-display text-xl font-bold text-gradient">{t("header.title")}</span>
           </div>
-          <LanguageSwitcher />
+          <div className="flex items-center gap-3">
+            <a
+              href="https://www.instagram.com/trendzone_me/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
+            >
+              <Instagram className="h-4 w-4" />
+              <span className="hidden sm:inline">{locale === "tr" ? "Bizi takip et" : "Follow us"}</span>
+            </a>
+            <LanguageSwitcher />
+          </div>
         </div>
       </header>
 
