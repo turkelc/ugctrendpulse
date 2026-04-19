@@ -158,7 +158,15 @@ serve(async (req) => {
                 id: videoId,
                 url: video.webVideoUrl || video.url || "",
                 desc: (video.text || video.desc || "").slice(0, 100),
-                cover: video.covers?.default || video.cover || video.thumbnail || "",
+                cover:
+                  video.covers?.default ||
+                  video.covers?.origin ||
+                  video.cover ||
+                  video.video?.cover ||
+                  video.dynamicCover ||
+                  video.imagePost?.images?.[0]?.imageURL?.urlList?.[0] ||
+                  video.thumbnail ||
+                  "",
                 author: video.authorMeta?.name || video.author?.uniqueId || video.authorName || "",
                 plays: video.playCount || video.plays || 0,
                 likes: video.diggCount || video.likes || 0,
