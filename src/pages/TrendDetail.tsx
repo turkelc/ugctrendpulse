@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ArrowLeft, Hash, ExternalLink, Eye, Video, TrendingUp, Play } from "lucide-react";
 import { useI18n } from "@/i18n/I18nContext";
+import { useIsMobile } from "@/hooks/use-mobile";
 import {
   LineChart,
   Line,
@@ -64,6 +65,7 @@ export default function TrendDetail() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { t } = useI18n();
+  const isMobile = useIsMobile();
   const country = searchParams.get("country") || "US";
   const period = parseInt(searchParams.get("period") || "7", 10);
   const topic = decodeURIComponent(topicParam || "");
@@ -405,7 +407,17 @@ export default function TrendDetail() {
               </CardTitle>
             </CardHeader>
             <CardContent className="p-3 pt-1">
-              {trendsError ? (
+              {isMobile ? (
+                <a
+                  href={`https://trends.google.com/trends/explore?q=${encodeURIComponent(topic)}&geo=${actualCountry}&date=today%203-m&hl=${hl}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-primary/10 hover:bg-primary/20 px-3 py-2 text-xs font-medium text-primary transition-colors"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                  {isTr ? "Google Trends'de Gör" : "View on Google Trends"} →
+                </a>
+              ) : trendsError ? (
                 <div className="h-[380px] flex items-center justify-center text-xs text-muted-foreground border border-dashed border-border/40 rounded-md">
                   {isTr ? "Google Trends verisi yüklenemedi" : "Google Trends data could not be loaded"}
                 </div>
