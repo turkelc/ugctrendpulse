@@ -121,7 +121,7 @@ export default function Index() {
 
       <main className="container px-4 py-3 sm:py-8 space-y-4 sm:space-y-8 max-w-full">
         <section className="text-center space-y-2 sm:space-y-4 py-2 sm:py-8 px-1 sm:px-0">
-          <h1 className="font-display font-bold tracking-tight text-[clamp(1.05rem,4.8vw,1.75rem)] sm:text-5xl lg:text-6xl whitespace-nowrap leading-tight">
+          <h1 className="font-display font-bold tracking-tight text-[clamp(0.8rem,3.7vw,1.75rem)] sm:text-5xl lg:text-6xl whitespace-nowrap leading-tight">
             <span className="text-foreground">{t("hero.prefix")}</span>
             <span className="text-gradient">{t("hero.highlight")}</span>
             <span className="text-foreground">{t("hero.suffix")}</span>
