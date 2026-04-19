@@ -119,9 +119,9 @@ export default function Index() {
         </div>
       </header>
 
-      <main className="container px-4 py-4 sm:py-8 space-y-4 sm:space-y-8 max-w-full">
-        <section className="text-center space-y-2 sm:space-y-4 py-2 sm:py-8">
-          <h1 className="font-display font-bold tracking-tight text-xl sm:text-5xl lg:text-6xl whitespace-nowrap sm:whitespace-normal">
+      <main className="container px-4 py-8 space-y-8 max-w-full">
+        <section className="text-center space-y-4 py-8">
+          <h1 className="font-display font-bold tracking-tight text-3xl sm:text-5xl lg:text-6xl whitespace-nowrap">
             <span className="text-foreground">{t("hero.prefix")}</span>
             <span className="text-gradient">{t("hero.highlight")}</span>
             <span className="text-foreground">{t("hero.suffix")}</span>
@@ -131,7 +131,7 @@ export default function Index() {
           </p>
         </section>
 
-        <section className="rounded-xl border border-border/50 bg-card/50 p-3 sm:p-6 space-y-4 sm:space-y-6">
+        <section className="rounded-xl border border-border/50 bg-card/50 p-6 space-y-6">
           <TrendFilters filters={filters} onFiltersChange={setFilters} categories={categories} />
           <div className="flex justify-center">
             <Button
