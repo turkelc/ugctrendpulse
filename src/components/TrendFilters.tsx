@@ -76,74 +76,74 @@ export function TrendFilters({ filters, onFiltersChange, categories }: TrendFilt
   const activeStates = filters.stateFilters || [];
 
   return (
-    <div className="space-y-4">
-      <div className={`grid gap-4 items-end grid-cols-1 ${locale === "tr" ? "sm:grid-cols-4" : "sm:grid-cols-3"}`}>
+    <div className="space-y-3">
+      <div className={`grid gap-3 items-end grid-cols-1 ${locale === "tr" ? "sm:grid-cols-4" : "sm:grid-cols-3"}`}>
         {/* Platform */}
-        <div className="space-y-2">
-          <label className="text-sm font-medium text-muted-foreground">{t("filters.platform")}</label>
+        <div className="space-y-1">
+          <label className="text-xs font-medium text-muted-foreground">{t("filters.platform")}</label>
           <Select
             value={filters.platform}
             onValueChange={(value) => { trackEvent('platform_filter_change', { platform: value }); onFiltersChange({ ...filters, platform: value as Platform, industry: "All Categories" }); }}
           >
-            <SelectTrigger className="bg-secondary border-border">
+            <SelectTrigger className="h-9 text-xs bg-secondary border-border">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {PLATFORMS.map((p) => (
-                <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>
+                <SelectItem key={p.value} value={p.value} className="text-xs">{p.label}</SelectItem>
               ))}
             </SelectContent>
           </Select>
         </div>
 
         {locale === "tr" && (
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-muted-foreground">{t("filters.country")}</label>
+          <div className="space-y-1">
+            <label className="text-xs font-medium text-muted-foreground">{t("filters.country")}</label>
             <Select
               value={filters.country}
               onValueChange={(value) => { trackEvent('country_filter_change', { country: value }); onFiltersChange({ ...filters, country: value }); }}
             >
-              <SelectTrigger className="bg-secondary border-border">
+              <SelectTrigger className="h-9 text-xs bg-secondary border-border">
                 <SelectValue placeholder={t("filters.selectCountry")} />
               </SelectTrigger>
               <SelectContent>
                 {turkishCountries.map((c) => (
-                  <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>
+                  <SelectItem key={c.value} value={c.value} className="text-xs">{c.label}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
         )}
 
-        <div className="space-y-2">
-          <label className="text-sm font-medium text-muted-foreground">{t("filters.period")}</label>
+        <div className="space-y-1">
+          <label className="text-xs font-medium text-muted-foreground">{t("filters.period")}</label>
           <Select
             value={filters.period}
             onValueChange={(value) => { trackEvent('period_filter_change', { period: value }); onFiltersChange({ ...filters, period: value, industry: "All Categories" }); }}
           >
-            <SelectTrigger className="bg-secondary border-border">
+            <SelectTrigger className="h-9 text-xs bg-secondary border-border">
               <SelectValue placeholder={t("filters.selectPeriod")} />
             </SelectTrigger>
             <SelectContent>
               {periods.map((p) => (
-                <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>
+                <SelectItem key={p.value} value={p.value} className="text-xs">{p.label}</SelectItem>
               ))}
             </SelectContent>
           </Select>
         </div>
 
-        <div className="space-y-2">
-          <label className="text-sm font-medium text-muted-foreground">{t("filters.category")}</label>
+        <div className="space-y-1">
+          <label className="text-xs font-medium text-muted-foreground">{t("filters.category")}</label>
           <Select
             value={filters.industry}
             onValueChange={(value) => { trackEvent('category_filter_change', { category: value }); onFiltersChange({ ...filters, industry: value }); }}
           >
-            <SelectTrigger className="bg-secondary border-border">
+            <SelectTrigger className="h-9 text-xs bg-secondary border-border">
               <SelectValue placeholder={t("filters.selectCategory")} />
             </SelectTrigger>
             <SelectContent>
               {categoryOptions.map((cat) => (
-                <SelectItem key={cat.value} value={cat.value}>{cat.label}</SelectItem>
+                <SelectItem key={cat.value} value={cat.value} className="text-xs">{cat.label}</SelectItem>
               ))}
             </SelectContent>
           </Select>
