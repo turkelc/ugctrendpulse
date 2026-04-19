@@ -76,16 +76,16 @@ export function TrendFilters({ filters, onFiltersChange, categories }: TrendFilt
   const activeStates = filters.stateFilters || [];
 
   return (
-    <div className="space-y-3 sm:space-y-4">
-      <div className={`grid gap-2 sm:gap-4 items-end grid-cols-3 ${locale === "tr" ? "sm:grid-cols-4" : "sm:grid-cols-3"}`}>
+    <div className="space-y-4">
+      <div className={`grid gap-4 items-end grid-cols-1 ${locale === "tr" ? "sm:grid-cols-4" : "sm:grid-cols-3"}`}>
         {/* Platform */}
-        <div className="space-y-1 sm:space-y-2">
-          <label className="text-[10px] sm:text-sm font-medium text-muted-foreground">{t("filters.platform")}</label>
+        <div className="space-y-2">
+          <label className="text-sm font-medium text-muted-foreground">{t("filters.platform")}</label>
           <Select
             value={filters.platform}
             onValueChange={(value) => { trackEvent('platform_filter_change', { platform: value }); onFiltersChange({ ...filters, platform: value as Platform, industry: "All Categories" }); }}
           >
-            <SelectTrigger className="bg-secondary border-border h-8 sm:h-10 text-xs sm:text-sm px-2 sm:px-3">
+            <SelectTrigger className="bg-secondary border-border">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -97,13 +97,13 @@ export function TrendFilters({ filters, onFiltersChange, categories }: TrendFilt
         </div>
 
         {locale === "tr" && (
-          <div className="space-y-1 sm:space-y-2">
-            <label className="text-[10px] sm:text-sm font-medium text-muted-foreground">{t("filters.country")}</label>
+          <div className="space-y-2">
+            <label className="text-sm font-medium text-muted-foreground">{t("filters.country")}</label>
             <Select
               value={filters.country}
               onValueChange={(value) => { trackEvent('country_filter_change', { country: value }); onFiltersChange({ ...filters, country: value }); }}
             >
-              <SelectTrigger className="bg-secondary border-border h-8 sm:h-10 text-xs sm:text-sm px-2 sm:px-3">
+              <SelectTrigger className="bg-secondary border-border">
                 <SelectValue placeholder={t("filters.selectCountry")} />
               </SelectTrigger>
               <SelectContent>
@@ -115,13 +115,13 @@ export function TrendFilters({ filters, onFiltersChange, categories }: TrendFilt
           </div>
         )}
 
-        <div className="space-y-1 sm:space-y-2">
-          <label className="text-[10px] sm:text-sm font-medium text-muted-foreground">{t("filters.period")}</label>
+        <div className="space-y-2">
+          <label className="text-sm font-medium text-muted-foreground">{t("filters.period")}</label>
           <Select
             value={filters.period}
             onValueChange={(value) => { trackEvent('period_filter_change', { period: value }); onFiltersChange({ ...filters, period: value, industry: "All Categories" }); }}
           >
-            <SelectTrigger className="bg-secondary border-border h-8 sm:h-10 text-xs sm:text-sm px-2 sm:px-3">
+            <SelectTrigger className="bg-secondary border-border">
               <SelectValue placeholder={t("filters.selectPeriod")} />
             </SelectTrigger>
             <SelectContent>
@@ -132,13 +132,13 @@ export function TrendFilters({ filters, onFiltersChange, categories }: TrendFilt
           </Select>
         </div>
 
-        <div className={`space-y-1 sm:space-y-2 ${locale === "tr" ? "col-span-3 sm:col-span-1" : ""}`}>
-          <label className="text-[10px] sm:text-sm font-medium text-muted-foreground">{t("filters.category")}</label>
+        <div className="space-y-2">
+          <label className="text-sm font-medium text-muted-foreground">{t("filters.category")}</label>
           <Select
             value={filters.industry}
             onValueChange={(value) => { trackEvent('category_filter_change', { category: value }); onFiltersChange({ ...filters, industry: value }); }}
           >
-            <SelectTrigger className="bg-secondary border-border h-8 sm:h-10 text-xs sm:text-sm px-2 sm:px-3">
+            <SelectTrigger className="bg-secondary border-border">
               <SelectValue placeholder={t("filters.selectCategory")} />
             </SelectTrigger>
             <SelectContent>
