@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ArrowLeft, Hash, ExternalLink, Eye, Video, TrendingUp, Play } from "lucide-react";
 import { useI18n } from "@/i18n/I18nContext";
+import { useIsMobile } from "@/hooks/use-mobile";
 import {
   LineChart,
   Line,
