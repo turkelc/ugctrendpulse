@@ -412,7 +412,8 @@ export default function TrendDetail() {
                   href={`https://trends.google.com/trends/explore?q=${encodeURIComponent(topic)}&geo=${actualCountry}&date=today%203-m&hl=${hl}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-md bg-primary/10 hover:bg-primary/20 px-3 py-2 text-xs font-medium text-primary transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-xs font-medium text-white transition-opacity hover:opacity-90"
+                  style={{ backgroundColor: "#4285F4" }}
                 >
                   <ExternalLink className="h-3.5 w-3.5" />
                   {isTr ? "Google Trends'de Gör" : "View on Google Trends"} →
