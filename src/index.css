@@ -199,3 +199,28 @@
     background-color: hsl(var(--trend-fading));
   }
 }
+
+@layer components {
+  .prose-blog {
+    @apply text-foreground leading-relaxed text-base sm:text-lg;
+  }
+  .prose-blog h1 { @apply font-display font-bold text-3xl sm:text-4xl mt-10 mb-4 text-foreground; }
+  .prose-blog h2 { @apply font-display font-bold text-2xl sm:text-3xl mt-10 mb-4 text-foreground; }
+  .prose-blog h3 { @apply font-display font-semibold text-xl sm:text-2xl mt-8 mb-3 text-foreground; }
+  .prose-blog h4 { @apply font-display font-semibold text-lg sm:text-xl mt-6 mb-2 text-foreground; }
+  .prose-blog p { @apply my-4 text-foreground/90; }
+  .prose-blog a { @apply text-primary underline underline-offset-4 hover:text-primary/80 transition-colors; }
+  .prose-blog strong { @apply text-foreground font-semibold; }
+  .prose-blog em { @apply italic; }
+  .prose-blog ul { @apply list-disc pl-6 my-4 space-y-1.5 text-foreground/90; }
+  .prose-blog ol { @apply list-decimal pl-6 my-4 space-y-1.5 text-foreground/90; }
+  .prose-blog blockquote { @apply border-l-4 border-primary/60 pl-4 italic my-6 text-muted-foreground; }
+  .prose-blog code { @apply bg-secondary text-foreground px-1.5 py-0.5 rounded text-sm font-mono; }
+  .prose-blog pre { @apply bg-secondary border border-border rounded-lg p-4 overflow-x-auto my-6; }
+  .prose-blog pre code { @apply bg-transparent p-0; }
+  .prose-blog img { @apply rounded-lg my-6 max-w-full h-auto border border-border/50; }
+  .prose-blog hr { @apply border-border my-8; }
+  .prose-blog table { @apply w-full my-6 border-collapse; }
+  .prose-blog th, .prose-blog td { @apply border border-border px-3 py-2 text-left; }
+  .prose-blog th { @apply bg-secondary font-semibold; }
+}
