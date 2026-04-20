@@ -42,6 +42,12 @@ const translations: Record<Locale, Record<string, string>> = {
     "card.relatedTags": "Related Hashtags",
     "filters.platform": "Platform",
     "footer.text": "Real Trend Data • Built for UGC Creators",
+    "nav.blog": "Blog",
+    "blog.title": "Blog",
+    "blog.loading": "Loading...",
+    "blog.empty": "No posts yet. Check back soon.",
+    "blog.notFound": "Post not found.",
+    "blog.back": "Back to blog",
   },
   tr: {
     "locale": "tr",
@@ -77,6 +83,12 @@ const translations: Record<Locale, Record<string, string>> = {
     "card.relatedTags": "İlgili Hashtagler",
     "filters.platform": "Platform",
     "footer.text": "Gerçek Trend Verileri • UGC İçerik Üreticileri İçin",
+    "nav.blog": "Blog",
+    "blog.title": "Blog",
+    "blog.loading": "Yükleniyor...",
+    "blog.empty": "Henüz yazı yok. Yakında tekrar uğrayın.",
+    "blog.notFound": "Yazı bulunamadı.",
+    "blog.back": "Bloga dön",
   },
 };
 export default translations;

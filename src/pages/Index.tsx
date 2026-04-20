@@ -105,6 +105,12 @@ export default function Index() {
             <span className="font-display text-xl font-bold text-gradient">{t("header.title")}</span>
           </div>
           <div className="flex items-center gap-3">
+            <Link
+              to="/blog"
+              className="text-sm text-foreground hover:text-primary transition-colors"
+            >
+              {t("nav.blog")}
+            </Link>
             <a
               href="https://www.instagram.com/trendzone_me/"
               target="_blank"
