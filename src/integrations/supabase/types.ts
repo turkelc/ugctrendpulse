@@ -14,6 +14,51 @@ export type Database = {
   }
   public: {
     Tables: {
+      blog_posts: {
+        Row: {
+          content_en: string
+          content_tr: string
+          created_at: string
+          description_en: string
+          description_tr: string
+          id: string
+          published: boolean
+          published_at: string
+          slug: string
+          title_en: string
+          title_tr: string
+          updated_at: string
+        }
+        Insert: {
+          content_en?: string
+          content_tr?: string
+          created_at?: string
+          description_en?: string
+          description_tr?: string
+          id?: string
+          published?: boolean
+          published_at?: string
+          slug: string
+          title_en?: string
+          title_tr?: string
+          updated_at?: string
+        }
+        Update: {
+          content_en?: string
+          content_tr?: string
+          created_at?: string
+          description_en?: string
+          description_tr?: string
+          id?: string
+          published?: boolean
+          published_at?: string
+          slug?: string
+          title_en?: string
+          title_tr?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       instagram_reels: {
         Row: {
           category: string | null
