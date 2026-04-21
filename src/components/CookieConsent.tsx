@@ -4,6 +4,27 @@ import { useI18n } from "@/i18n/I18nContext";
 
 const STORAGE_KEY = "cookie_consent";
 
+declare global {
+  interface Window {
+    dataLayer: unknown[];
+    gtag?: (...args: unknown[]) => void;
+  }
+}
+
+const updateConsent = (granted: boolean) => {
+  const value = granted ? "granted" : "denied";
+  try {
+    window.gtag?.("consent", "update", {
+      ad_storage: value,
+      ad_user_data: value,
+      ad_personalization: value,
+      analytics_storage: value,
+    });
+  } catch {
+    // ignore
+  }
+};
+
 export function CookieConsent() {
   const { t } = useI18n();
   const [visible, setVisible] = useState(false);
@@ -23,6 +44,7 @@ export function CookieConsent() {
     } catch {
       // ignore
     }
+    updateConsent(value === "accepted");
     setVisible(false);
   };
 
