@@ -161,7 +161,7 @@ Deno.serve(async (req) => {
     const toProcess = await filterExisting(candidates);
     console.log(`Processing ${toProcess.length} new topics`);
 
-    const batch = toProcess.slice(0, 20);
+    const batch = toProcess.slice(0, 5);
     const results = [];
 
     for (const candidate of batch) {
