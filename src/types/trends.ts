@@ -52,6 +52,8 @@ export interface PlatformTrend {
   topVideos: TrendVideo[];
   trendState?: TrendState;
   relatedTags?: string[];
+  reasonEn?: string;
+  reasonTr?: string;
 }
 
 export interface TrendFilters {
