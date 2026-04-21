@@ -14,13 +14,18 @@ const updateConsent = (granted: boolean) => {
   const value = granted ? "granted" : "denied";
   try {
     window.dataLayer = window.dataLayer || [];
-    // Use dataLayer.push directly to avoid relying on a global gtag binding
-    window.dataLayer.push("consent", "update", {
-      ad_storage: value,
-      ad_user_data: value,
-      ad_personalization: value,
-      analytics_storage: value,
-    });
+    // gtag pushes its `arguments` object onto dataLayer; mimic that shape
+    window.dataLayer.push({
+      0: "consent",
+      1: "update",
+      2: {
+        ad_storage: value,
+        ad_user_data: value,
+        ad_personalization: value,
+        analytics_storage: value,
+      },
+      length: 3,
+    } as unknown as Record<string, unknown>);
   } catch {
     // ignore
   }
