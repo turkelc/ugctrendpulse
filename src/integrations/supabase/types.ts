@@ -454,6 +454,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_cron_secret: { Args: never; Returns: string }
       to_date_immutable: { Args: { ts: string }; Returns: string }
     }
     Enums: {
