@@ -101,16 +101,11 @@ If you cannot find a specific reason, respond with:
 
 Deno.serve(async (req) => {
   try {
-    const authHeader = req.headers.get("Authorization");
+    // Supabase strips the Authorization header before forwarding, so we use a
+    // custom header populated by the cron job with the service role key.
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-    const provided = authHeader?.replace(/^Bearer\s+/i, "") ?? "";
+    const provided = req.headers.get("x-cron-secret") ?? "";
     if (provided !== serviceKey) {
-      console.log("auth mismatch", {
-        providedLen: provided.length,
-        expectedLen: serviceKey.length,
-        providedTail: provided.slice(-6),
-        expectedTail: serviceKey.slice(-6),
-      });
       return new Response("Unauthorized", { status: 401 });
     }
 
