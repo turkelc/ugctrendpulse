@@ -172,6 +172,8 @@ export default function Index() {
             period={filters.period}
           />
         </section>
+
+        <FAQ />
       </main>
 
       <footer className="border-t border-border/50 py-6 mt-12">
