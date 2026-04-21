@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Mail, Instagram } from "lucide-react";
+import { Mail, Instagram, ArrowLeft } from "lucide-react";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { useI18n } from "@/i18n/I18nContext";
 import trendzoneLogo from "@/assets/trendzone-logo-final.png";
@@ -21,6 +21,13 @@ export default function Contact() {
         </div>
       </header>
       <main className="container max-w-2xl px-4 py-10 space-y-8">
+        <Link
+          to="/"
+          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          {locale === "tr" ? "Geri" : "Back"}
+        </Link>
         <h1 className="font-display text-4xl font-bold text-gradient">{t("contact.title")}</h1>
         <p className="text-lg text-muted-foreground">{t("contact.intro")}</p>
         <div className="rounded-xl border border-border/50 bg-card/50 p-6 space-y-4">

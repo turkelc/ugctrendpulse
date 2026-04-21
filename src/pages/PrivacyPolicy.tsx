@@ -8,9 +8,9 @@ export default function PrivacyPolicy() {
   return (
     <div className="min-h-screen bg-background">
       <div className="container max-w-3xl py-12 space-y-8">
-        <Link to="/" className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors">
+        <Link to="/" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors">
           <ArrowLeft className="h-4 w-4" />
-          {locale === "tr" ? "Ana Sayfa" : "Home"}
+          {locale === "tr" ? "Geri" : "Back"}
         </Link>
 
         <h1 className="font-display text-3xl font-bold text-foreground">
