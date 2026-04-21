@@ -177,6 +177,14 @@ export default function Index() {
         <div className="container flex items-center justify-center gap-4 text-sm text-muted-foreground">
           <p>{t("footer.text")}</p>
           <span>•</span>
+          <Link to="/about" className="hover:text-foreground transition-colors">
+            {t("nav.about")}
+          </Link>
+          <span>•</span>
+          <Link to="/contact" className="hover:text-foreground transition-colors">
+            {t("nav.contact")}
+          </Link>
+          <span>•</span>
           <Link to="/privacy" className="hover:text-foreground transition-colors">
             {locale === "tr" ? "Gizlilik Politikası" : "Privacy Policy"}
           </Link>
