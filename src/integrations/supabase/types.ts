@@ -269,6 +269,42 @@ export type Database = {
         }
         Relationships: []
       }
+      topic_insights: {
+        Row: {
+          country_code: string
+          date: string
+          generated_at: string
+          id: string
+          platform: string
+          reason_en: string | null
+          reason_tr: string | null
+          topic: string
+          trend_state: string | null
+        }
+        Insert: {
+          country_code: string
+          date: string
+          generated_at?: string
+          id?: string
+          platform: string
+          reason_en?: string | null
+          reason_tr?: string | null
+          topic: string
+          trend_state?: string | null
+        }
+        Update: {
+          country_code?: string
+          date?: string
+          generated_at?: string
+          id?: string
+          platform?: string
+          reason_en?: string | null
+          reason_tr?: string | null
+          topic?: string
+          trend_state?: string | null
+        }
+        Relationships: []
+      }
       trending_hashtags: {
         Row: {
           category: string | null
