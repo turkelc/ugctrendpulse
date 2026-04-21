@@ -53,7 +53,7 @@ async function generateReason(topic: string, platform: string, category: string)
       },
       body: JSON.stringify({
         model: "claude-sonnet-4-20250514",
-        max_tokens: 1000,
+        max_tokens: 4000,
         tools: [
           {
             type: "web_search_20250305",
@@ -77,7 +77,9 @@ If you cannot find a specific reason, respond with:
 {
   "en": null,
   "tr": null
-}`,
+}
+
+IMPORTANT: Your response must be ONLY a valid JSON object. No explanation, no markdown, no code blocks. Start with { and end with }.`,
           },
         ],
       }),
@@ -159,7 +161,7 @@ Deno.serve(async (req) => {
     const toProcess = await filterExisting(candidates);
     console.log(`Processing ${toProcess.length} new topics`);
 
-    const batch = toProcess.slice(0, 20);
+    const batch = toProcess.slice(0, 5);
     const results = [];
 
     for (const candidate of batch) {
