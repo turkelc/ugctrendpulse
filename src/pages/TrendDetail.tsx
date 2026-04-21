@@ -275,6 +275,23 @@ export default function TrendDetail() {
         </CardContent>
       </Card>
 
+      {/* AI insight: why is this trending */}
+      {insight && (isTr ? insight.reason_tr : insight.reason_en) && (
+        <Card className="border-primary/30 bg-primary/5">
+          <CardContent className="p-3 flex gap-2.5 items-start">
+            <Sparkles className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+            <div className="min-w-0">
+              <p className="text-[10px] font-semibold text-primary uppercase tracking-wider mb-0.5">
+                {isTr ? "Neden trend oluyor?" : "Why is this trending?"}
+              </p>
+              <p className="text-xs text-foreground/90 leading-relaxed">
+                {isTr ? insight.reason_tr : insight.reason_en}
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Stats */}
       <div className="grid grid-cols-4 gap-2">
         {[
