@@ -14,3 +14,6 @@ verify_jwt = false
 
 [functions.tiktok-to-platform-trends]
 verify_jwt = false
+
+[functions.generate-trend-insights]
+verify_jwt = false
