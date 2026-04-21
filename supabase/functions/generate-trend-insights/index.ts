@@ -85,13 +85,30 @@ If you cannot find a specific reason, respond with:
 
     const data = await response.json();
 
+    if (data.error) {
+      console.error(`Claude API error for ${topic}:`, JSON.stringify(data.error));
+      return null;
+    }
+
     const textBlock = data.content?.find((b: any) => b.type === "text");
-    if (!textBlock?.text) return null;
+    if (!textBlock?.text) {
+      console.warn(`No text block for ${topic}. stop_reason=${data.stop_reason} blocks=${(data.content || []).map((b: any) => b.type).join(",")}`);
+      return null;
+    }
 
     const clean = textBlock.text.replace(/```json|```/g, "").trim();
-    const parsed = JSON.parse(clean);
+    let parsed: any;
+    try {
+      parsed = JSON.parse(clean);
+    } catch {
+      console.warn(`Bad JSON for ${topic}: ${clean.slice(0, 200)}`);
+      return null;
+    }
 
-    if (!parsed.en || !parsed.tr) return null;
+    if (!parsed.en || !parsed.tr) {
+      console.log(`Null reason for ${topic} (Claude could not find one)`);
+      return null;
+    }
     return parsed;
   } catch (e) {
     console.error(`Failed to generate reason for ${topic}:`, e);
@@ -101,11 +118,12 @@ If you cannot find a specific reason, respond with:
 
 Deno.serve(async (req) => {
   try {
-    // Supabase strips the Authorization header before forwarding, so we use a
-    // custom header populated by the cron job with the service role key.
-    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+    // The cron job sends a CRON_SECRET stored in vault.secrets. We read it
+    // here via a SECURITY DEFINER RPC so we can validate without exposing vault.
     const provided = req.headers.get("x-cron-secret") ?? "";
-    if (provided !== serviceKey) {
+    const { data: expected, error: vaultErr } = await supabase.rpc("get_cron_secret");
+    if (vaultErr || !expected || provided !== expected) {
+      console.error("Auth failed", { hasExpected: !!expected, vaultErr: vaultErr?.message });
       return new Response("Unauthorized", { status: 401 });
     }
 
