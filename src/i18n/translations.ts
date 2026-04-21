@@ -102,6 +102,7 @@ const translations: Record<Locale, Record<string, string>> = {
     "filters.platform": "Platform",
     "footer.text": "Gerçek Trend Verileri • UGC İçerik Üreticileri İçin",
     "nav.blog": "Blog",
+    "nav.howToUse": "Nasıl Kullanılır",
     "blog.title": "Blog",
     "blog.loading": "Yükleniyor...",
     "blog.empty": "Henüz yazı yok. Yakında tekrar uğrayın.",
