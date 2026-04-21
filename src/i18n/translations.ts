@@ -43,6 +43,7 @@ const translations: Record<Locale, Record<string, string>> = {
     "filters.platform": "Platform",
     "footer.text": "Real Trend Data • Built for UGC Creators",
     "nav.blog": "Blog",
+    "nav.howToUse": "How to Use",
     "blog.title": "Blog",
     "blog.loading": "Loading...",
     "blog.empty": "No posts yet. Check back soon.",
