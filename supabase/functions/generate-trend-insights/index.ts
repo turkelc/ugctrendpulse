@@ -41,101 +41,127 @@ async function filterExisting(candidates: any[]) {
   return candidates.filter((c) => !existing.has(`${c.topic}__${c.platform}__${c.country_code}`));
 }
 
-// Generate reason using Claude with web search
-async function generateReason(topic: string, platform: string, category: string): Promise<{ en: string; tr: string } | null> {
+async function callClaude(body: Record<string, unknown>, topic: string): Promise<any | null> {
+  const response = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-api-key": ANTHROPIC_API_KEY,
+      "anthropic-version": "2023-06-01",
+    },
+    body: JSON.stringify(body),
+  });
+  const rawBody = await response.text();
+  if (!response.ok) {
+    console.error(`Claude HTTP ${response.status} for ${topic}: ${rawBody.slice(0, 800)}`);
+    return null;
+  }
   try {
-    const response = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-api-key": ANTHROPIC_API_KEY,
-        "anthropic-version": "2023-06-01",
-      },
-      body: JSON.stringify({
-        model: "claude-sonnet-4-20250514",
-        max_tokens: 4000,
-        tools: [
-          {
-            type: "web_search_20250305",
-            name: "web_search",
-          },
-        ],
-        messages: [
-          {
-            role: "user",
-            content: `You are a social media trend analyst. The hashtag "#${topic}" is currently trending on ${platform} in the ${category} category.
+    return JSON.parse(rawBody);
+  } catch {
+    console.error(`Claude non-JSON body for ${topic}: ${rawBody.slice(0, 500)}`);
+    return null;
+  }
+}
+
+// Step 1: web search — return Claude's plain-text findings
+async function researchTopic(topic: string, platform: string, category: string): Promise<string | null> {
+  const data = await callClaude({
+    model: "claude-sonnet-4-20250514",
+    max_tokens: 4000,
+    tools: [{ type: "web_search_20250305", name: "web_search" }],
+    messages: [
+      {
+        role: "user",
+        content: `You are a social media trend analyst. The hashtag "#${topic}" is currently trending on ${platform} in the ${category} category.
 
 Search the web to find out WHY this hashtag is trending right now in April 2026. Look for recent news, events, viral moments, or cultural references that explain the trend.
 
-Then respond with ONLY a JSON object in this exact format, nothing else:
-{
-  "en": "One sentence explaining why #${topic} is trending on ${platform} right now (max 150 chars)",
-  "tr": "Türkçe bir cümle ile #${topic} hashtaginin neden trend olduğunu açıkla (max 150 karakter)"
+Write a short plain-text summary (2-4 sentences) of your findings. Do NOT output JSON. If you cannot find a specific reason, write exactly: NO_REASON_FOUND`,
+      },
+    ],
+  }, topic);
+  if (!data) return null;
+  if (data.error) {
+    console.error(`Claude research error for ${topic}:`, JSON.stringify(data.error));
+    return null;
+  }
+  // Concatenate all text blocks (web_search may produce multiple)
+  const text = (data.content || [])
+    .filter((b: any) => b.type === "text" && typeof b.text === "string")
+    .map((b: any) => b.text)
+    .join("\n")
+    .trim();
+  if (!text) {
+    console.warn(`No text from research for ${topic}. stop_reason=${data.stop_reason}`);
+    return null;
+  }
+  return text;
 }
 
-If you cannot find a specific reason, respond with:
-{
-  "en": null,
-  "tr": null
+// Step 2: convert findings to strict JSON — no tools
+async function findingsToJson(topic: string, platform: string, findings: string): Promise<{ en: string; tr: string } | null> {
+  if (/NO_REASON_FOUND/i.test(findings)) {
+    console.log(`Null reason for ${topic} (research returned NO_REASON_FOUND)`);
+    return null;
+  }
+  const data = await callClaude({
+    model: "claude-sonnet-4-20250514",
+    max_tokens: 500,
+    messages: [
+      {
+        role: "user",
+        content: `Findings about why #${topic} is trending on ${platform}:
+"""
+${findings}
+"""
+
+Output ONLY a JSON object with this exact shape, nothing else (no markdown, no prose, no code fences):
+{"en":"<one sentence in English, max 150 chars>","tr":"<aynı cümle Türkçe, max 150 karakter>"}
+
+If the findings do not explain a clear reason, output exactly: {"en":null,"tr":null}
+
+Start your response with { and end with }.`,
+      },
+    ],
+  }, topic);
+  if (!data) return null;
+  if (data.error) {
+    console.error(`Claude JSON-step error for ${topic}:`, JSON.stringify(data.error));
+    return null;
+  }
+  const textBlock = (data.content || []).find((b: any) => b.type === "text");
+  if (!textBlock?.text) {
+    console.warn(`No text block in JSON step for ${topic}. stop_reason=${data.stop_reason}`);
+    return null;
+  }
+  const clean = textBlock.text.replace(/```json|```/g, "").trim();
+  let parsed: any = null;
+  try {
+    parsed = JSON.parse(clean);
+  } catch {
+    const first = clean.indexOf("{");
+    const last = clean.lastIndexOf("}");
+    if (first !== -1 && last > first) {
+      try { parsed = JSON.parse(clean.slice(first, last + 1)); } catch {}
+    }
+  }
+  if (!parsed) {
+    console.warn(`Bad JSON for ${topic}: ${clean.slice(0, 200)}`);
+    return null;
+  }
+  if (!parsed.en || !parsed.tr) {
+    console.log(`Null reason for ${topic} (JSON step produced nulls)`);
+    return null;
+  }
+  return { en: String(parsed.en), tr: String(parsed.tr) };
 }
 
-IMPORTANT: Your response must be ONLY a valid JSON object. No explanation, no markdown, no code blocks. Start with { and end with }.`,
-          },
-        ],
-      }),
-    });
-
-    const rawBody = await response.text();
-    if (!response.ok) {
-      console.error(`Claude HTTP ${response.status} for ${topic}: ${rawBody.slice(0, 800)}`);
-      return null;
-    }
-    let data: any;
-    try {
-      data = JSON.parse(rawBody);
-    } catch {
-      console.error(`Claude non-JSON body for ${topic}: ${rawBody.slice(0, 500)}`);
-      return null;
-    }
-    if (data.error) {
-      console.error(`Claude API error for ${topic} (status ${response.status}):`, JSON.stringify(data.error));
-      return null;
-    }
-
-    const textBlock = data.content?.find((b: any) => b.type === "text");
-    if (!textBlock?.text) {
-      console.warn(`No text block for ${topic}. stop_reason=${data.stop_reason} blocks=${(data.content || []).map((b: any) => b.type).join(",")}`);
-      return null;
-    }
-
-    const clean = textBlock.text.replace(/```json|```/g, "").trim();
-    let parsed: any = null;
-    // Strategy 1: direct parse
-    try {
-      parsed = JSON.parse(clean);
-    } catch {
-      // Strategy 2: extract substring between first { and last }
-      const first = clean.indexOf("{");
-      const last = clean.lastIndexOf("}");
-      if (first !== -1 && last > first) {
-        const slice = clean.slice(first, last + 1);
-        try {
-          parsed = JSON.parse(slice);
-        } catch {
-          console.warn(`Bad JSON for ${topic}: ${clean.slice(0, 200)}`);
-          return null;
-        }
-      } else {
-        console.warn(`Bad JSON for ${topic}: ${clean.slice(0, 200)}`);
-        return null;
-      }
-    }
-
-    if (!parsed.en || !parsed.tr) {
-      console.log(`Null reason for ${topic} (Claude could not find one)`);
-      return null;
-    }
-    return parsed;
+async function generateReason(topic: string, platform: string, category: string): Promise<{ en: string; tr: string } | null> {
+  try {
+    const findings = await researchTopic(topic, platform, category);
+    if (!findings) return null;
+    return await findingsToJson(topic, platform, findings);
   } catch (e) {
     console.error(`Failed to generate reason for ${topic}:`, e);
     return null;
