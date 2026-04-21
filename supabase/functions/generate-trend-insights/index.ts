@@ -97,12 +97,26 @@ If you cannot find a specific reason, respond with:
     }
 
     const clean = textBlock.text.replace(/```json|```/g, "").trim();
-    let parsed: any;
+    let parsed: any = null;
+    // Strategy 1: direct parse
     try {
       parsed = JSON.parse(clean);
     } catch {
-      console.warn(`Bad JSON for ${topic}: ${clean.slice(0, 200)}`);
-      return null;
+      // Strategy 2: extract substring between first { and last }
+      const first = clean.indexOf("{");
+      const last = clean.lastIndexOf("}");
+      if (first !== -1 && last > first) {
+        const slice = clean.slice(first, last + 1);
+        try {
+          parsed = JSON.parse(slice);
+        } catch {
+          console.warn(`Bad JSON for ${topic}: ${clean.slice(0, 200)}`);
+          return null;
+        }
+      } else {
+        console.warn(`Bad JSON for ${topic}: ${clean.slice(0, 200)}`);
+        return null;
+      }
     }
 
     if (!parsed.en || !parsed.tr) {
