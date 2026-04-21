@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { ArrowLeft } from "lucide-react";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { useI18n } from "@/i18n/I18nContext";
 import trendzoneLogo from "@/assets/trendzone-logo-final.png";
@@ -20,6 +21,13 @@ export default function About() {
         </div>
       </header>
       <main className="container max-w-3xl px-4 py-10 space-y-8">
+        <Link
+          to="/"
+          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          {locale === "tr" ? "Geri" : "Back"}
+        </Link>
         <h1 className="font-display text-4xl font-bold text-gradient">{t("about.title")}</h1>
         <p className="text-lg text-muted-foreground">{t("about.intro")}</p>
         <section className="space-y-3">

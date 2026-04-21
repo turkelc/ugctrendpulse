@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Instagram } from "lucide-react";
+import { Instagram, ArrowLeft } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useI18n } from "@/i18n/I18nContext";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
@@ -68,6 +68,13 @@ export default function Blog() {
       </header>
 
       <main className="container px-4 py-8 sm:py-12 max-w-3xl">
+        <Link
+          to="/"
+          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors mb-6"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          {locale === "tr" ? "Geri" : "Back"}
+        </Link>
         <h1 className="font-display font-bold text-3xl sm:text-5xl text-gradient mb-8">
           {t("blog.title")}
         </h1>
