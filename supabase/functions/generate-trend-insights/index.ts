@@ -101,11 +101,19 @@ If you cannot find a specific reason, respond with:
 
 Deno.serve(async (req) => {
   try {
-    // Supabase strips the Authorization header before forwarding, so we use a
-    // custom header populated by the cron job with a dedicated CRON_SECRET.
-    const cronSecret = Deno.env.get("CRON_SECRET") ?? "";
+    // The cron job sends a CRON_SECRET stored in vault.secrets. We read the
+    // same value here via the service-role client to validate the request.
     const provided = req.headers.get("x-cron-secret") ?? "";
-    if (!cronSecret || provided !== cronSecret) {
+    const { data: vaultRow, error: vaultErr } = await supabase
+      .schema("vault" as any)
+      .from("decrypted_secrets")
+      .select("decrypted_secret")
+      .eq("name", "CRON_SECRET")
+      .limit(1)
+      .maybeSingle();
+    const expected = (vaultRow as any)?.decrypted_secret ?? "";
+    if (vaultErr || !expected || provided !== expected) {
+      console.error("Auth failed", { hasExpected: !!expected, vaultErr: vaultErr?.message });
       return new Response("Unauthorized", { status: 401 });
     }
 
