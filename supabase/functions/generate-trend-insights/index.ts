@@ -8,21 +8,28 @@ const supabase = createClient(
 
 const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY")!;
 
-// Fetch trending topics that are new or rising
+// Fetch trending topics that are new or rising — top 30 per platform
 async function fetchCandidates() {
   const today = new Date().toISOString().split("T")[0];
+  const platforms = ["tiktok", "instagram", "youtube"];
 
-  const { data, error } = await supabase
-    .from("platform_trends")
-    .select("topic, platform, country_code, category, rank, rank_diff, view_count, is_new, fetch_date")
-    .eq("period", 7)
-    .eq("fetch_date", today)
-    .or("is_new.eq.true,rank_diff.lt.-1")
-    .order("rank", { ascending: true })
-    .limit(100);
+  const results = await Promise.all(
+    platforms.map(async (platform) => {
+      const { data, error } = await supabase
+        .from("platform_trends")
+        .select("topic, platform, country_code, category, rank, rank_diff, view_count, is_new, fetch_date")
+        .eq("period", 7)
+        .eq("fetch_date", today)
+        .eq("platform", platform)
+        .or("is_new.eq.true,rank_diff.lt.-1")
+        .order("rank", { ascending: true })
+        .limit(30);
+      if (error) throw error;
+      return data || [];
+    })
+  );
 
-  if (error) throw error;
-  return data;
+  return results.flat();
 }
 
 // Check which topics already have insights for today
