@@ -102,7 +102,15 @@ If you cannot find a specific reason, respond with:
 Deno.serve(async (req) => {
   try {
     const authHeader = req.headers.get("Authorization");
-    if (authHeader !== `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`) {
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+    const provided = authHeader?.replace(/^Bearer\s+/i, "") ?? "";
+    if (provided !== serviceKey) {
+      console.log("auth mismatch", {
+        providedLen: provided.length,
+        expectedLen: serviceKey.length,
+        providedTail: provided.slice(-6),
+        expectedTail: serviceKey.slice(-6),
+      });
       return new Response("Unauthorized", { status: 401 });
     }
 
