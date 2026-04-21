@@ -171,7 +171,7 @@ Deno.serve(async (req) => {
         });
       }
 
-      await new Promise((r) => setTimeout(r, 3000));
+      await new Promise((r) => setTimeout(r, 8000));
     }
 
     if (results.length > 0) {
