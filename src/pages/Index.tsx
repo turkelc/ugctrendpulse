@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { TrendFilters } from "@/components/TrendFilters";
 import { TrendGrid } from "@/components/TrendGrid";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { FAQ } from "@/components/FAQ";
 import { useTrends } from "@/hooks/useTrends";
 import { useI18n } from "@/i18n/I18nContext";
 import type { TrendFilters as TrendFiltersType } from "@/types/trends";
