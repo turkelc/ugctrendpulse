@@ -50,6 +50,9 @@ export default function Blog() {
             <span className="font-display text-xl font-bold text-gradient">{t("header.title")}</span>
           </Link>
           <div className="flex items-center gap-3">
+            <Link to="/how-to-use" className="text-sm text-foreground hover:text-primary transition-colors">
+              {t("nav.howToUse")}
+            </Link>
             <Link to="/blog" className="text-sm text-foreground hover:text-primary transition-colors">
               {t("nav.blog")}
             </Link>
