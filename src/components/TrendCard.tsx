@@ -487,6 +487,17 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
           </div>
         )}
 
+        {/* Trending reason (from topic_insights) */}
+        {(() => {
+          const reason = t("locale") === "tr" ? trend.reasonTr : trend.reasonEn;
+          if (!reason) return null;
+          return (
+            <p className="text-[11px] italic text-muted-foreground leading-snug pt-2 border-t border-border/50">
+              {reason}
+            </p>
+          );
+        })()}
+
         {/* View link */}
         <a
           href={topicUrl}
