@@ -7,25 +7,19 @@ const STORAGE_KEY = "cookie_consent";
 declare global {
   interface Window {
     dataLayer: unknown[];
+    gtag?: (...args: unknown[]) => void;
   }
 }
 
 const updateConsent = (granted: boolean) => {
   const value = granted ? "granted" : "denied";
   try {
-    window.dataLayer = window.dataLayer || [];
-    // gtag pushes its `arguments` object onto dataLayer; mimic that shape
-    window.dataLayer.push({
-      0: "consent",
-      1: "update",
-      2: {
-        ad_storage: value,
-        ad_user_data: value,
-        ad_personalization: value,
-        analytics_storage: value,
-      },
-      length: 3,
-    } as unknown as Record<string, unknown>);
+    window.gtag?.("consent", "update", {
+      ad_storage: value,
+      ad_user_data: value,
+      ad_personalization: value,
+      analytics_storage: value,
+    });
   } catch {
     // ignore
   }
