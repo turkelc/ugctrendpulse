@@ -83,10 +83,20 @@ If you cannot find a specific reason, respond with:
       }),
     });
 
-    const data = await response.json();
-
+    const rawBody = await response.text();
+    if (!response.ok) {
+      console.error(`Claude HTTP ${response.status} for ${topic}: ${rawBody.slice(0, 800)}`);
+      return null;
+    }
+    let data: any;
+    try {
+      data = JSON.parse(rawBody);
+    } catch {
+      console.error(`Claude non-JSON body for ${topic}: ${rawBody.slice(0, 500)}`);
+      return null;
+    }
     if (data.error) {
-      console.error(`Claude API error for ${topic}:`, JSON.stringify(data.error));
+      console.error(`Claude API error for ${topic} (status ${response.status}):`, JSON.stringify(data.error));
       return null;
     }
 
