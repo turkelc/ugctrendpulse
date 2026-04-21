@@ -1,0 +1,1 @@
+UPDATE public.blog_posts SET published = false WHERE slug = 'trendzone-user-guide';

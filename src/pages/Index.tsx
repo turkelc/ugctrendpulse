@@ -107,6 +107,12 @@ export default function Index() {
           </div>
           <div className="flex items-center gap-3">
             <Link
+              to="/how-to-use"
+              className="text-sm text-foreground hover:text-primary transition-colors"
+            >
+              {t("nav.howToUse")}
+            </Link>
+            <Link
               to="/blog"
               className="text-sm text-foreground hover:text-primary transition-colors"
             >
