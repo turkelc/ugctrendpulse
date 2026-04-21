@@ -257,6 +257,20 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
           </div>
         )}
 
+        {/* Trending reason (from topic_insights) — fixed height to keep all sections aligned across cards */}
+        {(() => {
+          const reason = t("locale") === "tr" ? trend.reasonTr : trend.reasonEn;
+          return (
+            <div className="h-10 flex items-start">
+              {reason ? (
+                <p className="text-[11px] italic text-muted-foreground leading-snug line-clamp-2">
+                  {reason}
+                </p>
+              ) : null}
+            </div>
+          );
+        })()}
+
         {/* Example Videos (from related_videos) */}
         {previewVideos.length > 0 && (
           <div className="pt-2 border-t border-border/50 space-y-3">
