@@ -8,20 +8,30 @@ const supabase = createClient(
 
 const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY")!;
 
-// Fetch trending topics that are new or rising — top 30 per platform
+// Fetch top 30 trending topics per platform.
+// TikTok populates is_new / rank_diff so we can filter for new/rising;
+// Instagram and YouTube do not, so we just take top-ranked topics.
 async function fetchCandidates() {
   const today = new Date().toISOString().split("T")[0];
-  const platforms = ["tiktok", "instagram", "youtube"];
+
+  const platformConfigs: Array<{ platform: string; useStateFilter: boolean }> = [
+    { platform: "tiktok", useStateFilter: true },
+    { platform: "instagram", useStateFilter: false },
+    { platform: "youtube", useStateFilter: false },
+  ];
 
   const results = await Promise.all(
-    platforms.map(async (platform) => {
-      const { data, error } = await supabase
+    platformConfigs.map(async ({ platform, useStateFilter }) => {
+      let query = supabase
         .from("platform_trends")
         .select("topic, platform, country_code, category, rank, rank_diff, view_count, is_new, fetch_date")
         .eq("period", 7)
         .eq("fetch_date", today)
-        .eq("platform", platform)
-        .or("is_new.eq.true,rank_diff.lt.-1")
+        .eq("platform", platform);
+      if (useStateFilter) {
+        query = query.or("is_new.eq.true,rank_diff.lt.-1");
+      }
+      const { data, error } = await query
         .order("rank", { ascending: true })
         .limit(30);
       if (error) throw error;
