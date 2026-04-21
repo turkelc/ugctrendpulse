@@ -85,13 +85,30 @@ If you cannot find a specific reason, respond with:
 
     const data = await response.json();
 
+    if (data.error) {
+      console.error(`Claude API error for ${topic}:`, JSON.stringify(data.error));
+      return null;
+    }
+
     const textBlock = data.content?.find((b: any) => b.type === "text");
-    if (!textBlock?.text) return null;
+    if (!textBlock?.text) {
+      console.warn(`No text block for ${topic}. stop_reason=${data.stop_reason} blocks=${(data.content || []).map((b: any) => b.type).join(",")}`);
+      return null;
+    }
 
     const clean = textBlock.text.replace(/```json|```/g, "").trim();
-    const parsed = JSON.parse(clean);
+    let parsed: any;
+    try {
+      parsed = JSON.parse(clean);
+    } catch {
+      console.warn(`Bad JSON for ${topic}: ${clean.slice(0, 200)}`);
+      return null;
+    }
 
-    if (!parsed.en || !parsed.tr) return null;
+    if (!parsed.en || !parsed.tr) {
+      console.log(`Null reason for ${topic} (Claude could not find one)`);
+      return null;
+    }
     return parsed;
   } catch (e) {
     console.error(`Failed to generate reason for ${topic}:`, e);
