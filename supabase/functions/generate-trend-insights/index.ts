@@ -187,8 +187,8 @@ Deno.serve(async (req) => {
     const toProcess = await filterExisting(candidates);
     console.log(`Processing ${toProcess.length} new topics`);
 
-    const batch = toProcess.slice(0, 20);
-    const results = [];
+    const batch = toProcess.slice(0, 8);
+    let processed = 0;
 
     for (const candidate of batch) {
       const reason = await generateReason(
@@ -198,7 +198,7 @@ Deno.serve(async (req) => {
       );
 
       if (reason) {
-        results.push({
+        const row = {
           topic: candidate.topic,
           platform: candidate.platform,
           country_code: candidate.country_code,
@@ -206,26 +206,25 @@ Deno.serve(async (req) => {
           trend_state: candidate.is_new ? "new" : "rising",
           reason_en: reason.en,
           reason_tr: reason.tr,
-        });
+        };
+        const { error } = await supabase
+          .from("topic_insights")
+          .upsert(row, { onConflict: "topic,platform,country_code,date" });
+        if (error) {
+          console.error(`Failed to upsert ${candidate.topic}:`, error.message);
+        } else {
+          processed++;
+          console.log(`Saved insight for ${candidate.topic} (${processed}/${batch.length})`);
+        }
       }
 
       await new Promise((r) => setTimeout(r, 2000));
     }
 
-    if (results.length > 0) {
-      const { error } = await supabase
-        .from("topic_insights")
-        .upsert(results, {
-          onConflict: "topic,platform,country_code,date",
-        });
-
-      if (error) throw error;
-    }
-
     return new Response(
       JSON.stringify({
-        processed: results.length,
-        skipped: toProcess.length - results.length,
+        processed,
+        skipped: batch.length - processed,
         total_candidates: candidates.length,
       }),
       { headers: { "Content-Type": "application/json" } }
