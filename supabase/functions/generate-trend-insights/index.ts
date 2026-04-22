@@ -185,6 +185,34 @@ async function generateReason(topic: string, platform: string, category: string)
   }
 }
 
+// Meaningfulness pre-check: ask Claude (no tools, low tokens) whether the topic
+// is a real trend hashtag worth showing to UGC creators, vs a generic word /
+// noun / adjective / suffix-heavy Turkish noise word.
+// Returns "KEEP", "FILTER", or null if the call failed.
+async function classifyTopicMeaningful(topic: string): Promise<"KEEP" | "FILTER" | null> {
+  const data = await callClaude({
+    model: "claude-sonnet-4-20250514",
+    max_tokens: 100,
+    messages: [
+      {
+        role: "user",
+        content: `Is "#${topic}" a meaningful trend hashtag for UGC content creators, or is it a generic word, common noun, adjective, or suffix-heavy Turkish word that shouldn't appear in a trend discovery tool? Answer only: KEEP or FILTER`,
+      },
+    ],
+  }, topic);
+  if (!data) return null;
+  if (data.error) {
+    console.error(`Claude classify error for ${topic}:`, JSON.stringify(data.error));
+    return null;
+  }
+  const textBlock = (data.content || []).find((b: any) => b.type === "text");
+  const text = (textBlock?.text || "").trim().toUpperCase();
+  if (text.includes("FILTER")) return "FILTER";
+  if (text.includes("KEEP")) return "KEEP";
+  console.warn(`Unclear classification for ${topic}: "${text.slice(0, 80)}"`);
+  return null;
+}
+
 Deno.serve(async (req) => {
   try {
     // The cron job sends a CRON_SECRET stored in vault.secrets. We read it
