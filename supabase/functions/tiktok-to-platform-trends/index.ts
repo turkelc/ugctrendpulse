@@ -240,6 +240,8 @@ serve(async (req) => {
         const rows = await fetchTikTokRows({ period: 30, fetch_date: maxDate });
         const platformRows = toPlatformRows(rows, 30, maxDate);
 
+        await applyAiCategories(supabase, platformRows, categoryCache);
+
         await supabase.from("platform_trends").delete()
           .eq("platform", "tiktok").eq("period", 30).eq("fetch_date", maxDate);
 
