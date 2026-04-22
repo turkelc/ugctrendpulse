@@ -196,7 +196,12 @@ async function classifyTopicMeaningful(topic: string): Promise<"KEEP" | "FILTER"
     messages: [
       {
         role: "user",
-        content: `Is "#${topic}" a meaningful trend hashtag for UGC content creators, or is it a generic word, common noun, adjective, or suffix-heavy Turkish word that shouldn't appear in a trend discovery tool? Answer only: KEEP or FILTER`,
+        content: `Is "#${topic}" a meaningful trend hashtag for UGC content creators? Consider these rules:
+- Return FILTER if it's a generic word, common noun, adjective, or suffix-heavy Turkish word
+- Return FILTER if it appears to be related to tragedies, disasters, accidents, violence, or breaking news (e.g. city names trending due to incidents, shooting-related keywords)
+- Return FILTER if it's a location name trending due to a negative event
+- Return KEEP if it's a genuine content trend, pop culture moment, entertainment, sports achievement, or creative theme
+Answer only: KEEP or FILTER`,
       },
     ],
   }, topic);
