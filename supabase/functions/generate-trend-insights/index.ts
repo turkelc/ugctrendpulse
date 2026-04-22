@@ -29,7 +29,7 @@ async function fetchCandidates() {
         .eq("fetch_date", today)
         .eq("platform", platform);
       if (useStateFilter) {
-        query = query.or("is_new.eq.true,rank_diff.lt.-1");
+        query = query.or("is_new.eq.true,rank_diff.lt.-1,rank.lte.10");
       }
       const { data, error } = await query
         .order("rank", { ascending: true })
