@@ -344,6 +344,8 @@ serve(async (req) => {
         await supabase.from("platform_trends").delete()
           .eq("platform", "tiktok").eq("period", 14).eq("fetch_date", fetchDate);
 
+        await applyAiCategories(supabase, platformRows, categoryCache);
+
         let upserted = 0;
         for (let i = 0; i < platformRows.length; i += 50) {
           const batch = platformRows.slice(i, i + 50);
