@@ -234,8 +234,36 @@ Deno.serve(async (req) => {
 
     const batch = toProcess.slice(0, 8);
     let processed = 0;
+    let filtered = 0;
 
     for (const candidate of batch) {
+      // Step 0: ask Claude whether this topic is meaningful at all.
+      const verdict = await classifyTopicMeaningful(candidate.topic);
+
+      if (verdict === "FILTER") {
+        const row = {
+          topic: candidate.topic,
+          platform: candidate.platform,
+          country_code: candidate.country_code,
+          date: today,
+          trend_state: "filtered",
+          reason_en: null,
+          reason_tr: null,
+        };
+        const { error } = await supabase
+          .from("topic_insights")
+          .upsert(row, { onConflict: "topic,platform,country_code,date" });
+        if (error) {
+          console.error(`Failed to upsert filtered ${candidate.topic}:`, error.message);
+        } else {
+          filtered++;
+          console.log(`Filtered out ${candidate.topic} (${filtered} filtered so far)`);
+        }
+        await new Promise((r) => setTimeout(r, 2000));
+        continue;
+      }
+
+      // If classification failed (null), be conservative and proceed to reason generation.
       const reason = await generateReason(
         candidate.topic,
         candidate.platform,
@@ -269,6 +297,7 @@ Deno.serve(async (req) => {
     return new Response(
       JSON.stringify({
         processed,
+        filtered,
         skipped: batch.length - processed,
         total_candidates: candidates.length,
       }),
