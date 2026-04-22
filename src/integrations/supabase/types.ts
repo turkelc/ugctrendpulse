@@ -269,6 +269,30 @@ export type Database = {
         }
         Relationships: []
       }
+      topic_categories: {
+        Row: {
+          category: string
+          created_at: string
+          id: string
+          source: string
+          topic: string
+        }
+        Insert: {
+          category: string
+          created_at?: string
+          id?: string
+          source?: string
+          topic: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          id?: string
+          source?: string
+          topic?: string
+        }
+        Relationships: []
+      }
       topic_insights: {
         Row: {
           country_code: string
