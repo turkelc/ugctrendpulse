@@ -157,6 +157,7 @@ serve(async (req) => {
     const supabase = createClient(supabaseUrl, supabaseKey);
 
     const results: Record<string, any> = {};
+    const categoryCache = new Map<string, string>();
 
     async function fetchTikTokRows(filters: Record<string, any>): Promise<any[]> {
       let all: any[] = [];
@@ -214,6 +215,8 @@ serve(async (req) => {
         const maxDate = dates[0];
         const rows = await fetchTikTokRows({ period: 7, fetch_date: maxDate });
         const platformRows = toPlatformRows(rows, 7, maxDate);
+
+        await applyAiCategories(supabase, platformRows, categoryCache);
 
         await supabase.from("platform_trends").delete()
           .eq("platform", "tiktok").eq("period", 7).eq("fetch_date", maxDate);
