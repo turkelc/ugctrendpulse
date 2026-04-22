@@ -23,6 +23,95 @@ function mapCategory(industryName: string | null): string {
   return TIKTOK_CATEGORY_MAP[raw] || raw;
 }
 
+const ALLOWED_CATEGORIES = [
+  "Gaming", "Food & Beverage", "Beauty & Personal Care", "Entertainment",
+  "News & Politics", "Music", "Pets & Animals", "Travel & Events", "Sports",
+  "Autos & Vehicles", "Comedy", "Education", "How-to & Style", "People & Blogs",
+  "Science & Technology", "Apparel & Accessories",
+];
+
+const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY");
+
+async function classifyCategoryWithClaude(topic: string): Promise<string | null> {
+  if (!ANTHROPIC_API_KEY) return null;
+  try {
+    const resp = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-api-key": ANTHROPIC_API_KEY,
+        "anthropic-version": "2023-06-01",
+      },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 150,
+        messages: [{
+          role: "user",
+          content: `What is the most appropriate category for the trending hashtag "#${topic}"? Choose exactly one from this list: Gaming, Food & Beverage, Beauty & Personal Care, Entertainment, News & Politics, Music, Pets & Animals, Travel & Events, Sports, Autos & Vehicles, Comedy, Education, How-to & Style, People & Blogs, Science & Technology, Apparel & Accessories\n\nConsider: if the topic relates to a news event, disaster, accident, city name trending due to an incident, or breaking news — always return 'News & Politics'.\n\nAnswer with only the category name, nothing else.`,
+        }],
+      }),
+    });
+    if (!resp.ok) {
+      console.error(`Claude category classify ${topic}: ${resp.status}`);
+      return null;
+    }
+    const data = await resp.json();
+    const block = (data.content || []).find((b: any) => b.type === "text");
+    const raw = (block?.text || "").trim();
+    const match = ALLOWED_CATEGORIES.find((c) => raw.toLowerCase().includes(c.toLowerCase()));
+    return match || null;
+  } catch (e) {
+    console.error(`Claude category classify error ${topic}:`, e);
+    return null;
+  }
+}
+
+async function resolveCategory(
+  supabase: any,
+  topic: string,
+  defaultCategory: string,
+  cache: Map<string, string>,
+): Promise<string> {
+  // Only override defaults — keep Apify's good categories as-is.
+  if (defaultCategory !== "Entertainment" && defaultCategory !== "General") {
+    return defaultCategory;
+  }
+  const key = topic.toLowerCase();
+  if (cache.has(key)) return cache.get(key)!;
+
+  // Check DB cache
+  const { data: cached } = await supabase
+    .from("topic_categories")
+    .select("category")
+    .eq("topic", key)
+    .maybeSingle();
+  if (cached?.category) {
+    cache.set(key, cached.category);
+    return cached.category;
+  }
+
+  const aiCat = await classifyCategoryWithClaude(topic);
+  if (!aiCat) {
+    cache.set(key, defaultCategory);
+    return defaultCategory;
+  }
+  cache.set(key, aiCat);
+  await supabase
+    .from("topic_categories")
+    .upsert({ topic: key, category: aiCat, source: "claude" }, { onConflict: "topic" });
+  return aiCat;
+}
+
+async function applyAiCategories(
+  supabase: any,
+  rows: any[],
+  cache: Map<string, string>,
+): Promise<void> {
+  for (const row of rows) {
+    row.category = await resolveCategory(supabase, row.topic, row.category, cache);
+  }
+}
+
 function buildRelatedVideos(row: any): any[] | null {
   const topVideos = row.top_videos;
   if (Array.isArray(topVideos) && topVideos.length > 0) {
