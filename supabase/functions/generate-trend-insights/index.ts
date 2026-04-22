@@ -185,6 +185,34 @@ async function generateReason(topic: string, platform: string, category: string)
   }
 }
 
+// Meaningfulness pre-check: ask Claude (no tools, low tokens) whether the topic
+// is a real trend hashtag worth showing to UGC creators, vs a generic word /
+// noun / adjective / suffix-heavy Turkish noise word.
+// Returns "KEEP", "FILTER", or null if the call failed.
+async function classifyTopicMeaningful(topic: string): Promise<"KEEP" | "FILTER" | null> {
+  const data = await callClaude({
+    model: "claude-sonnet-4-20250514",
+    max_tokens: 100,
+    messages: [
+      {
+        role: "user",
+        content: `Is "#${topic}" a meaningful trend hashtag for UGC content creators, or is it a generic word, common noun, adjective, or suffix-heavy Turkish word that shouldn't appear in a trend discovery tool? Answer only: KEEP or FILTER`,
+      },
+    ],
+  }, topic);
+  if (!data) return null;
+  if (data.error) {
+    console.error(`Claude classify error for ${topic}:`, JSON.stringify(data.error));
+    return null;
+  }
+  const textBlock = (data.content || []).find((b: any) => b.type === "text");
+  const text = (textBlock?.text || "").trim().toUpperCase();
+  if (text.includes("FILTER")) return "FILTER";
+  if (text.includes("KEEP")) return "KEEP";
+  console.warn(`Unclear classification for ${topic}: "${text.slice(0, 80)}"`);
+  return null;
+}
+
 Deno.serve(async (req) => {
   try {
     // The cron job sends a CRON_SECRET stored in vault.secrets. We read it
@@ -206,8 +234,36 @@ Deno.serve(async (req) => {
 
     const batch = toProcess.slice(0, 8);
     let processed = 0;
+    let filtered = 0;
 
     for (const candidate of batch) {
+      // Step 0: ask Claude whether this topic is meaningful at all.
+      const verdict = await classifyTopicMeaningful(candidate.topic);
+
+      if (verdict === "FILTER") {
+        const row = {
+          topic: candidate.topic,
+          platform: candidate.platform,
+          country_code: candidate.country_code,
+          date: today,
+          trend_state: "filtered",
+          reason_en: null,
+          reason_tr: null,
+        };
+        const { error } = await supabase
+          .from("topic_insights")
+          .upsert(row, { onConflict: "topic,platform,country_code,date" });
+        if (error) {
+          console.error(`Failed to upsert filtered ${candidate.topic}:`, error.message);
+        } else {
+          filtered++;
+          console.log(`Filtered out ${candidate.topic} (${filtered} filtered so far)`);
+        }
+        await new Promise((r) => setTimeout(r, 2000));
+        continue;
+      }
+
+      // If classification failed (null), be conservative and proceed to reason generation.
       const reason = await generateReason(
         candidate.topic,
         candidate.platform,
@@ -241,6 +297,7 @@ Deno.serve(async (req) => {
     return new Response(
       JSON.stringify({
         processed,
+        filtered,
         skipped: batch.length - processed,
         total_candidates: candidates.length,
       }),

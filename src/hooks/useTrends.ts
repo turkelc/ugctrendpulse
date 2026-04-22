@@ -470,6 +470,17 @@ export function useTrends() {
       return;
     }
 
+    // Fetch filtered-out topics from topic_insights (any date) for this country.
+    // Topics marked trend_state='filtered' should never appear in the UI.
+    const { data: filteredRows } = await supabase
+      .from("topic_insights")
+      .select("topic, platform, country_code")
+      .eq("country_code", countryCode)
+      .eq("trend_state", "filtered");
+    const filteredSet = new Set(
+      (filteredRows || []).map((r: any) => `${r.platform}::${r.topic}`)
+    );
+
     rows = rows.filter((row) => {
       if (row.country_code !== countryCode) return false;
       if (filters.platform !== "all" && row.platform !== filters.platform) return false;
@@ -478,6 +489,8 @@ export function useTrends() {
       if (isBlacklistedKeyword(row.topic, dynamicBlacklistRef.current)) return false;
       // Filter keywords shorter than 3 characters
       if (typeof row.topic === "string" && row.topic.trim().length < 3) return false;
+      // Hide topics that Claude has classified as not meaningful
+      if (filteredSet.has(`${row.platform}::${row.topic}`)) return false;
       return true;
     });
 
