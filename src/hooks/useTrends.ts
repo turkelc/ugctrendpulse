@@ -5,15 +5,36 @@ import { assignTrendStates } from "@/lib/trendState";
 
 const COUNTRY_MAP: Record<string, string> = {
   "United States": "US",
-  "Turkey": "TR",
-  "Israel": "IL",
+  Turkey: "TR",
+  Israel: "IL",
   "United Kingdom": "GB",
-  "Germany": "DE",
+  Germany: "DE",
 };
 
 const SCRIPT_RULES = [
   { pattern: /\p{Script=Cyrillic}/u, allowedCountries: new Set(["RU", "UA", "BY", "KZ"]) },
-  { pattern: /\p{Script=Arabic}/u, allowedCountries: new Set(["SA", "AE", "EG", "IR", "IQ", "JO", "LB", "MA", "DZ", "TN", "QA", "KW", "OM", "BH", "YE", "SY", "PS"]) },
+  {
+    pattern: /\p{Script=Arabic}/u,
+    allowedCountries: new Set([
+      "SA",
+      "AE",
+      "EG",
+      "IR",
+      "IQ",
+      "JO",
+      "LB",
+      "MA",
+      "DZ",
+      "TN",
+      "QA",
+      "KW",
+      "OM",
+      "BH",
+      "YE",
+      "SY",
+      "PS",
+    ]),
+  },
   { pattern: /\p{Script=Hebrew}/u, allowedCountries: new Set(["IL"]) },
 ] as const;
 
@@ -26,17 +47,58 @@ const isTopicAllowedForCountry = (topic: unknown, countryCode: string) => {
 
 // Frontend keyword blacklist - exact matches
 const FRONTEND_BLACKLIST_EXACT = new Set([
-  "kesfet", "viral", "trend", "trends", "trending", "keşfet", "keşfetteyiz", "kesfetteyiz",
+  "kesfet",
+  "viral",
+  "trend",
+  "trends",
+  "trending",
+  "keşfet",
+  "keşfetteyiz",
+  "kesfetteyiz",
+  "sondakika",
+  "okul",
+  "kahramanmaraş",
+  "şanlıurfa",
+  "dilanpolat",
 ]);
 
 // Prefix blacklist - block any keyword starting with these
 const FRONTEND_BLACKLIST_PREFIXES = [
-  "keşfet", "kesfet", "viral", "trend",
-  "comedy", "gundem", "klip", "yorum", "komedi", "gündem", "gündeme",
-  "kesif", "keşif", "block",
-  "interesting", "amazing", "awesome", "incredible", "funny", "cute", "cool", "best",
-  "new", "latest", "official", "video", "watch", "see", "look",
-  "izle", "fyp", "reels", "reel", "yzfr", "mt07",
+  "keşfet",
+  "kesfet",
+  "viral",
+  "trend",
+  "comedy",
+  "gundem",
+  "klip",
+  "yorum",
+  "komedi",
+  "gündem",
+  "gündeme",
+  "kesif",
+  "keşif",
+  "block",
+  "interesting",
+  "amazing",
+  "awesome",
+  "incredible",
+  "funny",
+  "cute",
+  "cool",
+  "best",
+  "new",
+  "latest",
+  "official",
+  "video",
+  "watch",
+  "see",
+  "look",
+  "izle",
+  "fyp",
+  "reels",
+  "reel",
+  "yzfr",
+  "mt07",
 ];
 
 // Only allow Latin + Turkish characters
@@ -44,18 +106,45 @@ const LATIN_TURKISH_ONLY = /^[a-zA-ZğüşıöçĞÜŞİÖÇ0-9\s\-_]+$/;
 
 // Category names to block as keywords
 const CATEGORY_NAME_BLACKLIST = new Set([
-  "girisimcilik", "girişimcilik", "muhendislik", "mühendislik",
-  "egitim", "eğitim", "teknoloji", "spor", "muzik", "müzik",
-  "moda", "yemek", "seyahat", "eğlence", "eglence",
-  "güzellik", "guzellik", "oyun", "film", "dizi", "haber",
-  "saglik", "sağlık",
+  "girisimcilik",
+  "girişimcilik",
+  "muhendislik",
+  "mühendislik",
+  "egitim",
+  "eğitim",
+  "teknoloji",
+  "spor",
+  "muzik",
+  "müzik",
+  "moda",
+  "yemek",
+  "seyahat",
+  "eğlence",
+  "eglence",
+  "güzellik",
+  "guzellik",
+  "oyun",
+  "film",
+  "dizi",
+  "haber",
+  "saglik",
+  "sağlık",
 ]);
 
 function normalizeTurkish(s: string): string {
-  return s.replace(/ö/g, "o").replace(/ü/g, "u").replace(/ş/g, "s")
-    .replace(/ğ/g, "g").replace(/ı/g, "i").replace(/ç/g, "c")
-    .replace(/Ö/g, "O").replace(/Ü/g, "U").replace(/Ş/g, "S")
-    .replace(/Ğ/g, "G").replace(/İ/g, "I").replace(/Ç/g, "C");
+  return s
+    .replace(/ö/g, "o")
+    .replace(/ü/g, "u")
+    .replace(/ş/g, "s")
+    .replace(/ğ/g, "g")
+    .replace(/ı/g, "i")
+    .replace(/ç/g, "c")
+    .replace(/Ö/g, "O")
+    .replace(/Ü/g, "U")
+    .replace(/Ş/g, "S")
+    .replace(/Ğ/g, "G")
+    .replace(/İ/g, "I")
+    .replace(/Ç/g, "C");
 }
 
 // Check if n-gram has repeated words (e.g. "minecraft animasyon minecraft")
@@ -128,9 +217,7 @@ export function useTrends() {
       const set = new Set<string>();
 
       // Fetch from instagram_trends
-      const { data: igData } = await supabase
-        .from("instagram_trends")
-        .select("keyword");
+      const { data: igData } = await supabase.from("instagram_trends").select("keyword");
       if (igData) {
         for (const row of igData) {
           if (row.keyword) {
@@ -142,9 +229,7 @@ export function useTrends() {
       }
 
       // Fetch unique hashtag_topic from instagram_reels
-      const { data: reelData } = await supabase
-        .from("instagram_reels")
-        .select("hashtag_topic");
+      const { data: reelData } = await supabase.from("instagram_reels").select("hashtag_topic");
       if (reelData) {
         for (const row of reelData) {
           if (row.hashtag_topic) {
@@ -163,7 +248,7 @@ export function useTrends() {
 
   // Merge map: categories that should be shown as a single entry
   const CATEGORY_MERGE: Record<string, string> = {
-    "Travel": "Travel & Events",
+    Travel: "Travel & Events",
   };
 
   const fetchCategories = async (countryCode: string, platform: Platform, period?: string) => {
@@ -173,12 +258,14 @@ export function useTrends() {
     if (days) query = query.eq("period", days);
     const { data } = await query;
     if (data) {
-      const unique = [...new Set(
-        data
-          .map((r) => r.category)
-          .filter(Boolean)
-          .map((c) => CATEGORY_MERGE[c!] || c!)
-      )] as string[];
+      const unique = [
+        ...new Set(
+          data
+            .map((r) => r.category)
+            .filter(Boolean)
+            .map((c) => CATEGORY_MERGE[c!] || c!),
+        ),
+      ] as string[];
       unique.sort();
       setCategories(unique);
     }
@@ -186,8 +273,7 @@ export function useTrends() {
 
   const mapRow = (row: any): PlatformTrend => {
     const relatedEntries = Array.isArray(row.related_videos) ? (row.related_videos as any[]) : [];
-    const isTikTokVideoEntry = (entry: any) =>
-      typeof entry?.url === "string" && entry.url.includes("/video/");
+    const isTikTokVideoEntry = (entry: any) => typeof entry?.url === "string" && entry.url.includes("/video/");
 
     const relatedVideos = relatedEntries
       .filter((entry) => row.platform !== "tiktok" || isTikTokVideoEntry(entry))
@@ -266,7 +352,9 @@ export function useTrends() {
       relatedCreators,
       topVideos: [],
       relatedTags: Array.isArray(row.related_tags)
-        ? (row.related_tags as string[]).filter(t => t.length >= 3 && LATIN_TURKISH_ONLY.test(t) && !isBlacklistedKeyword(t))
+        ? (row.related_tags as string[]).filter(
+            (t) => t.length >= 3 && LATIN_TURKISH_ONLY.test(t) && !isBlacklistedKeyword(t),
+          )
         : [],
     };
   };
@@ -305,7 +393,9 @@ export function useTrends() {
       .limit(200);
     if (industry && industry !== "All Industries" && industry !== "All Categories") {
       // Also match merged categories (e.g. "Travel & Events" should also get "Travel")
-      const mergedFrom = Object.entries(CATEGORY_MERGE).filter(([, v]) => v === industry).map(([k]) => k);
+      const mergedFrom = Object.entries(CATEGORY_MERGE)
+        .filter(([, v]) => v === industry)
+        .map(([k]) => k);
       q = q.in("category", [industry, ...mergedFrom]);
     }
     return q;
@@ -325,7 +415,9 @@ export function useTrends() {
     const categoryFilter: string[] | null = isAllCategories
       ? null
       : (() => {
-          const mergedFrom = Object.entries(CATEGORY_MERGE).filter(([, v]) => v === industry).map(([k]) => k);
+          const mergedFrom = Object.entries(CATEGORY_MERGE)
+            .filter(([, v]) => v === industry)
+            .map(([k]) => k);
           return [industry!, ...mergedFrom];
         })();
 
@@ -401,7 +493,9 @@ export function useTrends() {
           .order("rank", { ascending: true })
           .limit(200);
         if (filters.industry && filters.industry !== "All Industries" && filters.industry !== "All Categories") {
-          const mergedFrom = Object.entries(CATEGORY_MERGE).filter(([, v]) => v === filters.industry).map(([k]) => k);
+          const mergedFrom = Object.entries(CATEGORY_MERGE)
+            .filter(([, v]) => v === filters.industry)
+            .map(([k]) => k);
           ttQuery = ttQuery.in("category", [filters.industry, ...mergedFrom]);
         }
         const ttPromise = ttQuery;
@@ -429,7 +523,11 @@ export function useTrends() {
           return;
         }
         const { data, error: dbError } = await buildLatestPlatformQuery(
-          filters.platform, countryCode, days, latestFetchDate, filters.industry,
+          filters.platform,
+          countryCode,
+          days,
+          latestFetchDate,
+          filters.industry,
         );
         if (dbError) throw new Error(dbError.message);
         await processRows(data, filters, countryCode);
@@ -446,7 +544,9 @@ export function useTrends() {
         .limit(200);
 
       if (filters.industry && filters.industry !== "All Industries" && filters.industry !== "All Categories") {
-        const mergedFrom = Object.entries(CATEGORY_MERGE).filter(([, v]) => v === filters.industry).map(([k]) => k);
+        const mergedFrom = Object.entries(CATEGORY_MERGE)
+          .filter(([, v]) => v === filters.industry)
+          .map(([k]) => k);
         query = query.in("category", [filters.industry, ...mergedFrom]);
       }
 
@@ -470,27 +570,15 @@ export function useTrends() {
       return;
     }
 
-    // Fetch filtered-out topics from topic_insights (any date) for this country.
-    // Topics marked trend_state='filtered' should never appear in the UI.
-    const { data: filteredRows } = await supabase
-      .from("topic_insights")
-      .select("topic, platform, country_code")
-      .eq("country_code", countryCode)
-      .eq("trend_state", "filtered");
-    const filteredSet = new Set(
-      (filteredRows || []).map((r: any) => `${r.platform}::${r.topic}`)
-    );
-
     rows = rows.filter((row) => {
       if (row.country_code !== countryCode) return false;
       if (filters.platform !== "all" && row.platform !== filters.platform) return false;
-      if (row.platform === "tiktok" && !isTopicAllowedForCountry(row.topic, row.country_code ?? countryCode)) return false;
+      if (row.platform === "tiktok" && !isTopicAllowedForCountry(row.topic, row.country_code ?? countryCode))
+        return false;
       // Frontend blacklist
       if (isBlacklistedKeyword(row.topic, dynamicBlacklistRef.current)) return false;
       // Filter keywords shorter than 3 characters
       if (typeof row.topic === "string" && row.topic.trim().length < 3) return false;
-      // Hide topics that Claude has classified as not meaningful
-      if (filteredSet.has(`${row.platform}::${row.topic}`)) return false;
       return true;
     });
 
@@ -501,14 +589,19 @@ export function useTrends() {
     }
 
     let mapped = rows.map(mapRow);
-    const isAllCategories = !filters.industry || filters.industry === "All Industries" || filters.industry === "All Categories";
+    const isAllCategories =
+      !filters.industry || filters.industry === "All Industries" || filters.industry === "All Categories";
 
     if (isAllCategories) {
       const deduped = new Map<string, PlatformTrend>();
       for (const trend of mapped) {
         const key = `${trend.platform}::${trend.topic.toLocaleLowerCase("tr-TR").trim()}`;
         const existing = deduped.get(key);
-        if (!existing || trend.rank < existing.rank || (trend.rank === existing.rank && trend.viewCount > existing.viewCount)) {
+        if (
+          !existing ||
+          trend.rank < existing.rank ||
+          (trend.rank === existing.rank && trend.viewCount > existing.viewCount)
+        ) {
           deduped.set(key, trend);
         }
       }
@@ -547,23 +640,14 @@ export function useTrends() {
 
     // Merge today's topic_insights (reason_en / reason_tr) into the visible trends
     if (mapped.length > 0) {
+      const today = new Date().toISOString().split("T")[0];
       const topics = Array.from(new Set(mapped.map((t) => t.topic)));
-      // Find the most recent available date for insights in this country
-      const { data: latestDateRow } = await supabase
+      const { data: insightRows } = await supabase
         .from("topic_insights")
-        .select("date")
+        .select("topic, platform, country_code, reason_en, reason_tr")
+        .eq("date", today)
         .eq("country_code", countryCode)
-        .order("date", { ascending: false })
-        .limit(1);
-      const latestInsightDate = latestDateRow?.[0]?.date;
-      const { data: insightRows } = latestInsightDate
-        ? await supabase
-            .from("topic_insights")
-            .select("topic, platform, country_code, reason_en, reason_tr")
-            .eq("date", latestInsightDate)
-            .eq("country_code", countryCode)
-            .in("topic", topics)
-        : { data: null };
+        .in("topic", topics);
       if (insightRows && insightRows.length > 0) {
         const insightMap = new Map<string, { en: string | null; tr: string | null }>();
         for (const row of insightRows) {
