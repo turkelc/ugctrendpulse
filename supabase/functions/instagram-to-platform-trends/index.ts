@@ -357,6 +357,12 @@ serve(async (req) => {
       });
     }
 
+    // Step 5b: Override default categories using Claude for topics that landed in Entertainment/General
+    const categoryCache = new Map<string, string>();
+    for (const row of platformRows) {
+      row.category = await resolveCategory(supabase, row.topic, row.category, categoryCache);
+    }
+
     // Step 6: Delete existing instagram rows for this date and period
     const { error: delError } = await supabase
       .from("platform_trends")
