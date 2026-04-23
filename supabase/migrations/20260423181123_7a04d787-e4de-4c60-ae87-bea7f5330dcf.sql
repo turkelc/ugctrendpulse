@@ -1,0 +1,1 @@
+DELETE FROM public.topic_insights WHERE topic='golivegrowfast' AND date=CURRENT_DATE;
