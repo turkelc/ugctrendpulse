@@ -100,65 +100,6 @@ function SparkLine({ data, inverted = false }: { data: number[]; inverted?: bool
   );
 }
 
-function TikTokTogglePlayer({
-  videoId,
-  title,
-}: {
-  videoId: string;
-  title: string;
-}) {
-  const [playing, setPlaying] = useState(false);
-  const iframeRef = useRef<HTMLIFrameElement>(null);
-
-  const togglePlay = () => {
-    if (playing) {
-      // Remove and re-add iframe to stop playback
-      const iframe = iframeRef.current;
-      if (iframe) {
-        const src = iframe.src.replace("&autoplay=1", "");
-        iframe.src = src;
-      }
-    } else {
-      const iframe = iframeRef.current;
-      if (iframe) {
-        const src = iframe.src.replace("&autoplay=1", "");
-        iframe.src = src + "&autoplay=1";
-      }
-    }
-    setPlaying((p) => !p);
-  };
-
-  return (
-    <div className="relative h-full w-full">
-      <iframe
-        ref={iframeRef}
-        src={`https://www.tiktok.com/player/v1/${videoId}?controls=0&description=0&music_info=0&rel=0`}
-        title={title}
-        className="h-full w-full border-0"
-        loading="lazy"
-        allow="autoplay; encrypted-media; picture-in-picture"
-        allowFullScreen
-      />
-      {/* Transparent click overlay for play/pause */}
-      <button
-        type="button"
-        className="absolute inset-0 z-10 flex items-center justify-center"
-        onClick={(e) => { e.stopPropagation(); e.preventDefault(); togglePlay(); }}
-        aria-label={playing ? "Stop video" : "Play video"}
-      >
-        {!playing && (
-          <Play className="h-6 w-6 text-white fill-white drop-shadow-lg" />
-        )}
-        {playing && (
-          <div className="opacity-0 hover:opacity-100 transition-opacity">
-            <Square className="h-5 w-5 text-white fill-white drop-shadow-lg" />
-          </div>
-        )}
-      </button>
-    </div>
-  );
-}
-
 export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProps) {
   const { t } = useI18n();
   const isTikTok = trend.platform === "tiktok";
