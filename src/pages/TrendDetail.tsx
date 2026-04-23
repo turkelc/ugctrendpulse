@@ -156,14 +156,13 @@ export default function TrendDetail() {
     if (!topic) return;
     let cancelled = false;
     const loadInsight = async () => {
-      const today = new Date().toISOString().split("T")[0];
       const { data } = await supabase
         .from("topic_insights")
         .select("reason_en, reason_tr, platform")
         .ilike("topic", topic)
         .eq("country_code", actualCountry)
-        .eq("date", today)
-        .limit(5);
+        .order("date", { ascending: false })
+        .limit(1);
       if (cancelled) return;
       const row = (data || []).find((r) => r.reason_en || r.reason_tr);
       setInsight(row ? { reason_en: row.reason_en, reason_tr: row.reason_tr } : null);
