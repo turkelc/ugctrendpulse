@@ -288,17 +288,12 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
                     >
                       <div className="rounded-lg overflow-hidden bg-secondary/30 mb-1.5">
                         <AspectRatio ratio={isTikTok ? 9 / 16 : 16 / 9}>
-                          {isTikTok && tiktokVideoId ? (
-                            <TikTokTogglePlayer
-                              videoId={tiktokVideoId}
-                              title={video.title || authorName || trend.topic}
-                            />
-                          ) : thumbUrl ? (
+                          {thumbUrl ? (
                             <a
                               href={video.url}
                               target="_blank" onClick={stop}
                               rel="noopener noreferrer"
-                              className="block h-full w-full"
+                              className="relative block h-full w-full group/thumb"
                             >
                               <img
                                 src={thumbUrl}
@@ -319,6 +314,11 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
                                   {getInitials(authorName || trend.topic)}
                                 </span>
                               </div>
+                              {isTikTok && (
+                                <div className="absolute inset-0 flex items-center justify-center bg-black/20 opacity-0 group-hover/thumb:opacity-100 transition-opacity">
+                                  <Play className="h-5 w-5 text-white fill-white drop-shadow-lg" />
+                                </div>
+                              )}
                             </a>
                           ) : (
                             <div className="flex h-full w-full items-center justify-center bg-secondary/40">
