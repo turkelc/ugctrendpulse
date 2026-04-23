@@ -276,23 +276,53 @@ Deno.serve(async (req) => {
       );
 
       if (reason) {
-        const row = {
-          topic: candidate.topic,
+        // Find all platform+country combinations where this topic exists today,
+        // so the same reason gets propagated (e.g. tiktok/US + tiktok/TR).
+        const { data: siblings, error: sibErr } = await supabase
+          .from("platform_trends")
+          .select("platform, country_code, is_new")
+          .eq("topic", candidate.topic)
+          .eq("fetch_date", today);
+        if (sibErr) {
+          console.error(`Failed to fetch siblings for ${candidate.topic}:`, sibErr.message);
+        }
+
+        const combos = new Map<string, { platform: string; country_code: string; is_new: boolean }>();
+        // Always include the original candidate combo
+        combos.set(`${candidate.platform}__${candidate.country_code}`, {
           platform: candidate.platform,
           country_code: candidate.country_code,
+          is_new: !!candidate.is_new,
+        });
+        for (const s of siblings || []) {
+          const key = `${s.platform}__${s.country_code}`;
+          if (!combos.has(key)) {
+            combos.set(key, {
+              platform: s.platform,
+              country_code: s.country_code,
+              is_new: !!s.is_new,
+            });
+          }
+        }
+
+        const rows = Array.from(combos.values()).map((c) => ({
+          topic: candidate.topic,
+          platform: c.platform,
+          country_code: c.country_code,
           date: today,
-          trend_state: candidate.is_new ? "new" : "rising",
+          trend_state: c.is_new ? "new" : "rising",
           reason_en: reason.en,
           reason_tr: reason.tr,
-        };
+        }));
+
         const { error } = await supabase
           .from("topic_insights")
-          .upsert(row, { onConflict: "topic,platform,country_code,date" });
+          .upsert(rows, { onConflict: "topic,platform,country_code,date" });
         if (error) {
           console.error(`Failed to upsert ${candidate.topic}:`, error.message);
         } else {
           processed++;
-          console.log(`Saved insight for ${candidate.topic} (${processed}/${batch.length})`);
+          console.log(`Saved insight for ${candidate.topic} across ${rows.length} combo(s) (${processed}/${batch.length})`);
         }
       }
 
