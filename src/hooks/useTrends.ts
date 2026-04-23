@@ -682,19 +682,21 @@ export function useTrends() {
 
     // Merge today's topic_insights (reason_en / reason_tr) into the visible trends
     if (mapped.length > 0) {
-      const today = new Date().toISOString().split("T")[0];
       const topics = Array.from(new Set(mapped.map((t) => t.topic)));
       const { data: insightRows } = await supabase
         .from("topic_insights")
-        .select("topic, platform, country_code, reason_en, reason_tr")
-        .eq("date", today)
+        .select("topic, platform, country_code, reason_en, reason_tr, date")
         .eq("country_code", countryCode)
-        .in("topic", topics);
+        .in("topic", topics)
+        .order("date", { ascending: false });
       if (insightRows && insightRows.length > 0) {
         const insightMap = new Map<string, { en: string | null; tr: string | null }>();
         for (const row of insightRows) {
           const key = `${row.platform}::${row.topic}`;
-          insightMap.set(key, { en: row.reason_en, tr: row.reason_tr });
+          // Rows are sorted date DESC — keep only the first (most recent) per key
+          if (!insightMap.has(key)) {
+            insightMap.set(key, { en: row.reason_en, tr: row.reason_tr });
+          }
         }
         mapped = mapped.map((t) => {
           const found = insightMap.get(`${t.platform}::${t.topic}`);
