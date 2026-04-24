@@ -688,19 +688,28 @@ export function useTrends() {
       const { data: insightRows } = await supabase
         .from("topic_insights")
         .select("topic, platform, country_code, reason_en, reason_tr, date")
-        .eq("country_code", countryCode)
         .order("date", { ascending: false });
       if (insightRows && insightRows.length > 0) {
-        const insightMap = new Map<string, { en: string | null; tr: string | null }>();
+        // Build two maps: country-specific and country-agnostic fallback.
+        // Rows are sorted date DESC, so first occurrence per key is the most recent.
+        const countryInsightMap = new Map<string, { en: string | null; tr: string | null }>();
+        const fallbackInsightMap = new Map<string, { en: string | null; tr: string | null }>();
         for (const row of insightRows) {
-          const key = `${row.platform}::${normalizeTopic(row.topic)}`;
-          // Rows are sorted date DESC — keep only the first (most recent) per key
-          if (!insightMap.has(key)) {
-            insightMap.set(key, { en: row.reason_en, tr: row.reason_tr });
+          const baseKey = `${row.platform}::${normalizeTopic(row.topic)}`;
+          if (row.country_code === countryCode) {
+            const ckey = `${row.country_code}::${baseKey}`;
+            if (!countryInsightMap.has(ckey)) {
+              countryInsightMap.set(ckey, { en: row.reason_en, tr: row.reason_tr });
+            }
+          }
+          if (!fallbackInsightMap.has(baseKey)) {
+            fallbackInsightMap.set(baseKey, { en: row.reason_en, tr: row.reason_tr });
           }
         }
         mapped = mapped.map((t) => {
-          const found = insightMap.get(`${t.platform}::${normalizeTopic(t.topic)}`);
+          const baseKey = `${t.platform}::${normalizeTopic(t.topic)}`;
+          const found =
+            countryInsightMap.get(`${countryCode}::${baseKey}`) ?? fallbackInsightMap.get(baseKey);
           if (!found) return t;
           return {
             ...t,
