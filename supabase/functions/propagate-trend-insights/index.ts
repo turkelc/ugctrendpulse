@@ -18,7 +18,17 @@ Deno.serve(async (req) => {
       return new Response("Unauthorized", { status: 401 });
     }
 
-    const today = new Date().toISOString().split("T")[0];
+    // Use the latest fetch_date from platform_trends rather than UTC "today",
+    // because daily ingestion may run on a different calendar day than this job.
+    const { data: latestRow, error: latestErr } = await supabase
+      .from("platform_trends")
+      .select("fetch_date")
+      .order("fetch_date", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (latestErr) throw latestErr;
+    const today = latestRow?.fetch_date ?? new Date().toISOString().split("T")[0];
+    console.log(`Propagating insights for date=${today}`);
 
     // 1. Load today's existing insights that actually have a reason.
     const { data: insights, error: insErr } = await supabase
