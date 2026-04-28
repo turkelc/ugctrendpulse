@@ -105,16 +105,16 @@ export default function Index() {
             <img src={trendzoneLogo} alt="TrendZone" className="h-7" style={{ width: 'auto' }} />
             <span className="font-display text-xl font-bold text-gradient">{t("header.title")}</span>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 ml-4 shrink-0">
             <Link
               to="/how-to-use"
-              className="text-sm text-foreground hover:text-primary transition-colors"
+              className="text-sm text-foreground hover:text-primary transition-colors whitespace-nowrap"
             >
               {t("nav.howToUse")}
             </Link>
             <Link
               to="/blog"
-              className="text-sm text-foreground hover:text-primary transition-colors"
+              className="text-sm text-foreground hover:text-primary transition-colors whitespace-nowrap"
             >
               {t("nav.blog")}
             </Link>
