@@ -7,8 +7,14 @@ import { FAQ } from "@/components/FAQ";
 import { useTrends } from "@/hooks/useTrends";
 import { useI18n } from "@/i18n/I18nContext";
 import type { TrendFilters as TrendFiltersType } from "@/types/trends";
-import { Sparkles, Instagram } from "lucide-react";
+import { Sparkles, Instagram, Menu } from "lucide-react";
 import { Link } from "react-router-dom";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import trendzoneLogo from "@/assets/trendzone-logo-final.png";
 import { trackEvent } from "@/lib/analytics";
 
@@ -100,21 +106,21 @@ export default function Index() {
   return (
     <div className="min-h-screen bg-background overflow-x-hidden">
       <header className="border-b border-border/50 bg-card/50 backdrop-blur-sm sticky top-0 z-50">
-        <div className="container flex h-16 items-center justify-between">
-          <div className="flex items-center gap-2">
-            <img src={trendzoneLogo} alt="TrendZone" className="h-7" style={{ width: 'auto' }} />
-            <span className="font-display text-xl font-bold text-gradient">{t("header.title")}</span>
+        <div className="container flex h-16 items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <img src={trendzoneLogo} alt="TrendZone" className="h-7 shrink-0" style={{ width: 'auto' }} />
+            <span className="font-display text-xl font-bold text-gradient truncate">{t("header.title")}</span>
           </div>
-          <div className="flex items-center gap-3 ml-4 shrink-0">
+          <div className="flex items-center gap-3 shrink-0">
             <Link
               to="/how-to-use"
-              className="text-sm text-foreground hover:text-primary transition-colors whitespace-nowrap"
+              className="hidden sm:inline text-sm text-foreground hover:text-primary transition-colors whitespace-nowrap"
             >
               {t("nav.howToUse")}
             </Link>
             <Link
               to="/blog"
-              className="text-sm text-foreground hover:text-primary transition-colors whitespace-nowrap"
+              className="hidden sm:inline text-sm text-foreground hover:text-primary transition-colors whitespace-nowrap"
             >
               {t("nav.blog")}
             </Link>
@@ -128,6 +134,21 @@ export default function Index() {
               <span className="hidden sm:inline">{locale === "tr" ? "Bizi takip et" : "Follow us"}</span>
             </a>
             <LanguageSwitcher />
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild className="sm:hidden">
+                <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Menu">
+                  <Menu className="h-5 w-5" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem asChild>
+                  <Link to="/how-to-use">{t("nav.howToUse")}</Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link to="/blog">{t("nav.blog")}</Link>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
       </header>
