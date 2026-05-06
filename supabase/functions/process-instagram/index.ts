@@ -261,9 +261,14 @@ serve(async (req) => {
         const username = (post.username as string) || null;
         const postUrl = normalizePostUrl((post.post_url as string) || null);
         let imageUrl = (post.image_url as string) || null;
-        // Prefer webhook payload's view_count; fall back to caption parse
+        // Prefer webhook payload's view_count; fall back to caption parse.
+        // Bright Data sends view_count as a small float in millions (e.g. 2.2 = 2.2M),
+        // so scale up when the value looks like a millions-shorthand (< 1000).
         const rawViewCount = post.view_count != null ? Number(post.view_count) : 0;
-        const viewCount = rawViewCount > 0 ? rawViewCount : parseViewCountFromCaption(caption);
+        const normalizedRaw = rawViewCount > 0 && rawViewCount < 1000
+          ? Math.round(rawViewCount * 1_000_000)
+          : Math.round(rawViewCount);
+        const viewCount = normalizedRaw > 0 ? normalizedRaw : parseViewCountFromCaption(caption);
         const hashtags = extractHashtags(caption);
 
         if (imageUrl) {
