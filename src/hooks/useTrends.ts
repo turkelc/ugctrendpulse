@@ -402,7 +402,7 @@ export function useTrends() {
   };
 
   const getLatestPlatformFetchDate = async (
-    platform: "youtube" | "instagram",
+    platform: "youtube" | "instagram" | "tiktok",
     countryCode: string,
     period: number,
   ): Promise<string | null> => {
@@ -418,7 +418,7 @@ export function useTrends() {
   };
 
   const buildLatestPlatformQuery = (
-    platform: "youtube" | "instagram",
+    platform: "youtube" | "instagram" | "tiktok",
     countryCode: string,
     days: number,
     fetchDate: string,
