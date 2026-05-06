@@ -517,8 +517,9 @@ export function useTrends() {
       const days = parseInt(filters.period, 10);
 
       if (filters.platform === "all") {
-        const [ytFetchDate, igFetchDate] = await Promise.all([
+        const [ytFetchDate, ttFetchDate, igFetchDate] = await Promise.all([
           getLatestPlatformFetchDate("youtube", countryCode, days),
+          getLatestPlatformFetchDate("tiktok", countryCode, days),
           getLatestPlatformFetchDate("instagram", countryCode, days),
         ]);
 
@@ -526,21 +527,9 @@ export function useTrends() {
           ? buildLatestPlatformQuery("youtube", countryCode, days, ytFetchDate, filters.industry)
           : Promise.resolve({ data: [] as any[], error: null });
 
-        let ttQuery = supabase
-          .from("platform_trends")
-          .select("*")
-          .eq("platform", "tiktok")
-          .eq("country_code", countryCode)
-          .eq("period", days)
-          .order("rank", { ascending: true })
-          .limit(200);
-        if (filters.industry && filters.industry !== "All Industries" && filters.industry !== "All Categories") {
-          const mergedFrom = Object.entries(CATEGORY_MERGE)
-            .filter(([, v]) => v === filters.industry)
-            .map(([k]) => k);
-          ttQuery = ttQuery.in("category", [filters.industry, ...mergedFrom]);
-        }
-        const ttPromise = ttQuery;
+        const ttPromise = ttFetchDate
+          ? buildLatestPlatformQuery("tiktok", countryCode, days, ttFetchDate, filters.industry)
+          : Promise.resolve({ data: [] as any[], error: null });
 
         const igPromise = igFetchDate
           ? buildLatestPlatformQuery("instagram", countryCode, days, igFetchDate, filters.industry)
@@ -557,7 +546,11 @@ export function useTrends() {
         return;
       }
 
-      if (filters.platform === "youtube" || filters.platform === "instagram") {
+      if (
+        filters.platform === "youtube" ||
+        filters.platform === "instagram" ||
+        filters.platform === "tiktok"
+      ) {
         const latestFetchDate = await getLatestPlatformFetchDate(filters.platform, countryCode, days);
         if (!latestFetchDate) {
           setTrends([]);
