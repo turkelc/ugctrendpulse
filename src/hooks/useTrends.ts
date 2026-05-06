@@ -502,7 +502,10 @@ export function useTrends() {
       const arr = [...dateMap.entries()]
         .map(([date, rank]) => ({ date, rank }))
         .sort((a, b) => a.date.localeCompare(b.date));
-      result.set(key, arr);
+      // Period filter is based on number of distinct fetch_dates with data,
+      // not calendar days. Keep only the most recent `period` distinct dates.
+      const trimmed = arr.length > period ? arr.slice(arr.length - period) : arr;
+      result.set(key, trimmed);
     }
 
     return result;
