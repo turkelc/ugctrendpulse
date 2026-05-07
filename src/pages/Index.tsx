@@ -151,14 +151,13 @@ export default function Index() {
               <Instagram className="h-4 w-4" />
               <span className="hidden sm:inline">{locale === "tr" ? "Bizi takip et" : "Follow us"}</span>
             </a>
-            <Button
-              size="sm"
+            <button
               onClick={() => setSignupOpen(true)}
-              className="bg-black text-primary font-semibold border border-primary/40 hover:bg-black/80 hover:text-primary h-8 px-3"
+              className="flex items-center gap-1.5 text-sm text-primary hover:opacity-80 transition-opacity"
             >
-              <Mail className="h-4 w-4 sm:mr-1.5" />
+              <Mail className="h-4 w-4" />
               <span className="hidden sm:inline">{locale === "tr" ? "Abone ol" : "Subscribe"}</span>
-            </Button>
+            </button>
             <LanguageSwitcher />
             <DropdownMenu>
               <DropdownMenuTrigger asChild className="sm:hidden">
