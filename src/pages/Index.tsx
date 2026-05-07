@@ -4,11 +4,11 @@ import { TrendFilters } from "@/components/TrendFilters";
 import { TrendGrid } from "@/components/TrendGrid";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { FAQ } from "@/components/FAQ";
-import { EmailSignup } from "@/components/EmailSignup";
+import { EmailSignupDialog } from "@/components/EmailSignupDialog";
 import { useTrends } from "@/hooks/useTrends";
 import { useI18n } from "@/i18n/I18nContext";
 import type { TrendFilters as TrendFiltersType } from "@/types/trends";
-import { Sparkles, Instagram, Menu } from "lucide-react";
+import { Sparkles, Instagram, Menu, Mail } from "lucide-react";
 import { Link } from "react-router-dom";
 import {
   DropdownMenu,
@@ -43,6 +43,23 @@ export default function Index() {
   const [hasSearched, setHasSearched] = useState(true);
   const { trends, isLoading, error, analyzeTrends, categories, fetchCategories } = useTrends();
   const [initialLoaded, setInitialLoaded] = useState(false);
+  const [signupOpen, setSignupOpen] = useState(false);
+  const [signupShown, setSignupShown] = useState(false);
+
+  // Auto-open email signup popup after 10 seconds (once per session)
+  useEffect(() => {
+    if (signupShown) return;
+    if (sessionStorage.getItem("email_signup_shown") === "1") {
+      setSignupShown(true);
+      return;
+    }
+    const timer = setTimeout(() => {
+      setSignupOpen(true);
+      setSignupShown(true);
+      sessionStorage.setItem("email_signup_shown", "1");
+    }, 10000);
+    return () => clearTimeout(timer);
+  }, [signupShown]);
 
   // When locale changes, update country accordingly
   useEffect(() => {
@@ -134,6 +151,14 @@ export default function Index() {
               <Instagram className="h-4 w-4" />
               <span className="hidden sm:inline">{locale === "tr" ? "Bizi takip et" : "Follow us"}</span>
             </a>
+            <Button
+              size="sm"
+              onClick={() => setSignupOpen(true)}
+              className="gradient-primary text-primary-foreground font-semibold shadow-glow hover:opacity-90 h-8 px-3"
+            >
+              <Mail className="h-4 w-4 sm:mr-1.5" />
+              <span className="hidden sm:inline">{locale === "tr" ? "Kayıt ol" : "Sign up"}</span>
+            </Button>
             <LanguageSwitcher />
             <DropdownMenu>
               <DropdownMenuTrigger asChild className="sm:hidden">
@@ -201,10 +226,14 @@ export default function Index() {
           />
         </section>
 
-        <EmailSignup country={COUNTRY_MAP[filters.country] || "US"} />
-
         <FAQ />
       </main>
+
+      <EmailSignupDialog
+        open={signupOpen}
+        onOpenChange={setSignupOpen}
+        country={COUNTRY_MAP[filters.country] || "US"}
+      />
 
       <footer className="border-t border-border/50 py-6 mt-12">
         <div className="container flex items-center justify-center gap-4 text-sm text-muted-foreground">
