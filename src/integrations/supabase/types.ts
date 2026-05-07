@@ -59,6 +59,30 @@ export type Database = {
         }
         Relationships: []
       }
+      email_subscribers: {
+        Row: {
+          country: string | null
+          created_at: string
+          email: string
+          id: string
+          language: string | null
+        }
+        Insert: {
+          country?: string | null
+          created_at?: string
+          email: string
+          id?: string
+          language?: string | null
+        }
+        Update: {
+          country?: string | null
+          created_at?: string
+          email?: string
+          id?: string
+          language?: string | null
+        }
+        Relationships: []
+      }
       instagram_reels: {
         Row: {
           category: string | null
