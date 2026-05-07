@@ -105,6 +105,7 @@ export default function Index() {
             const idx = Number((entry.target as HTMLElement).dataset.trendIndex);
             if (!trackedSet.has(idx)) {
               trackedSet.add(idx);
+              (window as any).gtagSendEvent?.();
               trackEvent('card_viewed', { rank: idx + 1 });
             }
           }
