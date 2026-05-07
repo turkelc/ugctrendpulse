@@ -70,7 +70,7 @@ export function EmailSignup({ country }: EmailSignupProps) {
       setErrorMsg(error.code === "23505" ? t.duplicate : t.error);
       return;
     }
-    trackEvent("email_subscribe", { language: locale });
+    trackEvent("email_signup", { language: locale, country: country ?? "" });
     setStatus("success");
     setEmail("");
   };
