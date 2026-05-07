@@ -50,6 +50,21 @@
       gtag('config', 'G-HCFY2KE1L5');
       gtag('config', 'AW-18076644349');
     </script>
+
+    <script>
+      function gtagSendEvent(url) {
+        var callback = function () {
+          if (typeof url === 'string') {
+            window.location = url;
+          }
+        };
+        gtag('event', 'card_viewed', {
+          'event_callback': callback,
+          'event_timeout': 2000,
+        });
+        return false;
+      }
+    </script>
   </head>
 
   <body>
