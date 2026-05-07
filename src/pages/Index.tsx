@@ -154,10 +154,10 @@ export default function Index() {
             <Button
               size="sm"
               onClick={() => setSignupOpen(true)}
-              className="gradient-primary text-primary-foreground font-semibold shadow-glow hover:opacity-90 h-8 px-3"
+              className="bg-black text-primary font-semibold border border-primary/40 hover:bg-black/80 hover:text-primary h-8 px-3"
             >
               <Mail className="h-4 w-4 sm:mr-1.5" />
-              <span className="hidden sm:inline">{locale === "tr" ? "Kayıt ol" : "Sign up"}</span>
+              <span className="hidden sm:inline">{locale === "tr" ? "Abone ol" : "Subscribe"}</span>
             </Button>
             <LanguageSwitcher />
             <DropdownMenu>
