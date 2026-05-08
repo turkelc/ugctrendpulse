@@ -71,6 +71,11 @@ export function EmailSignup({ country }: EmailSignupProps) {
       return;
     }
     trackEvent("email_signup", { method: "email" });
+    (window as any).gtag?.("event", "conversion", {
+      send_to: "AW-18076644349/HmVxCMqmzpkcEP3nzqtD",
+      value: 1.0,
+      currency: "ILS",
+    });
     setStatus("success");
     setEmail("");
   };
