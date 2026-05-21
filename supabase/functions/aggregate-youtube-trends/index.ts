@@ -95,7 +95,9 @@ const HARD_BLACKLIST = new Set([
   // Turkish TV/media channels and generic terms
   "show tv","kanald","tv8","star","now","röportaj","belgeseli","ikinci","durum","dinle",
   // Content/production terms
-  "bölüm","sezon","yeni","video","izle","full","official","hd","ft","feat","prod","mix","cover","live","tour","vs","ep","pt"
+  "bölüm","sezon","yeni","video","izle","full","official","hd","ft","feat","prod","mix","cover","live","tour","vs","ep","pt",
+  // Low-quality phrase spam
+  "watching thank","por favor comparte"
 ]);
 
 const SOFT_BLACKLIST = new Set([
