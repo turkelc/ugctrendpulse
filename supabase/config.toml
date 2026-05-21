@@ -23,3 +23,6 @@ verify_jwt = false
 
 [functions.fetch-instagram-trends]
 verify_jwt = false
+
+[functions.aggregate-instagram-trends]
+verify_jwt = false
