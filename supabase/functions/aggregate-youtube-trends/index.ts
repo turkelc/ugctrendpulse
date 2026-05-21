@@ -249,9 +249,15 @@ function extractNgramsFromVideo(item: any, includeDescription = false, countryCo
   const hasTags = item.tags && Array.isArray(item.tags) && item.tags.length > 0;
 
   if (hasTags) {
-    // Tags available → use tags as keywords, no title
-    const tagText = item.tags.join(" ");
-    return extractNgrams(tagText, countryCode, true);
+    // Tags available → extract n-grams per-tag so bigrams only form within a tag
+    // (joining tags with " " would create artificial bigrams across unrelated tags
+    // and bypass the unigram context filter)
+    const out: string[] = [];
+    for (const tag of item.tags) {
+      if (typeof tag !== "string" || !tag.trim()) continue;
+      out.push(...extractNgrams(tag, countryCode, true));
+    }
+    return out;
   } else {
     // No tags → extract bigrams + trigrams from title only (no unigrams - too noisy)
     const parts: string[] = [];
