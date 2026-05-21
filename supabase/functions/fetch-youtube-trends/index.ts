@@ -257,98 +257,94 @@ serve(async (req) => {
       for (const country of COUNTRIES) {
         if (quotaExhausted) break;
         const lang = RELEVANCE_LANG[country] || "en";
-        for (const catId of CATEGORY_IDS) {
-          if (quotaExhausted) break;
-          const catName = CATEGORY_MAP[catId] || catId;
-          let videoIds: string[] = [];
-          let items: any[] = [];
+        let videoIds: string[] = [];
+        let items: any[] = [];
 
-          // 1) search call — 100 quota
-          const searchUrl =
-            `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&order=viewCount` +
-            `&publishedAfter=${encodeURIComponent(phase1SevenDaysAgo)}` +
-            `&regionCode=${country}&videoCategoryId=${catId}` +
-            `&relevanceLanguage=${lang}&maxResults=50&key=${YOUTUBE_API_KEY}`;
+        // 1) Single search call per country — 100 quota
+        const searchUrl =
+          `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&order=viewCount` +
+          `&publishedAfter=${encodeURIComponent(phase1SevenDaysAgo)}` +
+          `&regionCode=${country}` +
+          `&relevanceLanguage=${lang}&maxResults=50&key=${YOUTUBE_API_KEY}`;
 
-          try {
-            const resp = await fetch(searchUrl);
-            quotaUsed += 100;
-            if (!resp.ok) {
-              const errText = await resp.text();
-              if (resp.status === 403 && errText.includes("quota")) {
-                console.error("Quota exhausted in Phase 1");
-                quotaExhausted = true;
-              } else {
-                console.error(`Search error ${country}/${catName}: ${resp.status} ${errText.slice(0, 200)}`);
-              }
+        try {
+          const resp = await fetch(searchUrl);
+          quotaUsed += 100;
+          if (!resp.ok) {
+            const errText = await resp.text();
+            if (resp.status === 403 && errText.includes("quota")) {
+              console.error("Quota exhausted in Phase 1");
+              quotaExhausted = true;
             } else {
-              const data = await resp.json();
-              videoIds = (data.items || [])
-                .map((it: any) => it.id?.videoId)
-                .filter(Boolean);
+              console.error(`Search error ${country}: ${resp.status} ${errText.slice(0, 200)}`);
             }
-          } catch (e: any) {
-            console.error(`Search fetch error ${country}/${catName}:`, e?.message);
+          } else {
+            const data = await resp.json();
+            videoIds = (data.items || [])
+              .map((it: any) => it.id?.videoId)
+              .filter(Boolean);
           }
-
-          // 2) videos?part=snippet,statistics — 1 quota per batch of up to 50
-          if (videoIds.length > 0 && !quotaExhausted) {
-            for (let i = 0; i < videoIds.length; i += 50) {
-              const batchIds = videoIds.slice(i, i + 50);
-              try {
-                const detResp = await fetch(
-                  `https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics&id=${batchIds.join(",")}&key=${YOUTUBE_API_KEY}`,
-                );
-                quotaUsed++;
-                if (!detResp.ok) {
-                  const errText = await detResp.text();
-                  if (detResp.status === 403 && errText.includes("quota")) {
-                    quotaExhausted = true;
-                    break;
-                  }
-                  console.error(`Videos detail error ${country}/${catName}: ${detResp.status}`);
-                  continue;
-                }
-                const detData = await detResp.json();
-                for (const it of (detData.items || [])) items.push(it);
-              } catch (e: any) {
-                console.error(`Videos detail fetch error ${country}/${catName}:`, e?.message);
-              }
-            }
-          }
-
-          if (items.length > 0) {
-            console.log(`P1 ${country}/${catName}: ${items.length} videos (search_recent)`);
-
-            const rawRows = items.map((item: any) => ({
-              video_id: item.id,
-              title: item.snippet?.title || "",
-              description: item.snippet?.description || "",
-              channel_title: item.snippet?.channelTitle || "",
-              channel_id: item.snippet?.channelId || null,
-              category_id: item.snippet?.categoryId || "",
-              tags: item.snippet?.tags || [],
-              view_count: parseInt(item.statistics?.viewCount || "0", 10),
-              like_count: parseInt(item.statistics?.likeCount || "0", 10),
-              comment_count: parseInt(item.statistics?.commentCount || "0", 10),
-              thumbnail_url: item.snippet?.thumbnails?.high?.url || item.snippet?.thumbnails?.default?.url || "",
-              country_code: country,
-              published_at: item.snippet?.publishedAt || null,
-              fetch_date: today,
-              source: "search_recent",
-            }));
-
-            for (let i = 0; i < rawRows.length; i += 25) {
-              const batch = rawRows.slice(i, i + 25);
-              const { error } = await supabase
-                .from("youtube_trends_raw")
-                .upsert(batch, { onConflict: "video_id,fetch_date" });
-              if (error) console.error(`Upsert error ${country}/${catName}:`, error.message);
-            }
-          }
-
-          phase1Summary.push({ country_code: country, category: catName, videos: items.length });
+        } catch (e: any) {
+          console.error(`Search fetch error ${country}:`, e?.message);
         }
+
+        // 2) videos?part=snippet,statistics — 1 quota per batch of up to 50
+        if (videoIds.length > 0 && !quotaExhausted) {
+          for (let i = 0; i < videoIds.length; i += 50) {
+            const batchIds = videoIds.slice(i, i + 50);
+            try {
+              const detResp = await fetch(
+                `https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics&id=${batchIds.join(",")}&key=${YOUTUBE_API_KEY}`,
+              );
+              quotaUsed++;
+              if (!detResp.ok) {
+                const errText = await detResp.text();
+                if (detResp.status === 403 && errText.includes("quota")) {
+                  quotaExhausted = true;
+                  break;
+                }
+                console.error(`Videos detail error ${country}: ${detResp.status}`);
+                continue;
+              }
+              const detData = await detResp.json();
+              for (const it of (detData.items || [])) items.push(it);
+            } catch (e: any) {
+              console.error(`Videos detail fetch error ${country}:`, e?.message);
+            }
+          }
+        }
+
+        if (items.length > 0) {
+          console.log(`P1 ${country}: ${items.length} videos (search_recent)`);
+
+          const rawRows = items.map((item: any) => ({
+            video_id: item.id,
+            title: item.snippet?.title || "",
+            description: item.snippet?.description || "",
+            channel_title: item.snippet?.channelTitle || "",
+            channel_id: item.snippet?.channelId || null,
+            category_id: item.snippet?.categoryId || "",
+            tags: item.snippet?.tags || [],
+            view_count: parseInt(item.statistics?.viewCount || "0", 10),
+            like_count: parseInt(item.statistics?.likeCount || "0", 10),
+            comment_count: parseInt(item.statistics?.commentCount || "0", 10),
+            thumbnail_url: item.snippet?.thumbnails?.high?.url || item.snippet?.thumbnails?.default?.url || "",
+            country_code: country,
+            published_at: item.snippet?.publishedAt || null,
+            fetch_date: today,
+            source: "search_recent",
+          }));
+
+          for (let i = 0; i < rawRows.length; i += 25) {
+            const batch = rawRows.slice(i, i + 25);
+            const { error } = await supabase
+              .from("youtube_trends_raw")
+              .upsert(batch, { onConflict: "video_id,fetch_date" });
+            if (error) console.error(`Upsert error ${country}:`, error.message);
+          }
+        }
+
+        phase1Summary.push({ country_code: country, videos: items.length });
       }
     } else {
       console.log("=== PHASE 1: SKIPPED ===");
