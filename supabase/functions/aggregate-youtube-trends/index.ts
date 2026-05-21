@@ -467,7 +467,8 @@ serve(async (req) => {
         const filteredKws = [...kwCount.entries()]
           .filter(([kw, count]) => {
             const wordCount = kw.split(" ").length;
-            const minVideos = wordCount === 1 ? 25 : wordCount === 2 ? 8 : 4;
+            const unigramMin = country === "US" ? 40 : 25;
+            const minVideos = wordCount === 1 ? unigramMin : wordCount === 2 ? 8 : 4;
             if (count < minVideos) return false;
             if (subsumed.has(kw)) return false;
 
