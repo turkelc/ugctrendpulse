@@ -1,0 +1,210 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+};
+
+const BLACKLIST = new Set([
+  "fyp", "foryou", "foryoupage", "viral", "trending", "reels", "explore",
+  "repost", "follow", "like", "video", "instagram", "kesfet", "sonrepost",
+  "instagramreels", "tiktokviral", "fypシ", "goviral", "share", "comment",
+  "fy", "parati", "paravoce",
+]);
+
+const PERIOD_CONFIG: Record<number, { scrapedDays: number; takenDays: number; minReels: number }> = {
+  7: { scrapedDays: 8, takenDays: 60, minReels: 2 },
+  14: { scrapedDays: 15, takenDays: 90, minReels: 3 },
+  30: { scrapedDays: 31, takenDays: 180, minReels: 5 },
+};
+
+function normalizeTag(raw: any): string | null {
+  if (raw == null) return null;
+  let s = String(raw).trim();
+  if (!s) return null;
+  if (s.startsWith("#")) s = s.slice(1);
+  s = s.trim().toLowerCase();
+  if (!s || BLACKLIST.has(s)) return null;
+  return s;
+}
+
+function extractTags(hashtags: any, captionText: any): string[] {
+  const tags = new Set<string>();
+  if (Array.isArray(hashtags)) {
+    for (const h of hashtags) {
+      const t = normalizeTag(typeof h === "string" ? h : h?.name ?? h?.hashtag ?? h?.tag);
+      if (t) tags.add(t);
+    }
+  }
+  if (typeof captionText === "string") {
+    const matches = captionText.match(/#[\p{L}\p{N}_]+/gu);
+    if (matches) for (const m of matches) {
+      const t = normalizeTag(m);
+      if (t) tags.add(t);
+    }
+  }
+  return [...tags];
+}
+
+async function fetchReels(supabase: any, scrapedDays: number, takenDays: number) {
+  const scrapedSince = new Date(Date.now() - scrapedDays * 86400_000).toISOString();
+  const takenSince = new Date(Date.now() - takenDays * 86400_000).toISOString();
+  const all: any[] = [];
+  const pageSize = 1000;
+  let from = 0;
+  while (true) {
+    const { data, error } = await supabase
+      .from("instagram_reels_raw")
+      .select("reel_id, query_lang, query_category, hashtags, caption_text, ig_play_count, share_count")
+      .gt("ig_play_count", 0)
+      .gte("scraped_at", scrapedSince)
+      .gte("taken_at", takenSince)
+      .range(from, from + pageSize - 1);
+    if (error) throw error;
+    if (!data || data.length === 0) break;
+    all.push(...data);
+    if (data.length < pageSize) break;
+    from += pageSize;
+  }
+  return all;
+}
+
+async function aggregateForPeriod(supabase: any, period: number) {
+  const cfg = PERIOD_CONFIG[period];
+  const reels = await fetchReels(supabase, cfg.scrapedDays, cfg.takenDays);
+
+  // Per lang -> tag -> stats
+  type Stat = {
+    reelIds: Set<string>;
+    plays: number;
+    shares: number;
+    catCounts: Record<string, number>;
+  };
+  const byLang: Record<string, Map<string, Stat>> = { US: new Map(), TR: new Map() };
+
+  for (const r of reels) {
+    const lang = r.query_lang === "TR" ? "TR" : r.query_lang === "US" ? "US" : null;
+    if (!lang) continue;
+    const tags = extractTags(r.hashtags, r.caption_text);
+    if (tags.length === 0) continue;
+    const plays = Number(r.ig_play_count) || 0;
+    const shares = Number(r.share_count) || 0;
+    const cat = r.query_category || "Uncategorized";
+    const map = byLang[lang];
+    for (const tag of tags) {
+      let s = map.get(tag);
+      if (!s) {
+        s = { reelIds: new Set(), plays: 0, shares: 0, catCounts: {} };
+        map.set(tag, s);
+      }
+      if (s.reelIds.has(r.reel_id)) continue;
+      s.reelIds.add(r.reel_id);
+      s.plays += plays;
+      s.shares += shares;
+      s.catCounts[cat] = (s.catCounts[cat] || 0) + 1;
+    }
+  }
+
+  // Previous fetch_date per country to compute is_new
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const prevTopics: Record<string, Set<string>> = { US: new Set(), TR: new Set() };
+  for (const country of ["US", "TR"]) {
+    const { data: prevDateRow } = await supabase
+      .from("platform_trends")
+      .select("fetch_date")
+      .eq("platform", "instagram")
+      .eq("country_code", country)
+      .eq("period", period)
+      .lt("fetch_date", todayIso)
+      .order("fetch_date", { ascending: false })
+      .limit(1);
+    const prevDate = prevDateRow?.[0]?.fetch_date;
+    if (!prevDate) continue;
+    const { data: prev } = await supabase
+      .from("platform_trends")
+      .select("topic")
+      .eq("platform", "instagram")
+      .eq("country_code", country)
+      .eq("period", period)
+      .eq("fetch_date", prevDate);
+    for (const p of prev || []) prevTopics[country].add(p.topic);
+  }
+
+  const rows: any[] = [];
+  const counts: Record<string, number> = { US: 0, TR: 0 };
+
+  for (const lang of ["US", "TR"] as const) {
+    const country = lang;
+    const entries: any[] = [];
+    for (const [tag, s] of byLang[lang]) {
+      const reelCount = s.reelIds.size;
+      if (reelCount < cfg.minReels) continue;
+      const score = reelCount * Math.log10(s.plays + s.shares + 1);
+      const topCat = Object.entries(s.catCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || "Uncategorized";
+      entries.push({ tag, reelCount, plays: s.plays, shares: s.shares, score, category: topCat });
+    }
+    entries.sort((a, b) => b.score - a.score);
+    entries.forEach((e, idx) => {
+      rows.push({
+        platform: "instagram",
+        country_code: country,
+        period,
+        fetch_date: todayIso,
+        topic: e.tag,
+        category: e.category,
+        rank: idx + 1,
+        video_count: e.reelCount,
+        view_count: e.plays,
+        engagement_count: e.shares,
+        is_new: !prevTopics[country].has(e.tag),
+      });
+    });
+    counts[lang] = entries.length;
+  }
+
+  if (rows.length > 0) {
+    // Chunk upserts
+    const chunk = 500;
+    for (let i = 0; i < rows.length; i += chunk) {
+      const { error } = await supabase
+        .from("platform_trends")
+        .upsert(rows.slice(i, i + chunk), {
+          onConflict: "platform,country_code,topic,category,period,fetch_date",
+        });
+      if (error) throw error;
+    }
+  }
+
+  console.log(`[period=${period}] reels=${reels.length} US topics=${counts.US} TR topics=${counts.TR}`);
+  return { period, reels: reels.length, us_topics: counts.US, tr_topics: counts.TR };
+}
+
+serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  try {
+    const supabase = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+    );
+
+    let body: any = {};
+    try { body = await req.json(); } catch { /* */ }
+    const periods: number[] = Array.isArray(body?.periods) && body.periods.length > 0
+      ? body.periods.filter((p: any) => [7, 14, 30].includes(Number(p))).map(Number)
+      : [7, 14, 30];
+
+    const results = [];
+    for (const p of periods) results.push(await aggregateForPeriod(supabase, p));
+
+    return new Response(JSON.stringify({ success: true, results }), {
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  } catch (error) {
+    console.error("Error:", error);
+    return new Response(
+      JSON.stringify({ error: error instanceof Error ? error.message : "Unknown error" }),
+      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+    );
+  }
+});
