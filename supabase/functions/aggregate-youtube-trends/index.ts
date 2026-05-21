@@ -461,7 +461,7 @@ serve(async (req) => {
         const filteredKws = [...kwCount.entries()]
           .filter(([kw, count]) => {
             const wordCount = kw.split(" ").length;
-            const minVideos = wordCount === 1 ? 15 : wordCount === 2 ? 5 : 3;
+            const minVideos = wordCount === 1 ? 25 : wordCount === 2 ? 8 : 4;
             if (count < minVideos) return false;
             if (subsumed.has(kw)) return false;
 
@@ -482,6 +482,16 @@ serve(async (req) => {
                 properNoun++;
                 return false;
               }
+
+              // Unigram context filter: require at least one bi/trigram containing this unigram with >=4 videos
+              let hasContext = false;
+              for (const [otherKw, otherCount] of kwCount) {
+                if (otherCount < 4) continue;
+                const otherWords = otherKw.split(" ");
+                if (otherWords.length < 2) continue;
+                if (otherWords.includes(kw)) { hasContext = true; break; }
+              }
+              if (!hasContext) return false;
             } else {
               if (words.some(w => HARD_BLACKLIST.has(w))) { blacklisted++; return false; }
               for (const bl of HARD_BLACKLIST) {
