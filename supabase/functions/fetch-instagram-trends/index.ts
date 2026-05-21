@@ -1,0 +1,236 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+};
+
+const KEYWORDS: { query: string; category: string; lang: "US" | "TR" }[] = [
+  // Apparel & Accessories
+  { query: "fashion", category: "Apparel & Accessories", lang: "US" },
+  { query: "ootd", category: "Apparel & Accessories", lang: "US" },
+  { query: "streetwear", category: "Apparel & Accessories", lang: "US" },
+  { query: "moda", category: "Apparel & Accessories", lang: "TR" },
+  { query: "kombin", category: "Apparel & Accessories", lang: "TR" },
+  { query: "sokakmodasi", category: "Apparel & Accessories", lang: "TR" },
+  // Beauty & Personal Care
+  { query: "skincare", category: "Beauty & Personal Care", lang: "US" },
+  { query: "makeup", category: "Beauty & Personal Care", lang: "US" },
+  { query: "grwm", category: "Beauty & Personal Care", lang: "US" },
+  { query: "ciltbakimi", category: "Beauty & Personal Care", lang: "TR" },
+  { query: "makyaj", category: "Beauty & Personal Care", lang: "TR" },
+  { query: "guzellik", category: "Beauty & Personal Care", lang: "TR" },
+  // Pets & Animals
+  { query: "pets", category: "Pets & Animals", lang: "US" },
+  { query: "dogs", category: "Pets & Animals", lang: "US" },
+  { query: "cats", category: "Pets & Animals", lang: "US" },
+  { query: "kedi", category: "Pets & Animals", lang: "TR" },
+  { query: "kopek", category: "Pets & Animals", lang: "TR" },
+  { query: "evcilhayvan", category: "Pets & Animals", lang: "TR" },
+  // Gaming
+  { query: "gaming", category: "Gaming", lang: "US" },
+  { query: "minecraft", category: "Gaming", lang: "US" },
+  { query: "fortnite", category: "Gaming", lang: "US" },
+  { query: "oyun", category: "Gaming", lang: "TR" },
+  { query: "mobiloyun", category: "Gaming", lang: "TR" },
+  { query: "yayinci", category: "Gaming", lang: "TR" },
+  // Entertainment
+  { query: "netflix", category: "Entertainment", lang: "US" },
+  { query: "celebrity", category: "Entertainment", lang: "US" },
+  { query: "drama", category: "Entertainment", lang: "US" },
+  { query: "dizi", category: "Entertainment", lang: "TR" },
+  { query: "sinema", category: "Entertainment", lang: "TR" },
+  { query: "magazin", category: "Entertainment", lang: "TR" },
+  // Food & Beverage
+  { query: "food", category: "Food & Beverage", lang: "US" },
+  { query: "recipe", category: "Food & Beverage", lang: "US" },
+  { query: "cooking", category: "Food & Beverage", lang: "US" },
+  { query: "yemek", category: "Food & Beverage", lang: "TR" },
+  { query: "tarif", category: "Food & Beverage", lang: "TR" },
+  { query: "kahve", category: "Food & Beverage", lang: "TR" },
+  // Music
+  { query: "music", category: "Music", lang: "US" },
+  { query: "newmusic", category: "Music", lang: "US" },
+  { query: "concert", category: "Music", lang: "US" },
+  { query: "muzik", category: "Music", lang: "TR" },
+  { query: "sarki", category: "Music", lang: "TR" },
+  { query: "konser", category: "Music", lang: "TR" },
+  // Travel & Events
+  { query: "travel", category: "Travel & Events", lang: "US" },
+  { query: "vacation", category: "Travel & Events", lang: "US" },
+  { query: "adventure", category: "Travel & Events", lang: "US" },
+  { query: "seyahat", category: "Travel & Events", lang: "TR" },
+  { query: "tatil", category: "Travel & Events", lang: "TR" },
+  { query: "gezi", category: "Travel & Events", lang: "TR" },
+  // Sports
+  { query: "sports", category: "Sports", lang: "US" },
+  { query: "football", category: "Sports", lang: "US" },
+  { query: "basketball", category: "Sports", lang: "US" },
+  { query: "fitness", category: "Sports", lang: "US" },
+  { query: "gym", category: "Sports", lang: "US" },
+  { query: "nba", category: "Sports", lang: "US" },
+  { query: "spor", category: "Sports", lang: "TR" },
+  { query: "futbol", category: "Sports", lang: "TR" },
+  // Autos & Vehicles
+  { query: "cars", category: "Autos & Vehicles", lang: "US" },
+  { query: "supercars", category: "Autos & Vehicles", lang: "US" },
+  { query: "motorcycle", category: "Autos & Vehicles", lang: "US" },
+  { query: "araba", category: "Autos & Vehicles", lang: "TR" },
+  { query: "otomobil", category: "Autos & Vehicles", lang: "TR" },
+  { query: "motorsiklet", category: "Autos & Vehicles", lang: "TR" },
+  // Education
+  { query: "study", category: "Education", lang: "US" },
+  { query: "didyouknow", category: "Education", lang: "US" },
+  { query: "college", category: "Education", lang: "US" },
+  { query: "school", category: "Education", lang: "US" },
+  { query: "egitim", category: "Education", lang: "TR" },
+  { query: "bilgi", category: "Education", lang: "TR" },
+  { query: "okul", category: "Education", lang: "TR" },
+  // How-to & Style
+  { query: "diy", category: "How-to & Style", lang: "US" },
+  { query: "interiordesign", category: "How-to & Style", lang: "US" },
+  { query: "satisfying", category: "How-to & Style", lang: "US" },
+  { query: "kendinyap", category: "How-to & Style", lang: "TR" },
+  { query: "evdekorasyon", category: "How-to & Style", lang: "TR" },
+  { query: "dekorasyon", category: "How-to & Style", lang: "TR" },
+  // People & Blogs
+  { query: "vlog", category: "People & Blogs", lang: "US" },
+  { query: "aesthetic", category: "People & Blogs", lang: "US" },
+  { query: "motivation", category: "People & Blogs", lang: "US" },
+  { query: "gunluk", category: "People & Blogs", lang: "TR" },
+  { query: "yasam", category: "People & Blogs", lang: "TR" },
+  { query: "ilham", category: "People & Blogs", lang: "TR" },
+  // Science & Technology
+  { query: "tech", category: "Science & Technology", lang: "US" },
+  { query: "ai", category: "Science & Technology", lang: "US" },
+  { query: "science", category: "Science & Technology", lang: "US" },
+  { query: "startup", category: "Science & Technology", lang: "US" },
+  { query: "teknoloji", category: "Science & Technology", lang: "TR" },
+  { query: "yapayzeka", category: "Science & Technology", lang: "TR" },
+  { query: "girisim", category: "Science & Technology", lang: "TR" },
+  { query: "bilim", category: "Science & Technology", lang: "TR" },
+];
+
+function getField(obj: any, path: string): any {
+  return path.split(".").reduce((acc, k) => (acc == null ? acc : acc[k]), obj);
+}
+
+function firstOf(obj: any, paths: string[]): any {
+  for (const p of paths) {
+    const v = getField(obj, p);
+    if (v !== undefined && v !== null) return v;
+  }
+  return null;
+}
+
+function toTimestamp(v: any): string | null {
+  if (v == null) return null;
+  if (typeof v === "number") {
+    const ms = v < 1e12 ? v * 1000 : v;
+    return new Date(ms).toISOString();
+  }
+  const d = new Date(v);
+  return isNaN(d.getTime()) ? null : d.toISOString();
+}
+
+async function runActor(query: string, token: string): Promise<any[]> {
+  const url = `https://api.apify.com/v2/acts/data-slayer~instagram-search-reels/run-sync-get-dataset-items?token=${encodeURIComponent(token)}`;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 60_000);
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ query, maxPages: 1 }),
+      signal: controller.signal,
+    });
+    if (!res.ok) {
+      const text = await res.text();
+      throw new Error(`Apify ${res.status}: ${text.slice(0, 200)}`);
+    }
+    const data = await res.json();
+    return Array.isArray(data) ? data : [];
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+
+  try {
+    const apifyToken = Deno.env.get("APIFY_API_KEY") ?? Deno.env.get("APIFY_TOKEN");
+    if (!apifyToken) throw new Error("APIFY_API_KEY not configured");
+
+    const supabase = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+    );
+
+    const summary: Record<string, number> = {};
+    let totalInserted = 0;
+    let totalErrors = 0;
+
+    for (const kw of KEYWORDS) {
+      try {
+        const items = await runActor(kw.query, apifyToken);
+        const rows = items
+          .map((it: any) => {
+            const reelId = firstOf(it, ["id", "pk", "code"]);
+            if (!reelId) return null;
+            const hashtagsRaw = firstOf(it, ["caption.hashtags", "hashtags"]);
+            return {
+              reel_id: String(reelId),
+              query_keyword: kw.query,
+              query_category: kw.category,
+              query_lang: kw.lang,
+              taken_at: toTimestamp(firstOf(it, ["taken_at_date", "taken_at"])),
+              ig_play_count: firstOf(it, ["ig_play_count", "play_count", "video_view_count"]) ?? null,
+              like_count: firstOf(it, ["like_count"]) ?? null,
+              share_count: firstOf(it, ["share_count", "reshare_count"]) ?? null,
+              comment_count: firstOf(it, ["comment_count"]) ?? null,
+              hashtags: Array.isArray(hashtagsRaw) ? hashtagsRaw : null,
+              caption_text: firstOf(it, ["caption.text", "caption_text", "caption"]) ?? null,
+              username: firstOf(it, ["user.username", "username", "owner.username"]) ?? null,
+              thumbnail_url: firstOf(it, ["thumbnail_url", "display_url", "image_url"]) ?? null,
+              video_url: firstOf(it, ["video_url", "video_versions.0.url"]) ?? null,
+              scraped_at: new Date().toISOString(),
+            };
+          })
+          .filter((r: any) => r !== null);
+
+        if (rows.length > 0) {
+          const { error } = await supabase
+            .from("instagram_reels_raw")
+            .upsert(rows, { onConflict: "reel_id" });
+          if (error) throw error;
+        }
+        summary[kw.query] = rows.length;
+        totalInserted += rows.length;
+        console.log(`[${kw.lang}] ${kw.query} (${kw.category}): ${rows.length} reels`);
+      } catch (e) {
+        totalErrors++;
+        summary[kw.query] = -1;
+        console.error(`[${kw.lang}] ${kw.query} FAILED:`, e instanceof Error ? e.message : e);
+      }
+    }
+
+    return new Response(
+      JSON.stringify({
+        success: true,
+        total_inserted: totalInserted,
+        errors: totalErrors,
+        keywords_processed: KEYWORDS.length,
+        per_keyword: summary,
+      }),
+      { headers: { ...corsHeaders, "Content-Type": "application/json" } },
+    );
+  } catch (error) {
+    console.error("Error:", error);
+    return new Response(
+      JSON.stringify({ error: error instanceof Error ? error.message : "Unknown error" }),
+      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+    );
+  }
+});
