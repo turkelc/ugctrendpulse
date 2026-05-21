@@ -172,9 +172,17 @@ serve(async (req) => {
     try { body = await req.json(); } catch { /* no body */ }
     const testMode = body?.testMode === true;
     const filterKw: string[] | null = Array.isArray(body?.keywords) ? body.keywords : null;
-    const keywordsToRun = filterKw
+    const batchSize = Number.isFinite(body?.batchSize) && body.batchSize > 0 ? Math.floor(body.batchSize) : 10;
+    const batchIndex = Number.isFinite(body?.batchIndex) && body.batchIndex >= 0 ? Math.floor(body.batchIndex) : null;
+
+    let keywordsToRun = filterKw
       ? KEYWORDS.filter((k) => filterKw.includes(k.query))
       : KEYWORDS;
+
+    if (batchIndex !== null) {
+      const start = batchIndex * batchSize;
+      keywordsToRun = keywordsToRun.slice(start, start + batchSize);
+    }
 
     const summary: Record<string, number> = {};
     let totalInserted = 0;
@@ -231,6 +239,9 @@ serve(async (req) => {
         total_inserted: totalInserted,
         errors: totalErrors,
         keywords_processed: keywordsToRun.length,
+        batch_index: batchIndex,
+        batch_size: batchSize,
+        total_batches: Math.ceil(KEYWORDS.length / batchSize),
         per_keyword: summary,
       }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } },
