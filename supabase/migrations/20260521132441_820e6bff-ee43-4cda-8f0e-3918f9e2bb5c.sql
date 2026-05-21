@@ -1,0 +1,1 @@
+ALTER TABLE public.youtube_trends_raw ADD COLUMN IF NOT EXISTS source text DEFAULT 'mostPopular';

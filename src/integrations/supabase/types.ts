@@ -453,6 +453,7 @@ export type Database = {
           id: string
           like_count: number | null
           published_at: string | null
+          source: string | null
           tags: Json | null
           thumbnail_url: string | null
           title: string
@@ -471,6 +472,7 @@ export type Database = {
           id?: string
           like_count?: number | null
           published_at?: string | null
+          source?: string | null
           tags?: Json | null
           thumbnail_url?: string | null
           title: string
@@ -489,6 +491,7 @@ export type Database = {
           id?: string
           like_count?: number | null
           published_at?: string | null
+          source?: string | null
           tags?: Json | null
           thumbnail_url?: string | null
           title?: string
