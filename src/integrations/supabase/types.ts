@@ -128,6 +128,63 @@ export type Database = {
         }
         Relationships: []
       }
+      instagram_reels_raw: {
+        Row: {
+          caption_text: string | null
+          comment_count: number | null
+          hashtags: Json | null
+          id: string
+          ig_play_count: number | null
+          like_count: number | null
+          query_category: string | null
+          query_keyword: string | null
+          query_lang: string | null
+          reel_id: string
+          scraped_at: string
+          share_count: number | null
+          taken_at: string | null
+          thumbnail_url: string | null
+          username: string | null
+          video_url: string | null
+        }
+        Insert: {
+          caption_text?: string | null
+          comment_count?: number | null
+          hashtags?: Json | null
+          id?: string
+          ig_play_count?: number | null
+          like_count?: number | null
+          query_category?: string | null
+          query_keyword?: string | null
+          query_lang?: string | null
+          reel_id: string
+          scraped_at?: string
+          share_count?: number | null
+          taken_at?: string | null
+          thumbnail_url?: string | null
+          username?: string | null
+          video_url?: string | null
+        }
+        Update: {
+          caption_text?: string | null
+          comment_count?: number | null
+          hashtags?: Json | null
+          id?: string
+          ig_play_count?: number | null
+          like_count?: number | null
+          query_category?: string | null
+          query_keyword?: string | null
+          query_lang?: string | null
+          reel_id?: string
+          scraped_at?: string
+          share_count?: number | null
+          taken_at?: string | null
+          thumbnail_url?: string | null
+          username?: string | null
+          video_url?: string | null
+        }
+        Relationships: []
+      }
       instagram_trends: {
         Row: {
           category: string | null

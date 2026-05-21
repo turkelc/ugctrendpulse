@@ -20,3 +20,6 @@ verify_jwt = false
 
 [functions.propagate-trend-insights]
 verify_jwt = false
+
+[functions.fetch-instagram-trends]
+verify_jwt = false
