@@ -168,11 +168,19 @@ serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
 
+    let body: any = {};
+    try { body = await req.json(); } catch { /* no body */ }
+    const testMode = body?.testMode === true;
+    const filterKw: string[] | null = Array.isArray(body?.keywords) ? body.keywords : null;
+    const keywordsToRun = filterKw
+      ? KEYWORDS.filter((k) => filterKw.includes(k.query))
+      : KEYWORDS;
+
     const summary: Record<string, number> = {};
     let totalInserted = 0;
     let totalErrors = 0;
 
-    for (const kw of KEYWORDS) {
+    for (const kw of keywordsToRun) {
       try {
         const items = await runActor(kw.query, apifyToken);
         const rows = items
@@ -200,7 +208,7 @@ serve(async (req) => {
           })
           .filter((r: any) => r !== null);
 
-        if (rows.length > 0) {
+        if (rows.length > 0 && !testMode) {
           const { error } = await supabase
             .from("instagram_reels_raw")
             .upsert(rows, { onConflict: "reel_id" });
@@ -219,9 +227,10 @@ serve(async (req) => {
     return new Response(
       JSON.stringify({
         success: true,
+        test_mode: testMode,
         total_inserted: totalInserted,
         errors: totalErrors,
-        keywords_processed: KEYWORDS.length,
+        keywords_processed: keywordsToRun.length,
         per_keyword: summary,
       }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } },
