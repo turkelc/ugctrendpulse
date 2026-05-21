@@ -72,7 +72,15 @@ async function fetchReels(supabase: any, scrapedDays: number, takenDays: number)
 
 async function aggregateForPeriod(supabase: any, period: number) {
   const cfg = PERIOD_CONFIG[period];
-  const reels = await fetchReels(supabase, cfg.scrapedDays, cfg.takenDays);
+  const rawReels = await fetchReels(supabase, cfg.scrapedDays, cfg.takenDays);
+
+  // Deduplicate by reel_id — same reel can appear from multiple keyword fetches.
+  const uniqueReels = new Map<string, any>();
+  for (const r of rawReels) {
+    if (!r.reel_id) continue;
+    if (!uniqueReels.has(r.reel_id)) uniqueReels.set(r.reel_id, r);
+  }
+  const reels = [...uniqueReels.values()];
 
   // Per lang -> tag -> stats
   type Stat = {
@@ -106,9 +114,11 @@ async function aggregateForPeriod(supabase: any, period: number) {
     }
   }
 
-  // Previous fetch_date per country to compute is_new
+  // Previous fetch_date per country to compute is_new.
+  // If no prior instagram fetch exists at all for this period+country, every topic is_new=true.
   const todayIso = new Date().toISOString().slice(0, 10);
   const prevTopics: Record<string, Set<string>> = { US: new Set(), TR: new Set() };
+  const hasPrev: Record<string, boolean> = { US: false, TR: false };
   for (const country of ["US", "TR"]) {
     const { data: prevDateRow } = await supabase
       .from("platform_trends")
@@ -121,6 +131,7 @@ async function aggregateForPeriod(supabase: any, period: number) {
       .limit(1);
     const prevDate = prevDateRow?.[0]?.fetch_date;
     if (!prevDate) continue;
+    hasPrev[country] = true;
     const { data: prev } = await supabase
       .from("platform_trends")
       .select("topic")
@@ -157,7 +168,7 @@ async function aggregateForPeriod(supabase: any, period: number) {
         video_count: e.reelCount,
         view_count: e.plays,
         engagement_count: e.shares,
-        is_new: !prevTopics[country].has(e.tag),
+        is_new: !hasPrev[country] || !prevTopics[country].has(e.tag),
       });
     });
     counts[lang] = entries.length;
