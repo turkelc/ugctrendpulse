@@ -323,10 +323,25 @@ serve(async (req) => {
         }
       }
 
+      // published_at filter: only videos published within (period * 2) days before targetDate.
+      // Drops null published_at as unreliable.
+      const publishedCutoff = new Date(targetDate);
+      publishedCutoff.setDate(publishedCutoff.getDate() - period * 2);
+      const publishedCutoffMs = publishedCutoff.getTime();
+      let publishedSkipped = 0;
+      const dateFiltered: any[] = [];
+      for (const v of dedupMap.values()) {
+        if (!v.published_at) { publishedSkipped++; continue; }
+        const pubMs = new Date(v.published_at).getTime();
+        if (isNaN(pubMs) || pubMs < publishedCutoffMs) { publishedSkipped++; continue; }
+        dateFiltered.push(v);
+      }
+      console.log(`${country}: ${publishedSkipped} videos skipped by published_at filter (cutoff=${publishedCutoff.toISOString().split("T")[0]}, period=${period})`);
+
       // Language filter: TR → only videos with Turkish chars, US → only videos without Turkish chars
       const langFiltered: any[] = [];
       let langSkipped = 0;
-      for (const v of dedupMap.values()) {
+      for (const v of dateFiltered) {
         const textToCheck = `${v.title || ""} ${Array.isArray(v.tags) ? v.tags.join(" ") : ""}`;
         const isTurkish = hasTurkishChars(textToCheck);
         if (country === "TR" && !isTurkish) { langSkipped++; continue; }
