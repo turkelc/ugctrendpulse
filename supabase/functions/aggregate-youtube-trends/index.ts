@@ -471,7 +471,7 @@ serve(async (req) => {
             const wordCount = kw.split(" ").length;
             // US: drop all unigrams entirely; TR: keep unigrams with high threshold
             if (wordCount === 1 && country === "US") return false;
-            const unigramMin = 25; // TR only
+            const unigramMin = 40; // TR only
             const minVideos = wordCount === 1 ? unigramMin : wordCount === 2 ? 5 : 4;
             if (count < minVideos) return false;
             if (subsumed.has(kw)) return false;
@@ -494,10 +494,10 @@ serve(async (req) => {
                 return false;
               }
 
-              // Unigram context filter: require at least one bi/trigram containing this unigram with >=4 videos
+              // Unigram context filter: require at least one bi/trigram containing this unigram with >=5 videos
               let hasContext = false;
               for (const [otherKw, otherCount] of kwCount) {
-                if (otherCount < 4) continue;
+                if (otherCount < 5) continue;
                 const otherWords = otherKw.split(" ");
                 if (otherWords.length < 2) continue;
                 if (otherWords.includes(kw)) { hasContext = true; break; }
