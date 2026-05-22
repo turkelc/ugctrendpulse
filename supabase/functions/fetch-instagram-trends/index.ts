@@ -139,14 +139,14 @@ function toTimestamp(v: any): string | null {
 }
 
 async function runActor(query: string, token: string): Promise<any[]> {
-  const url = `https://api.apify.com/v2/acts/data-slayer~instagram-search-reels/run-sync-get-dataset-items?token=${encodeURIComponent(token)}`;
+  const url = `https://api.apify.com/v2/acts/apify~instagram-hashtag-scraper/run-sync-get-dataset-items?token=${encodeURIComponent(token)}`;
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 60_000);
+  const timeout = setTimeout(() => controller.abort(), 120_000);
   try {
     const res = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ query, maxPages: 1 }),
+      body: JSON.stringify({ hashtags: [query], resultsType: "reels", resultsLimit: 20 }),
       signal: controller.signal,
     });
     if (!res.ok) {
@@ -197,24 +197,24 @@ serve(async (req) => {
         const items = await runActor(kw.query, apifyToken);
         const rows = items
           .map((it: any) => {
-            const reelId = firstOf(it, ["id", "pk", "code"]);
+            const reelId = firstOf(it, ["id", "shortCode", "pk", "code"]);
             if (!reelId) return null;
-            const hashtagsRaw = firstOf(it, ["caption.hashtags", "hashtags"]);
+            const hashtagsRaw = firstOf(it, ["hashtags", "caption.hashtags"]);
             return {
               reel_id: String(reelId),
               query_keyword: kw.query,
               query_category: kw.category,
               query_lang: kw.lang,
-              taken_at: toTimestamp(firstOf(it, ["taken_at_date", "taken_at"])),
-              ig_play_count: firstOf(it, ["ig_play_count", "play_count", "video_view_count"]) ?? null,
-              like_count: firstOf(it, ["like_count"]) ?? null,
-              share_count: firstOf(it, ["share_count", "reshare_count"]) ?? null,
-              comment_count: firstOf(it, ["comment_count"]) ?? null,
+              taken_at: toTimestamp(firstOf(it, ["timestamp", "taken_at_date", "taken_at"])),
+              ig_play_count: null,
+              like_count: firstOf(it, ["likesCount"]) ?? null,
+              share_count: null,
+              comment_count: firstOf(it, ["commentsCount"]) ?? null,
               hashtags: Array.isArray(hashtagsRaw) ? hashtagsRaw : null,
-              caption_text: firstOf(it, ["caption.text", "caption_text", "caption"]) ?? null,
-              username: firstOf(it, ["user.username", "username", "owner.username"]) ?? null,
-              thumbnail_url: firstOf(it, ["thumbnail_url", "display_url", "image_url"]) ?? null,
-              video_url: firstOf(it, ["video_url", "video_versions.0.url"]) ?? null,
+              caption_text: firstOf(it, ["caption"]) ?? null,
+              username: firstOf(it, ["ownerUsername"]) ?? null,
+              thumbnail_url: null,
+              video_url: firstOf(it, ["url"]) ?? null,
               scraped_at: new Date().toISOString(),
             };
           })
