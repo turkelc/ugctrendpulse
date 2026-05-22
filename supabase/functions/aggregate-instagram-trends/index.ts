@@ -30,6 +30,8 @@ const BLACKLIST = new Set([
   "diy", "interiordesign", "satisfying", "kendinyap", "evdekorasyon", "dekorasyon",
   "vlog", "aesthetic", "motivation", "gunluk", "yasam", "ilham",
   "tech", "ai", "science", "startup", "teknoloji", "yapayzeka", "girisim", "bilim",
+  // Too-generic discovery topics
+  "fenomen", "gundem", "soccer", "football", "home", "film",
 ]);
 
 // Prefix-based blacklist — any tag (after diacritic folding) that startsWith any of
@@ -69,6 +71,8 @@ function normalizeTag(raw: any): string | null {
   if (s.startsWith("#")) s = s.slice(1);
   s = s.trim().toLowerCase();
   if (!s || BLACKLIST.has(s)) return null;
+  // Minimum length filter — drop very short topics (i, ev, cat, etc.)
+  if (s.length < 4) return null;
   const folded = foldDiacritics(s);
   if (folded !== s && BLACKLIST.has(folded)) return null;
   for (const p of BLACKLIST_PREFIXES) {
