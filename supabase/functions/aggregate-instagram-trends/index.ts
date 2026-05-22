@@ -126,8 +126,7 @@ async function fetchReels(supabase: any, scrapedDays: number, takenDays: number)
   while (true) {
     const { data, error } = await supabase
       .from("instagram_reels_raw")
-      .select("reel_id, query_lang, query_category, hashtags, caption_text, ig_play_count, share_count")
-      .gt("ig_play_count", 0)
+      .select("reel_id, query_lang, query_category, hashtags, caption_text, like_count, comment_count")
       .gte("scraped_at", scrapedSince)
       .gte("taken_at", takenSince)
       .range(from, from + pageSize - 1);
@@ -155,8 +154,8 @@ async function aggregateForPeriod(supabase: any, period: number) {
   // Per lang -> tag -> stats
   type Stat = {
     reelIds: Set<string>;
-    plays: number;
-    shares: number;
+    likes: number;
+    comments: number;
     catCounts: Record<string, number>;
   };
   const byLang: Record<string, Map<string, Stat>> = { US: new Map(), TR: new Map() };
@@ -170,14 +169,14 @@ async function aggregateForPeriod(supabase: any, period: number) {
     if (!lang || !r.reel_id) continue;
     const tags = extractTags(r.hashtags, r.caption_text);
     if (tags.length === 0) continue;
-    const plays = Number(r.ig_play_count) || 0;
-    const shares = Number(r.share_count) || 0;
+    const likes = Number(r.like_count) || 0;
+    const comments = Number(r.comment_count) || 0;
     const cat = r.query_category || "Uncategorized";
     const map = byLang[lang];
     for (const tag of tags) {
       let s = map.get(tag);
       if (!s) {
-        s = { reelIds: new Set(), plays: 0, shares: 0, catCounts: {} };
+        s = { reelIds: new Set(), likes: 0, comments: 0, catCounts: {} };
         map.set(tag, s);
       }
       // Always count category occurrence (even when reel is a duplicate from
@@ -185,8 +184,8 @@ async function aggregateForPeriod(supabase: any, period: number) {
       s.catCounts[cat] = (s.catCounts[cat] || 0) + 1;
       if (s.reelIds.has(r.reel_id)) continue;
       s.reelIds.add(r.reel_id);
-      s.plays += plays;
-      s.shares += shares;
+      s.likes += likes;
+      s.comments += comments;
     }
   }
 
@@ -230,9 +229,9 @@ async function aggregateForPeriod(supabase: any, period: number) {
       if (reelCount < minReels) continue;
       // US: enforce ASCII-Latin only — drop Cyrillic, Arabic, CJK, etc.
       if (country === "US" && !isAsciiLatin(tag)) continue;
-      const score = reelCount * Math.log10(s.plays + s.shares + 1);
+      const score = reelCount * Math.log10(s.likes + s.comments + 1);
       const topCat = Object.entries(s.catCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || "Uncategorized";
-      entries.push({ tag, reelCount, plays: s.plays, shares: s.shares, score, category: topCat });
+      entries.push({ tag, reelCount, likes: s.likes, comments: s.comments, score, category: topCat });
     }
     entries.sort((a, b) => b.score - a.score);
     entries.forEach((e, idx) => {
@@ -245,8 +244,8 @@ async function aggregateForPeriod(supabase: any, period: number) {
         category: e.category,
         rank: idx + 1,
         video_count: e.reelCount,
-        view_count: e.plays,
-        engagement_count: e.shares,
+        view_count: e.likes,
+        engagement_count: e.comments,
         is_new: !hasPrev[country] || !prevTopics[country].has(e.tag),
       });
     });
