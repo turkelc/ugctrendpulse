@@ -32,6 +32,10 @@ const BLACKLIST = new Set([
   "tech", "ai", "science", "startup", "teknoloji", "yapayzeka", "girisim", "bilim",
   // Too-generic discovery topics
   "fenomen", "gundem", "soccer", "football", "home", "film",
+  // Generic/discovery spam
+  "explorepage", "trendingreels", "reel", "shorts",
+  "funny", "relatable", "content", "lifestyle",
+  "mindset", "inspiration", "comedy", "motivation",
 ]);
 
 // Prefix-based blacklist — any tag (after diacritic folding) that startsWith any of
@@ -59,7 +63,7 @@ function foldDiacritics(s: string): string {
 }
 
 const PERIOD_CONFIG: Record<number, { scrapedDays: number; takenDays: number; minReels: number }> = {
-  7: { scrapedDays: 8, takenDays: 60, minReels: 2 },
+  7: { scrapedDays: 8, takenDays: 60, minReels: 3 },
   14: { scrapedDays: 15, takenDays: 90, minReels: 3 },
   30: { scrapedDays: 31, takenDays: 180, minReels: 5 },
 };
@@ -69,10 +73,14 @@ function normalizeTag(raw: any): string | null {
   let s = String(raw).trim();
   if (!s) return null;
   if (s.startsWith("#")) s = s.slice(1);
-  s = s.trim().toLowerCase();
+  // Strip emojis & non letter/number/underscore symbols, then lowercase.
+  // Keeps Latin/Turkish/other unicode letters and digits.
+  s = s.replace(/[^\p{L}\p{N}_]+/gu, "").trim().toLowerCase();
   if (!s || BLACKLIST.has(s)) return null;
   // Minimum length filter — drop very short topics (i, ev, cat, etc.)
   if (s.length < 4) return null;
+  // Reject tags where any character repeats 5+ times consecutively (e.g. fypppppp).
+  if (/(.)\1{4,}/u.test(s)) return null;
   const folded = foldDiacritics(s);
   if (folded !== s && BLACKLIST.has(folded)) return null;
   for (const p of BLACKLIST_PREFIXES) {
