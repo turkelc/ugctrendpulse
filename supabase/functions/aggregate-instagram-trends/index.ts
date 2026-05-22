@@ -293,13 +293,30 @@ serve(async (req) => {
 
     // Auto-blacklist all seed keywords pulled from raw table so newly added
     // KEYWORDS in fetch-instagram-trends don't require manual blacklist edits.
-    const { data: kwRows } = await supabase
-      .from("instagram_reels_raw")
-      .select("query_keyword")
-      .not("query_keyword", "is", null);
-    for (const r of kwRows || []) {
-      const t = normalizeTag(r.query_keyword);
-      if (t) BLACKLIST.add(t);
+    {
+      const seen = new Set<string>();
+      const pageSize = 1000;
+      let from = 0;
+      while (true) {
+        const { data, error } = await supabase
+          .from("instagram_reels_raw")
+          .select("query_keyword")
+          .not("query_keyword", "is", null)
+          .range(from, from + pageSize - 1);
+        if (error) break;
+        if (!data || data.length === 0) break;
+        for (const r of data) {
+          if (r.query_keyword) seen.add(String(r.query_keyword).toLowerCase());
+        }
+        if (data.length < pageSize) break;
+        from += pageSize;
+        if (from > 50000) break;
+      }
+      for (const kw of seen) {
+        const t = normalizeTag(kw);
+        if (t) BLACKLIST.add(t);
+      }
+      console.log(`Auto-blacklisted ${seen.size} seed keywords`);
     }
 
     const results = [];
