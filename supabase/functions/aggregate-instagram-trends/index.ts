@@ -30,6 +30,8 @@ const BLACKLIST = new Set([
   "diy", "interiordesign", "satisfying", "kendinyap", "evdekorasyon", "dekorasyon",
   "vlog", "aesthetic", "motivation", "gunluk", "yasam", "ilham",
   "tech", "ai", "science", "startup", "teknoloji", "yapayzeka", "girisim", "bilim",
+  // Too-generic discovery topics
+  "fenomen", "gundem", "soccer", "football", "home", "film",
 ]);
 
 // Prefix-based blacklist — any tag (after diacritic folding) that startsWith any of
@@ -69,6 +71,8 @@ function normalizeTag(raw: any): string | null {
   if (s.startsWith("#")) s = s.slice(1);
   s = s.trim().toLowerCase();
   if (!s || BLACKLIST.has(s)) return null;
+  // Minimum length filter — drop very short topics (i, ev, cat, etc.)
+  if (s.length < 4) return null;
   const folded = foldDiacritics(s);
   if (folded !== s && BLACKLIST.has(folded)) return null;
   for (const p of BLACKLIST_PREFIXES) {
@@ -139,9 +143,13 @@ async function aggregateForPeriod(supabase: any, period: number) {
   };
   const byLang: Record<string, Map<string, Stat>> = { US: new Map(), TR: new Map() };
 
-  for (const r of reels) {
+  // Iterate over ALL raw rows (not deduped) so catCounts tallies every seed-keyword
+  // occurrence of a tag — e.g. "istanbul" shows up in both yemek (Food) and seyahat
+  // (Travel) queries; the dominant category wins. Stats (plays/shares/reels) still
+  // dedupe via reelIds.
+  for (const r of rawReels) {
     const lang = r.query_lang === "TR" ? "TR" : r.query_lang === "US" ? "US" : null;
-    if (!lang) continue;
+    if (!lang || !r.reel_id) continue;
     const tags = extractTags(r.hashtags, r.caption_text);
     if (tags.length === 0) continue;
     const plays = Number(r.ig_play_count) || 0;
@@ -154,11 +162,13 @@ async function aggregateForPeriod(supabase: any, period: number) {
         s = { reelIds: new Set(), plays: 0, shares: 0, catCounts: {} };
         map.set(tag, s);
       }
+      // Always count category occurrence (even when reel is a duplicate from
+      // another seed keyword) so dominant query_category wins.
+      s.catCounts[cat] = (s.catCounts[cat] || 0) + 1;
       if (s.reelIds.has(r.reel_id)) continue;
       s.reelIds.add(r.reel_id);
       s.plays += plays;
       s.shares += shares;
-      s.catCounts[cat] = (s.catCounts[cat] || 0) + 1;
     }
   }
 
