@@ -64,6 +64,12 @@ function foldDiacritics(s: string): string {
     .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 }
 
+// US-only: only allow ASCII letters/digits/underscore. Rejects Cyrillic,
+// Arabic, Hebrew, CJK, Devanagari, Thai, and any other non-Latin script.
+function isAsciiLatin(s: string): boolean {
+  return /^[a-z0-9_]+$/.test(s);
+}
+
 const PERIOD_CONFIG: Record<number, { scrapedDays: number; takenDays: number; minReels: number }> = {
   7: { scrapedDays: 8, takenDays: 60, minReels: 3 },
   14: { scrapedDays: 15, takenDays: 90, minReels: 3 },
@@ -284,6 +290,17 @@ serve(async (req) => {
     const periods: number[] = Array.isArray(body?.periods) && body.periods.length > 0
       ? body.periods.filter((p: any) => [7, 14, 30].includes(Number(p))).map(Number)
       : [7, 14, 30];
+
+    // Auto-blacklist all seed keywords pulled from raw table so newly added
+    // KEYWORDS in fetch-instagram-trends don't require manual blacklist edits.
+    const { data: kwRows } = await supabase
+      .from("instagram_reels_raw")
+      .select("query_keyword")
+      .not("query_keyword", "is", null);
+    for (const r of kwRows || []) {
+      const t = normalizeTag(r.query_keyword);
+      if (t) BLACKLIST.add(t);
+    }
 
     const results = [];
     for (const p of periods) results.push(await aggregateForPeriod(supabase, p));
