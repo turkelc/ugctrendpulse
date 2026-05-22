@@ -36,6 +36,7 @@ const BLACKLIST = new Set([
   "explorepage", "trendingreels", "reel", "shorts",
   "funny", "relatable", "content", "lifestyle",
   "mindset", "inspiration", "comedy", "motivation",
+  "trendingreel", "kaluputics",
 ]);
 
 // Prefix-based blacklist — any tag (after diacritic folding) that startsWith any of
@@ -49,6 +50,7 @@ const BLACKLIST_PREFIXES = [
   "reels",
   "viral",
   "foryou",
+  "trending",
 ];
 
 function foldDiacritics(s: string): string {
