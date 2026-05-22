@@ -64,6 +64,12 @@ function foldDiacritics(s: string): string {
     .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 }
 
+// US-only: only allow ASCII letters/digits/underscore. Rejects Cyrillic,
+// Arabic, Hebrew, CJK, Devanagari, Thai, and any other non-Latin script.
+function isAsciiLatin(s: string): boolean {
+  return /^[a-z0-9_]+$/.test(s);
+}
+
 const PERIOD_CONFIG: Record<number, { scrapedDays: number; takenDays: number; minReels: number }> = {
   7: { scrapedDays: 8, takenDays: 60, minReels: 3 },
   14: { scrapedDays: 15, takenDays: 90, minReels: 3 },
@@ -220,6 +226,8 @@ async function aggregateForPeriod(supabase: any, period: number) {
     for (const [tag, s] of byLang[lang]) {
       const reelCount = s.reelIds.size;
       if (reelCount < minReels) continue;
+      // US: enforce ASCII-Latin only — drop Cyrillic, Arabic, CJK, etc.
+      if (country === "US" && !isAsciiLatin(tag)) continue;
       const score = reelCount * Math.log10(s.plays + s.shares + 1);
       const topCat = Object.entries(s.catCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || "Uncategorized";
       entries.push({ tag, reelCount, plays: s.plays, shares: s.shares, score, category: topCat });
@@ -284,6 +292,34 @@ serve(async (req) => {
     const periods: number[] = Array.isArray(body?.periods) && body.periods.length > 0
       ? body.periods.filter((p: any) => [7, 14, 30].includes(Number(p))).map(Number)
       : [7, 14, 30];
+
+    // Auto-blacklist all seed keywords pulled from raw table so newly added
+    // KEYWORDS in fetch-instagram-trends don't require manual blacklist edits.
+    {
+      const seen = new Set<string>();
+      const pageSize = 1000;
+      let from = 0;
+      while (true) {
+        const { data, error } = await supabase
+          .from("instagram_reels_raw")
+          .select("query_keyword")
+          .not("query_keyword", "is", null)
+          .range(from, from + pageSize - 1);
+        if (error) break;
+        if (!data || data.length === 0) break;
+        for (const r of data) {
+          if (r.query_keyword) seen.add(String(r.query_keyword).toLowerCase());
+        }
+        if (data.length < pageSize) break;
+        from += pageSize;
+        if (from > 50000) break;
+      }
+      for (const kw of seen) {
+        const t = normalizeTag(kw);
+        if (t) BLACKLIST.add(t);
+      }
+      console.log(`Auto-blacklisted ${seen.size} seed keywords`);
+    }
 
     const results = [];
     for (const p of periods) results.push(await aggregateForPeriod(supabase, p));
