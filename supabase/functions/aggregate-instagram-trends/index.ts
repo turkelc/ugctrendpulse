@@ -71,7 +71,7 @@ function isAsciiLatin(s: string): boolean {
 }
 
 const PERIOD_CONFIG: Record<number, { scrapedDays: number; takenDays: number; minReels: number }> = {
-  7: { scrapedDays: 8, takenDays: 60, minReels: 3 },
+  7: { scrapedDays: 8, takenDays: 90, minReels: 3 },
   14: { scrapedDays: 15, takenDays: 90, minReels: 3 },
   30: { scrapedDays: 31, takenDays: 180, minReels: 5 },
 };
