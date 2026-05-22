@@ -10,7 +10,9 @@ const BLACKLIST = new Set([
   "fyp", "foryou", "foryoupage", "viral", "trending", "reels", "explore",
   "repost", "follow", "like", "video", "instagram", "kesfet", "sonrepost",
   "instagramreels", "tiktokviral", "fypシ", "goviral", "share", "comment",
-  "fy", "parati", "paravoce",
+  "fy", "fypage", "parati", "paravoce",
+  "love", "cute", "edit", "memes",
+  "beauty", "education", "movie", "movies", "filmes", "films",
   // Additional spam / generic discovery tags
   "kesfet", "kesffet", "kesfetteyiz", "kesfetteyim",
   "reklam", "isbirligi", "sponsorlu", "tanitim",
