@@ -38,7 +38,8 @@ const KEYWORDS: { query: string; category: string; lang: "US" | "TR" }[] = [
   // Entertainment
   { query: "netflix", category: "Entertainment", lang: "US" },
   { query: "celebrity", category: "Entertainment", lang: "US" },
-  { query: "drama", category: "Entertainment", lang: "US" },
+  { query: "movies", category: "Entertainment", lang: "US" },
+  { query: "series", category: "Entertainment", lang: "US" },
   { query: "dizi", category: "Entertainment", lang: "TR" },
   { query: "sinema", category: "Entertainment", lang: "TR" },
   { query: "magazin", category: "Entertainment", lang: "TR" },
