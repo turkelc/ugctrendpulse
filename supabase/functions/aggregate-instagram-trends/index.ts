@@ -45,6 +45,17 @@ function normalizeTag(raw: any): string | null {
   if (s.startsWith("#")) s = s.slice(1);
   s = s.trim().toLowerCase();
   if (!s || BLACKLIST.has(s)) return null;
+  // Strip Turkish/Latin diacritics and re-check blacklist so variants like
+  // "keşfet", "işbirliği", "keșfet" are caught by ASCII entries.
+  const folded = s
+    .replace(/ş/g, "s").replace(/ș/g, "s")
+    .replace(/ı/g, "i").replace(/İ/g, "i").replace(/i̇/g, "i")
+    .replace(/ğ/g, "g")
+    .replace(/ü/g, "u")
+    .replace(/ö/g, "o")
+    .replace(/ç/g, "c")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  if (folded !== s && BLACKLIST.has(folded)) return null;
   return s;
 }
 
