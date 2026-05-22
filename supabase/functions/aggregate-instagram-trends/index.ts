@@ -194,6 +194,17 @@ async function aggregateForPeriod(supabase: any, period: number) {
   }
 
   if (rows.length > 0) {
+    // Clear today's rows for this period (per country) so removed topics don't persist.
+    for (const country of ["US", "TR"]) {
+      const { error: delErr } = await supabase
+        .from("platform_trends")
+        .delete()
+        .eq("platform", "instagram")
+        .eq("country_code", country)
+        .eq("period", period)
+        .eq("fetch_date", todayIso);
+      if (delErr) throw delErr;
+    }
     // Chunk upserts
     const chunk = 500;
     for (let i = 0; i < rows.length; i += chunk) {
