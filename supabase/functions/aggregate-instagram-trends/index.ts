@@ -226,6 +226,8 @@ async function aggregateForPeriod(supabase: any, period: number) {
     for (const [tag, s] of byLang[lang]) {
       const reelCount = s.reelIds.size;
       if (reelCount < minReels) continue;
+      // US: enforce ASCII-Latin only — drop Cyrillic, Arabic, CJK, etc.
+      if (country === "US" && !isAsciiLatin(tag)) continue;
       const score = reelCount * Math.log10(s.plays + s.shares + 1);
       const topCat = Object.entries(s.catCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || "Uncategorized";
       entries.push({ tag, reelCount, plays: s.plays, shares: s.shares, score, category: topCat });
