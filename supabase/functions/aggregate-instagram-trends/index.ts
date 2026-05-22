@@ -11,6 +11,25 @@ const BLACKLIST = new Set([
   "repost", "follow", "like", "video", "instagram", "kesfet", "sonrepost",
   "instagramreels", "tiktokviral", "fypシ", "goviral", "share", "comment",
   "fy", "parati", "paravoce",
+  // Additional spam / generic discovery tags
+  "kesfet", "kesffet", "kesfetteyiz", "kesfetteyim",
+  "reklam", "isbirligi", "sponsorlu", "tanitim",
+  "duet", "stitch", "trend", "viralvideo",
+  // Input keywords used to seed discovery — exclude so only newly discovered hashtags surface
+  "fashion", "ootd", "streetwear", "moda", "kombin", "sokakmodasi",
+  "skincare", "makeup", "grwm", "ciltbakimi", "makyaj", "guzellik",
+  "pets", "dogs", "cats", "kedi", "kopek", "evcilhayvan",
+  "gaming", "minecraft", "fortnite", "oyun", "mobiloyun", "yayinci",
+  "netflix", "celebrity", "drama", "dizi", "sinema", "magazin",
+  "food", "recipe", "cooking", "yemek", "tarif", "kahve",
+  "music", "newmusic", "concert", "muzik", "sarki", "konser",
+  "travel", "vacation", "adventure", "seyahat", "tatil", "gezi",
+  "sports", "football", "basketball", "fitness", "gym", "nba", "spor", "futbol",
+  "cars", "supercars", "motorcycle", "araba", "otomobil", "motorsiklet",
+  "study", "didyouknow", "college", "school", "egitim", "bilgi", "okul",
+  "diy", "interiordesign", "satisfying", "kendinyap", "evdekorasyon", "dekorasyon",
+  "vlog", "aesthetic", "motivation", "gunluk", "yasam", "ilham",
+  "tech", "ai", "science", "startup", "teknoloji", "yapayzeka", "girisim", "bilim",
 ]);
 
 const PERIOD_CONFIG: Record<number, { scrapedDays: number; takenDays: number; minReels: number }> = {
