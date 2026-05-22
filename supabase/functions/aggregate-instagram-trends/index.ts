@@ -32,6 +32,30 @@ const BLACKLIST = new Set([
   "tech", "ai", "science", "startup", "teknoloji", "yapayzeka", "girisim", "bilim",
 ]);
 
+// Prefix-based blacklist — any tag (after diacritic folding) that startsWith any of
+// these is dropped. Catches families like reelsinstagram, reklamdegil, viralvideo, etc.
+const BLACKLIST_PREFIXES = [
+  "kesfet",
+  "reklam",
+  "sponsor",
+  "isbirligi",
+  "tanitim",
+  "reels",
+  "viral",
+  "foryou",
+];
+
+function foldDiacritics(s: string): string {
+  return s
+    .replace(/ş/g, "s").replace(/ș/g, "s")
+    .replace(/ı/g, "i").replace(/İ/g, "i").replace(/i̇/g, "i")
+    .replace(/ğ/g, "g")
+    .replace(/ü/g, "u")
+    .replace(/ö/g, "o")
+    .replace(/ç/g, "c")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+
 const PERIOD_CONFIG: Record<number, { scrapedDays: number; takenDays: number; minReels: number }> = {
   7: { scrapedDays: 8, takenDays: 60, minReels: 2 },
   14: { scrapedDays: 15, takenDays: 90, minReels: 3 },
@@ -45,17 +69,11 @@ function normalizeTag(raw: any): string | null {
   if (s.startsWith("#")) s = s.slice(1);
   s = s.trim().toLowerCase();
   if (!s || BLACKLIST.has(s)) return null;
-  // Strip Turkish/Latin diacritics and re-check blacklist so variants like
-  // "keşfet", "işbirliği", "keșfet" are caught by ASCII entries.
-  const folded = s
-    .replace(/ş/g, "s").replace(/ș/g, "s")
-    .replace(/ı/g, "i").replace(/İ/g, "i").replace(/i̇/g, "i")
-    .replace(/ğ/g, "g")
-    .replace(/ü/g, "u")
-    .replace(/ö/g, "o")
-    .replace(/ç/g, "c")
-    .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const folded = foldDiacritics(s);
   if (folded !== s && BLACKLIST.has(folded)) return null;
+  for (const p of BLACKLIST_PREFIXES) {
+    if (folded.startsWith(p)) return null;
+  }
   return s;
 }
 
