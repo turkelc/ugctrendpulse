@@ -44,6 +44,18 @@ const BLACKLIST = new Set([
   // TR generic discovery
   "pratik", "ogren", "sendeyap", "ozel", "haber", "akim", "motivasyon", "turkey",
   "futebol",
+  // TR cities (81 il) — drop as topic noise
+  "adana","adiyaman","afyonkarahisar","agri","aksaray","amasya","ankara","antalya",
+  "ardahan","artvin","aydin","balikesir","bartin","batman","bayburt","bilecik",
+  "bingol","bitlis","bolu","burdur","bursa","canakkale","cankiri","corum",
+  "denizli","diyarbakir","duzce","edirne","elazig","erzincan","erzurum","eskisehir",
+  "gaziantep","giresun","gumushane","hakkari","hatay","igdir","isparta","istanbul",
+  "izmir","kahramanmaras","karabuk","karaman","kars","kastamonu","kayseri","kilis",
+  "kirikkale","kirklareli","kirsehir","kocaeli","konya","kutahya","malatya","manisa",
+  "mardin","mersin","mugla","mus","nevsehir","nigde","ordu","osmaniye",
+  "rize","sakarya","samsun","sanliurfa","siirt","sinop","sirnak","sivas",
+  "tekirdag","tokat","trabzon","tunceli","usak","van","yalova","yozgat","zonguldak",
+  "futbol",
 ]);
 
 // Prefix-based blacklist — any tag (after diacritic folding) that startsWith any of
@@ -255,9 +267,11 @@ async function aggregateForPeriod(supabase: any, period: number) {
   for (const lang of ["US", "TR"] as const) {
     const country = lang;
     const entries: any[] = [];
-    const minReels = country === "US" ? 2 : cfg.minReels;
     for (const [tag, s] of byLang[lang]) {
       const reelCount = s.reelIds.size;
+      const baseMin = country === "US" ? 2 : cfg.minReels;
+      const lowered = tag.toLowerCase();
+      const minReels = (lowered.startsWith("kedi") || lowered.startsWith("cat")) ? Math.max(5, baseMin) : baseMin;
       if (reelCount < minReels) continue;
       // US: enforce ASCII-Latin only — drop Cyrillic, Arabic, CJK, etc.
       if (country === "US" && !isAsciiLatin(tag)) continue;
