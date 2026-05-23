@@ -9,7 +9,7 @@ import { useTrends } from "@/hooks/useTrends";
 import { useI18n } from "@/i18n/I18nContext";
 import type { TrendFilters as TrendFiltersType } from "@/types/trends";
 import { Sparkles, Instagram, Menu, Mail } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -27,6 +27,10 @@ const COUNTRY_MAP: Record<string, string> = {
   "Germany": "DE",
 };
 
+const CODE_TO_COUNTRY: Record<string, string> = Object.fromEntries(
+  Object.entries(COUNTRY_MAP).map(([k, v]) => [v, k])
+);
+
 const defaultFilters: TrendFiltersType = {
   country: "United States",
   period: "7",
@@ -36,10 +40,20 @@ const defaultFilters: TrendFiltersType = {
 
 export default function Index() {
   const { t, locale } = useI18n();
-  const [filters, setFilters] = useState<TrendFiltersType>(() => ({
-    ...defaultFilters,
-    country: locale === "tr" ? "Turkey" : "United States",
-  }));
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [filters, setFilters] = useState<TrendFiltersType>(() => {
+    const platform = searchParams.get("platform") as TrendFiltersType["platform"] | null;
+    const countryCode = searchParams.get("country");
+    const period = searchParams.get("period");
+    return {
+      ...defaultFilters,
+      country: countryCode && CODE_TO_COUNTRY[countryCode]
+        ? CODE_TO_COUNTRY[countryCode]
+        : (locale === "tr" ? "Turkey" : "United States"),
+      period: period || defaultFilters.period,
+      platform: platform || defaultFilters.platform,
+    };
+  });
   const [hasSearched, setHasSearched] = useState(true);
   const { trends, isLoading, error, analyzeTrends, categories, fetchCategories } = useTrends();
   const [initialLoaded, setInitialLoaded] = useState(false);
@@ -63,12 +77,22 @@ export default function Index() {
 
   // When locale changes, update country accordingly
   useEffect(() => {
+    if (searchParams.get("country")) return;
     if (locale === "en") {
       setFilters((f) => ({ ...f, country: "United States" }));
     } else if (locale === "tr" && filters.country !== "Turkey" && filters.country !== "United States") {
       setFilters((f) => ({ ...f, country: "Turkey" }));
     }
   }, [locale]);
+
+  // Sync filters → URL query params
+  useEffect(() => {
+    const params = new URLSearchParams(searchParams);
+    params.set("platform", filters.platform);
+    params.set("country", COUNTRY_MAP[filters.country] || "US");
+    params.set("period", filters.period);
+    setSearchParams(params, { replace: true });
+  }, [filters.platform, filters.country, filters.period]);
 
   // Fetch categories when platform or country changes
   useEffect(() => {
