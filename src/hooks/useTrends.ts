@@ -691,7 +691,7 @@ export function useTrends() {
         const countryInsightMap = new Map<string, { en: string | null; tr: string | null }>();
         const fallbackInsightMap = new Map<string, { en: string | null; tr: string | null }>();
         for (const row of insightRows) {
-          const baseKey = `${row.platform}::${normalizeTopic(row.topic)}`;
+          const baseKey = normalizeTopic(row.topic);
           if (row.country_code === countryCode) {
             const ckey = `${row.country_code}::${baseKey}`;
             if (!countryInsightMap.has(ckey)) {
@@ -703,7 +703,7 @@ export function useTrends() {
           }
         }
         mapped = mapped.map((t) => {
-          const baseKey = `${t.platform}::${normalizeTopic(t.topic)}`;
+          const baseKey = normalizeTopic(t.topic);
           const found =
             countryInsightMap.get(`${countryCode}::${baseKey}`) ?? fallbackInsightMap.get(baseKey);
           if (!found) return t;
