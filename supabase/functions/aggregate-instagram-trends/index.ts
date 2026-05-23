@@ -331,21 +331,35 @@ async function aggregateForPeriod(supabase: any, period: number) {
   const tasks = [...uploadTasks.entries()];
   const CONCURRENCY = 20;
   let uploaded = 0, failed = 0;
+  const failSamples: string[] = [];
   async function worker(slice: [string, string][]) {
     for (const [reelId, code] of slice) {
       const storagePath = `instagram/${reelId}.jpg`;
+      const url = `https://www.instagram.com/p/${code}/media/?size=m`;
       try {
-        const resp = await fetch(`https://www.instagram.com/p/${code}/media/?size=m`, { redirect: "follow" });
-        if (!resp.ok) { failed++; continue; }
+        const resp = await fetch(url, { redirect: "follow" });
+        if (!resp.ok) {
+          failed++;
+          if (failSamples.length < 5) failSamples.push(`HTTP ${resp.status} ${resp.statusText} url=${url} ct=${resp.headers.get("content-type")}`);
+          continue;
+        }
         const buf = new Uint8Array(await resp.arrayBuffer());
-        if (buf.byteLength === 0) { failed++; continue; }
+        if (buf.byteLength === 0) {
+          failed++;
+          if (failSamples.length < 5) failSamples.push(`EMPTY body url=${url} ct=${resp.headers.get("content-type")}`);
+          continue;
+        }
         const { error } = await supabase.storage.from("thumbnails1").upload(storagePath, buf, {
           contentType: "image/jpeg",
           upsert: true,
         });
-        if (error) { failed++; } else { uploaded++; }
-      } catch {
+        if (error) {
+          failed++;
+          if (failSamples.length < 5) failSamples.push(`STORAGE ${error.message} url=${url}`);
+        } else { uploaded++; }
+      } catch (e) {
         failed++;
+        if (failSamples.length < 5) failSamples.push(`THROW ${(e as Error).message} url=${url}`);
       }
     }
   }
@@ -353,6 +367,7 @@ async function aggregateForPeriod(supabase: any, period: number) {
   tasks.forEach((t, i) => slices[i % CONCURRENCY].push(t));
   await Promise.all(slices.map(worker));
   console.log(`[period=${period}] thumbs uploaded=${uploaded} failed=${failed} total=${tasks.length}`);
+  for (const s of failSamples) console.log(`[period=${period}] fail-sample: ${s}`);
 
   console.log(`[period=${period}] reels=${reels.length} US topics=${counts.US} TR topics=${counts.TR}`);
   return { period, reels: reels.length, us_topics: counts.US, tr_topics: counts.TR };
