@@ -71,6 +71,25 @@ function foldDiacritics(s: string): string {
     .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 }
 
+// Convert Instagram numeric media id (reel_id) to its public shortcode.
+// Instagram's shortcode is base64url of the 64-bit media id.
+const SHORTCODE_ALPHA = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+function reelIdToShortcode(reelId: string | null | undefined): string | null {
+  if (!reelId) return null;
+  try {
+    let n = BigInt(reelId);
+    if (n <= 0n) return null;
+    let code = "";
+    while (n > 0n) {
+      code = SHORTCODE_ALPHA[Number(n % 64n)] + code;
+      n = n / 64n;
+    }
+    return code || null;
+  } catch {
+    return null;
+  }
+}
+
 // US-only: only allow ASCII letters/digits/underscore. Rejects Cyrillic,
 // Arabic, Hebrew, CJK, Devanagari, Thai, and any other non-Latin script.
 function isAsciiLatin(s: string): boolean {
