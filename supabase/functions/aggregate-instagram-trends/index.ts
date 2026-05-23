@@ -265,19 +265,34 @@ async function aggregateForPeriod(supabase: any, period: number) {
       const topReels = [...s.reels.values()]
         .sort((a, b) => b.engagement - a.engagement)
         .slice(0, 3);
-      const relatedVideos = topReels
-        .map((rl) => {
-          // Prefer shortcode from video_url, fallback to reel_id->shortcode conversion.
-          const m = rl.video_url?.match(/\/(?:reel|reels|p|tv)\/([^\/\?#]+)/);
-          const code = m?.[1] ?? reelIdToShortcode(rl.reel_id);
-          if (!code) return null;
-          return {
-            url: `https://www.instagram.com/reel/${code}/`,
-            thumbnail_url: `https://www.instagram.com/p/${code}/media/?size=m`,
-            username: rl.username || "",
-          };
-        })
-        .filter(Boolean);
+      const relatedVideos: any[] = [];
+      for (const rl of topReels) {
+        const m = rl.video_url?.match(/\/(?:reel|reels|p|tv)\/([^\/\?#]+)/);
+        const code = m?.[1] ?? reelIdToShortcode(rl.reel_id);
+        if (!code) continue;
+        const igThumbUrl = `https://www.instagram.com/p/${code}/media/?size=m`;
+        const storagePath = `instagram/${rl.reel_id}.jpg`;
+        const publicUrl = `${Deno.env.get("SUPABASE_URL")}/storage/v1/object/public/thumbnails1/${storagePath}`;
+        try {
+          const resp = await fetch(igThumbUrl, { redirect: "follow" });
+          if (resp.ok) {
+            const buf = new Uint8Array(await resp.arrayBuffer());
+            if (buf.byteLength > 0) {
+              await supabase.storage.from("thumbnails1").upload(storagePath, buf, {
+                contentType: "image/jpeg",
+                upsert: true,
+              });
+            }
+          }
+        } catch (e) {
+          console.warn(`thumb upload failed for ${rl.reel_id}:`, e);
+        }
+        relatedVideos.push({
+          url: `https://www.instagram.com/reel/${code}/`,
+          thumbnail_url: publicUrl,
+          username: rl.username || "",
+        });
+      }
       const sourceUrl = relatedVideos[0]?.url ?? null;
       entries.push({ tag, reelCount, likes: s.likes, comments: s.comments, score, category: topCat, relatedVideos, sourceUrl });
     }
