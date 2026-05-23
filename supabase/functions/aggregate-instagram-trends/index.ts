@@ -40,7 +40,7 @@ const BLACKLIST = new Set([
   "mindset", "inspiration", "comedy", "motivation",
   "trendingreel", "kaluputics",
   "instagood", "reelitfeelit", "humor", "meme", "memes",
-  "gamer", "business", "cinema", "animals", "style", "nature",
+  "gamer", "business", "cinema", "animals", "style", "nature", "cats_of_instagram",
   // TR generic discovery
   "pratik", "ogren", "sendeyap", "ozel", "haber", "akim", "motivasyon", "turkey",
 ]);
