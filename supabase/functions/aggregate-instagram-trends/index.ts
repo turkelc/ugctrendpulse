@@ -231,7 +231,7 @@ async function aggregateForPeriod(supabase: any, period: number) {
       if (reelCount < minReels) continue;
       // US: enforce ASCII-Latin only — drop Cyrillic, Arabic, CJK, etc.
       if (country === "US" && !isAsciiLatin(tag)) continue;
-      const score = reelCount * Math.log10(s.likes + s.comments + 1);
+      const score = Math.log10(reelCount + 1) * Math.log10(s.likes + s.comments + 1);
       const topCat = Object.entries(s.catCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || "Uncategorized";
       entries.push({ tag, reelCount, likes: s.likes, comments: s.comments, score, category: topCat });
     }
