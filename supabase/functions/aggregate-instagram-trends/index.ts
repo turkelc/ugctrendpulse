@@ -250,6 +250,7 @@ async function aggregateForPeriod(supabase: any, period: number) {
 
   const rows: any[] = [];
   const counts: Record<string, number> = { US: 0, TR: 0 };
+  const uploadTasks = new Map<string, string>(); // reel_id -> code
 
   for (const lang of ["US", "TR"] as const) {
     const country = lang;
@@ -265,19 +266,19 @@ async function aggregateForPeriod(supabase: any, period: number) {
       const topReels = [...s.reels.values()]
         .sort((a, b) => b.engagement - a.engagement)
         .slice(0, 3);
-      const relatedVideos = topReels
-        .map((rl) => {
-          // Prefer shortcode from video_url, fallback to reel_id->shortcode conversion.
-          const m = rl.video_url?.match(/\/(?:reel|reels|p|tv)\/([^\/\?#]+)/);
-          const code = m?.[1] ?? reelIdToShortcode(rl.reel_id);
-          if (!code) return null;
-          return {
-            url: `https://www.instagram.com/reel/${code}/`,
-            thumbnail_url: `https://www.instagram.com/p/${code}/media/?size=m`,
-            username: rl.username || "",
-          };
-        })
-        .filter(Boolean);
+      const relatedVideos: any[] = [];
+      for (const rl of topReels) {
+        const m = rl.video_url?.match(/\/(?:reel|reels|p|tv)\/([^\/\?#]+)/);
+        const code = m?.[1] ?? reelIdToShortcode(rl.reel_id);
+        if (!code) continue;
+        uploadTasks.set(rl.reel_id, code);
+        const publicUrl = `${Deno.env.get("SUPABASE_URL")}/storage/v1/object/public/thumbnails1/instagram/${rl.reel_id}.jpg`;
+        relatedVideos.push({
+          url: `https://www.instagram.com/reel/${code}/`,
+          thumbnail_url: publicUrl,
+          username: rl.username || "",
+        });
+      }
       const sourceUrl = relatedVideos[0]?.url ?? null;
       entries.push({ tag, reelCount, likes: s.likes, comments: s.comments, score, category: topCat, relatedVideos, sourceUrl });
     }
@@ -325,6 +326,33 @@ async function aggregateForPeriod(supabase: any, period: number) {
       if (error) throw error;
     }
   }
+
+  // Upload thumbnails in parallel (concurrency-limited) after rows are persisted.
+  const tasks = [...uploadTasks.entries()];
+  const CONCURRENCY = 20;
+  let uploaded = 0, failed = 0;
+  async function worker(slice: [string, string][]) {
+    for (const [reelId, code] of slice) {
+      const storagePath = `instagram/${reelId}.jpg`;
+      try {
+        const resp = await fetch(`https://www.instagram.com/p/${code}/media/?size=m`, { redirect: "follow" });
+        if (!resp.ok) { failed++; continue; }
+        const buf = new Uint8Array(await resp.arrayBuffer());
+        if (buf.byteLength === 0) { failed++; continue; }
+        const { error } = await supabase.storage.from("thumbnails1").upload(storagePath, buf, {
+          contentType: "image/jpeg",
+          upsert: true,
+        });
+        if (error) { failed++; } else { uploaded++; }
+      } catch {
+        failed++;
+      }
+    }
+  }
+  const slices: [string, string][][] = Array.from({ length: CONCURRENCY }, () => []);
+  tasks.forEach((t, i) => slices[i % CONCURRENCY].push(t));
+  await Promise.all(slices.map(worker));
+  console.log(`[period=${period}] thumbs uploaded=${uploaded} failed=${failed} total=${tasks.length}`);
 
   console.log(`[period=${period}] reels=${reels.length} US topics=${counts.US} TR topics=${counts.TR}`);
   return { period, reels: reels.length, us_topics: counts.US, tr_topics: counts.TR };
