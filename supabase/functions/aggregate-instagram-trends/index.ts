@@ -41,6 +41,8 @@ const BLACKLIST = new Set([
   "trendingreel", "kaluputics",
   "instagood", "reelitfeelit", "humor", "meme", "memes",
   "gamer", "business", "cinema", "animals", "style", "nature",
+  // TR generic discovery
+  "pratik", "ogren", "sendeyap", "ozel", "haber", "akim", "motivasyon", "turkey",
 ]);
 
 // Prefix-based blacklist — any tag (after diacritic folding) that startsWith any of
