@@ -268,8 +268,9 @@ async function aggregateForPeriod(supabase: any, period: number) {
         .slice(0, 3);
       const relatedVideos: any[] = [];
       for (const rl of topReels) {
-        const m = rl.video_url?.match(/\/(?:reel|reels|p|tv)\/([^\/\?#]+)/);
-        const code = m?.[1] ?? reelIdToShortcode(rl.reel_id);
+        if (!rl.video_url) continue;
+        const m = rl.video_url.match(/\/(?:reel|reels|p|tv)\/([^\/\?#]+)/);
+        const code = m?.[1];
         if (!code) continue;
         uploadTasks.set(rl.reel_id, code);
         const publicUrl = `${Deno.env.get("SUPABASE_URL")}/storage/v1/object/public/thumbnails1/instagram/${rl.reel_id}.jpg`;
