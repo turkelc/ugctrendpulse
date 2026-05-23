@@ -181,7 +181,7 @@ async function aggregateForPeriod(supabase: any, period: number) {
     likes: number;
     comments: number;
     catCounts: Record<string, number>;
-    reels: Map<string, { video_url: string | null; username: string | null; engagement: number }>;
+    reels: Map<string, { reel_id: string; video_url: string | null; username: string | null; engagement: number }>;
   };
   const byLang: Record<string, Map<string, Stat>> = { US: new Map(), TR: new Map() };
 
@@ -211,13 +211,12 @@ async function aggregateForPeriod(supabase: any, period: number) {
       s.reelIds.add(r.reel_id);
       s.likes += likes;
       s.comments += comments;
-      if (r.video_url) {
-        s.reels.set(r.reel_id, {
-          video_url: r.video_url,
-          username: r.username ?? null,
-          engagement: likes + comments,
-        });
-      }
+      s.reels.set(r.reel_id, {
+        reel_id: r.reel_id,
+        video_url: r.video_url ?? null,
+        username: r.username ?? null,
+        engagement: likes + comments,
+      });
     }
   }
 
@@ -268,11 +267,12 @@ async function aggregateForPeriod(supabase: any, period: number) {
         .slice(0, 3);
       const relatedVideos = topReels
         .map((rl) => {
+          // Prefer shortcode from video_url, fallback to reel_id->shortcode conversion.
           const m = rl.video_url?.match(/\/(?:reel|reels|p|tv)\/([^\/\?#]+)/);
-          const code = m?.[1];
+          const code = m?.[1] ?? reelIdToShortcode(rl.reel_id);
           if (!code) return null;
           return {
-            url: rl.video_url,
+            url: `https://www.instagram.com/reel/${code}/`,
             thumbnail_url: `https://www.instagram.com/p/${code}/media/?size=m`,
             username: rl.username || "",
           };
