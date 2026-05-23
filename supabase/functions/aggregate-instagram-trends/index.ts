@@ -39,6 +39,8 @@ const BLACKLIST = new Set([
   "funny", "relatable", "content", "lifestyle",
   "mindset", "inspiration", "comedy", "motivation",
   "trendingreel", "kaluputics",
+  "instagood", "reelitfeelit", "humor", "meme", "memes",
+  "gamer", "business", "cinema", "animals", "style", "nature",
 ]);
 
 // Prefix-based blacklist — any tag (after diacritic folding) that startsWith any of
