@@ -18,13 +18,15 @@ function detectLocale(): Locale {
   const stored = localStorage.getItem("locale") as Locale | null;
   if (stored && translations[stored]) return stored;
 
-  const lang = navigator.language ?? "";
-  // Check full language tag first (e.g. "tr-TR"), then base
-  if (lang.toLowerCase().includes("tr")) return "tr";
-
-  const base = lang.split("-")[0]?.toLowerCase();
-  if (base && BROWSER_LOCALE_MAP[base]) {
-    return BROWSER_LOCALE_MAP[base];
+  // Country-based detection via timezone. Only Turkey users get TR;
+  // everyone else defaults to English (US).
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone ?? "";
+    if (tz === "Europe/Istanbul" || tz === "Asia/Istanbul" || tz.endsWith("/Istanbul")) {
+      return "tr";
+    }
+  } catch {
+    // ignore and fall through to English default
   }
   return "en";
 }
