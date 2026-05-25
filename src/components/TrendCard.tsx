@@ -204,17 +204,17 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
   return (
     <Link to={detailUrl} className="block h-full">
     <Card className="gradient-card shadow-card border-border/50 overflow-hidden transition-all duration-300 hover:shadow-glow gradient-border-hover group min-w-0 h-full flex flex-col cursor-pointer">
-      <CardHeader className="pb-3">
-        <div className="flex items-start gap-3">
-          <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-primary/15 text-lg font-black text-primary font-display">
+      <CardHeader className="pb-2 sm:pb-3 p-3 sm:p-6">
+        <div className="flex items-start gap-2 sm:gap-3">
+          <span className="flex h-8 w-8 sm:h-10 sm:w-10 flex-shrink-0 items-center justify-center rounded-lg sm:rounded-xl bg-primary/15 text-sm sm:text-lg font-black text-primary font-display">
             {trend.rank}
           </span>
           <div className="min-w-0">
-            <h3 className="font-display text-lg font-semibold text-foreground group-hover:text-gradient transition-all break-words">
-              <Hash className="inline h-4 w-4 mr-0.5 text-accent" />
+            <h3 className="font-display text-sm sm:text-lg font-semibold text-foreground group-hover:text-gradient transition-all break-words leading-tight">
+              <Hash className="inline h-3.5 w-3.5 sm:h-4 sm:w-4 mr-0.5 text-accent" />
               {trend.topic}
             </h3>
-            <div className="flex flex-wrap items-center gap-1.5 mt-1">
+            <div className="flex flex-wrap items-center gap-1 sm:gap-1.5 mt-1">
               {/* Platform badge */}
               <Badge variant="outline" className="text-[10px] capitalize">
                 {trend.platform}
@@ -241,24 +241,24 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
         </div>
       </CardHeader>
 
-      <CardContent className="space-y-4 flex flex-col flex-1">
-        <Badge variant="secondary" className="text-xs">
+      <CardContent className="space-y-2 sm:space-y-4 flex flex-col flex-1 p-3 sm:p-6 pt-0 sm:pt-0">
+        <Badge variant="secondary" className="text-[10px] sm:text-xs">
           {t("locale") === "tr" ? (CATEGORY_TR[trend.category] ?? trend.category) : trend.category}
         </Badge>
 
 
         {/* TikTok sparkline */}
         {isTikTok && trend.trendingHistogram && trend.trendingHistogram.length > 0 && (
-          <div className="pt-1">
-            <p className="text-xs text-muted-foreground mb-1">{t("card.trend")}</p>
+          <div className="pt-0.5 sm:pt-1">
+            <p className="text-[10px] sm:text-xs text-muted-foreground mb-0.5 sm:mb-1">{t("card.trend")}</p>
             <SparkLine data={trend.trendingHistogram} />
           </div>
         )}
 
         {/* YouTube & Instagram rank trendline */}
         {(isYouTube || isInstagram) && trend.rankHistory && trend.rankHistory.length >= 2 && (
-          <div className="pt-1">
-            <p className="text-xs text-muted-foreground mb-1">{t("card.trend")}</p>
+          <div className="pt-0.5 sm:pt-1">
+            <p className="text-[10px] sm:text-xs text-muted-foreground mb-0.5 sm:mb-1">{t("card.trend")}</p>
             <SparkLine data={trend.rankHistory.map(p => p.rank)} inverted />
           </div>
         )}
@@ -269,7 +269,7 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
           return (
             <div className={isMobile ? "flex items-start" : "h-10 flex items-start"}>
               {reason ? (
-                <p className={`text-sm italic text-accent/90 leading-snug ${isMobile && expanded ? "" : "line-clamp-2"}`}>
+                <p className={`text-xs sm:text-sm italic text-accent/90 leading-snug ${isMobile && expanded ? "" : "line-clamp-2"}`}>
                   ✨ {reason}
                 </p>
               ) : null}
@@ -282,7 +282,7 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
           <button
             type="button"
             onClick={(e) => { e.preventDefault(); e.stopPropagation(); setExpanded((v) => !v); }}
-            className="flex items-center justify-center gap-1 text-xs font-medium text-primary pt-1"
+            className="flex items-center justify-center gap-1 text-[11px] font-medium text-primary pt-0.5"
             aria-expanded={expanded}
           >
             {expanded ? (t("locale") === "tr" ? "Daha az göster" : "Show less") : (t("locale") === "tr" ? "Daha fazla göster" : "Show more")}
