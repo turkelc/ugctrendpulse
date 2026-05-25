@@ -1,7 +1,9 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PERIODS, PERIODS_TR, TREND_STATE_CONFIG, type TrendFilters as TrendFiltersType, type Platform, type TrendState } from "@/types/trends";
 import { useI18n } from "@/i18n/I18nContext";
-import { Flame, Rocket, Sprout, Sparkles, TriangleAlert } from "lucide-react";
+import { Flame, Rocket, Sprout, Sparkles, TriangleAlert, SlidersHorizontal, X } from "lucide-react";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { useState } from "react";
 import { trackEvent } from "@/lib/analytics";
 
 const ICON_MAP: Record<string, React.FC<{ className?: string; style?: React.CSSProperties }>> = {
