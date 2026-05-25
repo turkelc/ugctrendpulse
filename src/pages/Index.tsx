@@ -71,7 +71,7 @@ export default function Index() {
       setSignupOpen(true);
       setSignupShown(true);
       sessionStorage.setItem("email_signup_shown", "1");
-    }, 10000);
+    }, 20000);
     return () => clearTimeout(timer);
   }, [signupShown]);
 
