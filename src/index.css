@@ -224,3 +224,14 @@
   .prose-blog th, .prose-blog td { @apply border border-border px-3 py-2 text-left; }
   .prose-blog th { @apply bg-secondary font-semibold; }
 }
+
+@layer utilities {
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}
+

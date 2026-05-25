@@ -1,7 +1,9 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PERIODS, PERIODS_TR, TREND_STATE_CONFIG, type TrendFilters as TrendFiltersType, type Platform, type TrendState } from "@/types/trends";
 import { useI18n } from "@/i18n/I18nContext";
-import { Flame, Rocket, Sprout, Sparkles, TriangleAlert } from "lucide-react";
+import { Flame, Rocket, Sprout, Sparkles, TriangleAlert, SlidersHorizontal, X } from "lucide-react";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { useState } from "react";
 import { trackEvent } from "@/lib/analytics";
 
 const ICON_MAP: Record<string, React.FC<{ className?: string; style?: React.CSSProperties }>> = {
@@ -49,6 +51,8 @@ const CATEGORY_TR: Record<string, string> = {
 
 export function TrendFilters({ filters, onFiltersChange, categories }: TrendFiltersProps) {
   const { t, locale } = useI18n();
+  const isMobile = useIsMobile();
+  const [isExpanded, setIsExpanded] = useState(false);
 
   const allLabel = locale === "tr" ? "Tüm Kategoriler" : "All Categories";
   const mapped = categories.map(c => ({
@@ -74,6 +78,40 @@ export function TrendFilters({ filters, onFiltersChange, categories }: TrendFilt
   };
 
   const activeStates = filters.stateFilters || [];
+
+  const platformLabel = PLATFORMS.find(p => p.value === filters.platform)?.label || filters.platform;
+  const periodLabel = periods.find(p => p.value === filters.period)?.label || filters.period;
+  const countryLabel = locale === "tr" ? turkishCountries.find(c => c.value === filters.country)?.label : undefined;
+  const categoryLabel = categoryOptions.find(c => c.value === filters.industry)?.label || filters.industry;
+
+  // Mobile compact view: show active filter chips + toggle button
+  if (isMobile && !isExpanded) {
+    const chips: string[] = [platformLabel, periodLabel, categoryLabel];
+    if (countryLabel) chips.splice(1, 0, countryLabel);
+
+    return (
+      <div className="flex items-center gap-2 overflow-hidden">
+        <div className="flex-1 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          {chips.map((chip, i) => (
+            <span
+              key={i}
+              className="inline-flex items-center px-2 py-1 rounded-md bg-secondary text-[11px] font-medium text-foreground whitespace-nowrap border border-border/50"
+            >
+              {chip}
+            </span>
+          ))}
+        </div>
+        <button
+          type="button"
+          onClick={() => setIsExpanded(true)}
+          className="shrink-0 inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-primary/10 text-primary text-xs font-semibold border border-primary/20"
+        >
+          <SlidersHorizontal className="h-3.5 w-3.5" />
+          {locale === "tr" ? "Filtrele" : "Filter"}
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-3">
@@ -185,6 +223,19 @@ export function TrendFilters({ filters, onFiltersChange, categories }: TrendFilt
           );
         })}
       </div>
+
+      {isMobile && isExpanded && (
+        <div className="flex justify-center pt-2">
+          <button
+            type="button"
+            onClick={() => setIsExpanded(false)}
+            className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-muted text-muted-foreground text-xs font-semibold border border-border/50"
+          >
+            <X className="h-3.5 w-3.5" />
+            {locale === "tr" ? "Kapat" : "Close"}
+          </button>
+        </div>
+      )}
     </div>
   );
 }
