@@ -4,8 +4,9 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
-import { Hash, ExternalLink, Sparkles, Play, Square, Users, Flame, Rocket, Sprout, TriangleAlert } from "lucide-react";
+import { Hash, ExternalLink, Sparkles, Play, Square, Users, Flame, Rocket, Sprout, TriangleAlert, ChevronDown } from "lucide-react";
 import { useI18n } from "@/i18n/I18nContext";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { TREND_STATE_CONFIG, type PlatformTrend } from "@/types/trends";
 
 const stop = (e: React.MouseEvent) => e.stopPropagation();
@@ -162,9 +163,14 @@ function TikTokTogglePlayer({
 
 export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProps) {
   const { t } = useI18n();
+  const isMobile = useIsMobile();
+  const [expanded, setExpanded] = useState(false);
   const isTikTok = trend.platform === "tiktok";
   const isYouTube = trend.platform === "youtube";
   const isInstagram = trend.platform === "instagram";
+
+  // On mobile, hide media-heavy sections unless expanded
+  const showExtras = !isMobile || expanded;
 
   const previewVideos = (() => {
     const seen = new Set<string>();
@@ -261,9 +267,9 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
         {(() => {
           const reason = t("locale") === "tr" ? trend.reasonTr : trend.reasonEn;
           return (
-            <div className="h-10 flex items-start">
+            <div className={isMobile ? "flex items-start" : "h-10 flex items-start"}>
               {reason ? (
-                <p className="text-sm italic text-accent/90 leading-snug line-clamp-2">
+                <p className={`text-sm italic text-accent/90 leading-snug ${isMobile ? "" : "line-clamp-2"}`}>
                   ✨ {reason}
                 </p>
               ) : null}
@@ -271,8 +277,21 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
           );
         })()}
 
+        {/* Mobile expand toggle */}
+        {isMobile && (
+          <button
+            type="button"
+            onClick={(e) => { e.preventDefault(); e.stopPropagation(); setExpanded((v) => !v); }}
+            className="flex items-center justify-center gap-1 text-xs font-medium text-primary pt-1"
+            aria-expanded={expanded}
+          >
+            {expanded ? (t("locale") === "tr" ? "Daha az göster" : "Show less") : (t("locale") === "tr" ? "Daha fazla göster" : "Show more")}
+            <ChevronDown className={`h-3.5 w-3.5 transition-transform ${expanded ? "rotate-180" : ""}`} />
+          </button>
+        )}
+
         {/* Example Videos (from related_videos) */}
-        {previewVideos.length > 0 && (
+        {showExtras && previewVideos.length > 0 && (
           <div className="pt-2 border-t border-border/50 space-y-3">
             <p className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
               <Play className="h-3.5 w-3.5 text-primary" />
@@ -413,7 +432,7 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
         )}
 
         {/* YouTube: Top Channels */}
-        {isYouTube && topChannels.length > 0 && (
+        {showExtras && isYouTube && topChannels.length > 0 && (
           <div className="pt-2 border-t border-border/50 min-h-[120px]">
             <p className="text-xs text-muted-foreground mb-2 flex items-center gap-1.5">
               <Users className="h-3.5 w-3.5 text-primary" />
@@ -443,7 +462,7 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
         )}
 
         {/* TikTok & Instagram: Related Creators */}
-        {(isTikTok || isInstagram) && trend.relatedCreators.length > 0 && (
+        {showExtras && (isTikTok || isInstagram) && trend.relatedCreators.length > 0 && (
           <div className="pt-2 border-t border-border/50 min-h-[120px]">
             <p className="text-xs text-muted-foreground mb-2 flex items-center gap-1.5">
               <Users className="h-3.5 w-3.5 text-primary" />
@@ -474,7 +493,7 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
         )}
 
         {/* Related Tags - Instagram & YouTube only */}
-        {!isTikTok && trend.relatedTags && trend.relatedTags.length > 0 && (
+        {showExtras && !isTikTok && trend.relatedTags && trend.relatedTags.length > 0 && (
           <div className="pt-2 border-t border-border/50 min-h-[144px]">
             <p className="text-xs text-muted-foreground mb-2 flex items-center gap-1.5">
               <Hash className="h-3.5 w-3.5 text-accent" />
@@ -502,6 +521,7 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
         )}
 
         {/* View link */}
+        {showExtras && (
         <a
           href={topicUrl}
           target="_blank" onClick={stop}
@@ -513,6 +533,7 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
           {isTikTok ? t("card.viewOnTiktok") : isInstagram ? t("card.viewOnInstagram") : t("card.viewOnYoutube")}
           <ExternalLink className="h-3 w-3 ms-auto" />
         </a>
+        )}
       </CardContent>
     </Card>
     </Link>
