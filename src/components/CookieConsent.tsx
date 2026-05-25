@@ -31,11 +31,12 @@ export function CookieConsent() {
 
   useEffect(() => {
     try {
-      if (!localStorage.getItem(STORAGE_KEY)) setVisible(true);
+      if (localStorage.getItem(STORAGE_KEY)) return;
     } catch {
       // localStorage may be unavailable; show banner anyway
-      setVisible(true);
     }
+    const timer = setTimeout(() => setVisible(true), 10000);
+    return () => clearTimeout(timer);
   }, []);
 
   const decide = (value: "accepted" | "declined") => {
