@@ -222,16 +222,16 @@ export default function Index() {
               size="lg"
               onClick={handleAnalyze}
               disabled={isLoading}
-              className="gradient-primary text-primary-foreground font-semibold px-8 shadow-glow hover:opacity-90 transition-opacity"
+              className="gradient-primary text-primary-foreground font-semibold px-5 sm:px-8 h-10 sm:h-11 text-sm sm:text-base shadow-glow hover:opacity-90 transition-opacity"
             >
               {isLoading ? (
                 <>
-                  <Sparkles className="mr-2 h-5 w-5 animate-pulse" />
+                  <Sparkles className="mr-1.5 sm:mr-2 h-4 w-4 sm:h-5 sm:w-5 animate-pulse" />
                   {t("button.analyzing")}
                 </>
               ) : (
                 <>
-                  <Sparkles className="mr-2 h-5 w-5" />
+                  <Sparkles className="mr-1.5 sm:mr-2 h-4 w-4 sm:h-5 sm:w-5" />
                   {t("button.analyze")}
                 </>
               )}
