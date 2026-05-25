@@ -269,7 +269,7 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
           return (
             <div className={isMobile ? "flex items-start" : "h-10 flex items-start"}>
               {reason ? (
-                <p className={`text-sm italic text-accent/90 leading-snug ${isMobile ? "" : "line-clamp-2"}`}>
+                <p className={`text-sm italic text-accent/90 leading-snug ${isMobile && expanded ? "" : "line-clamp-2"}`}>
                   ✨ {reason}
                 </p>
               ) : null}
