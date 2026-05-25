@@ -223,6 +223,19 @@ export function TrendFilters({ filters, onFiltersChange, categories }: TrendFilt
           );
         })}
       </div>
+
+      {isMobile && isExpanded && (
+        <div className="flex justify-center pt-2">
+          <button
+            type="button"
+            onClick={() => setIsExpanded(false)}
+            className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-muted text-muted-foreground text-xs font-semibold border border-border/50"
+          >
+            <X className="h-3.5 w-3.5" />
+            {locale === "tr" ? "Kapat" : "Close"}
+          </button>
+        </div>
+      )}
     </div>
   );
 }
