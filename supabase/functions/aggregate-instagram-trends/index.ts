@@ -183,9 +183,59 @@ async function fetchReels(supabase: any, scrapedDays: number, takenDays: number)
   return all;
 }
 
+// Fetch raw reels scraped in a past window [scrapedFromDays, scrapedToDays] days ago.
+// Used to compute last-month baseline hashtag frequencies for growth multiplier.
+async function fetchReelsWindow(supabase: any, scrapedFromDays: number, scrapedToDays: number) {
+  const scrapedFrom = new Date(Date.now() - scrapedToDays * 86400_000).toISOString();
+  const scrapedTo = new Date(Date.now() - scrapedFromDays * 86400_000).toISOString();
+  const all: any[] = [];
+  const pageSize = 1000;
+  let from = 0;
+  while (true) {
+    const { data, error } = await supabase
+      .from("instagram_reels_raw")
+      .select("reel_id, query_lang, hashtags, caption_text")
+      .gte("scraped_at", scrapedFrom)
+      .lt("scraped_at", scrapedTo)
+      .range(from, from + pageSize - 1);
+    if (error) throw error;
+    if (!data || data.length === 0) break;
+    all.push(...data);
+    if (data.length < pageSize) break;
+    from += pageSize;
+  }
+  return all;
+}
+
+// Build per-lang tag -> unique reel_id count for a set of raw rows.
+function buildLastMonthCounts(rawRows: any[]): Record<string, Map<string, number>> {
+  const seen: Record<string, Map<string, Set<string>>> = { US: new Map(), TR: new Map() };
+  for (const r of rawRows) {
+    const lang = r.query_lang === "TR" ? "TR" : r.query_lang === "US" ? "US" : null;
+    if (!lang || !r.reel_id) continue;
+    const tags = extractTags(r.hashtags, r.caption_text);
+    if (tags.length === 0) continue;
+    const map = seen[lang];
+    for (const tag of tags) {
+      let ids = map.get(tag);
+      if (!ids) { ids = new Set(); map.set(tag, ids); }
+      ids.add(r.reel_id);
+    }
+  }
+  const out: Record<string, Map<string, number>> = { US: new Map(), TR: new Map() };
+  for (const lang of ["US", "TR"] as const) {
+    for (const [tag, ids] of seen[lang]) out[lang].set(tag, ids.size);
+  }
+  return out;
+}
+
 async function aggregateForPeriod(supabase: any, period: number) {
   const cfg = PERIOD_CONFIG[period];
   const rawReels = await fetchReels(supabase, cfg.scrapedDays, cfg.takenDays);
+
+  // Last-month baseline: reels scraped between 30 and 60 days ago.
+  const lastMonthRaw = await fetchReelsWindow(supabase, 30, 60);
+  const lastMonthCounts = buildLastMonthCounts(lastMonthRaw);
 
   // Deduplicate by reel_id — same reel can appear from multiple keyword fetches.
   const uniqueReels = new Map<string, any>();
@@ -283,7 +333,13 @@ async function aggregateForPeriod(supabase: any, period: number) {
       if (reelCount < minReels) continue;
       // US: enforce ASCII-Latin only — drop Cyrillic, Arabic, CJK, etc.
       if (country === "US" && !isAsciiLatin(tag)) continue;
-      const score = Math.log10(reelCount + 1) * Math.log10(s.likes + s.comments + 1);
+      const baseScore = Math.log10(reelCount + 1) * Math.log10(s.likes + s.comments + 1);
+      // Growth multiplier: compare current reel count vs last-month baseline.
+      // Clamp to [0.5, 5.0] so evergreen ~1x, new trending up to 5x.
+      const lastCount = lastMonthCounts[country].get(tag) || 0;
+      const growthRaw = reelCount / (lastCount + 1);
+      const growth = Math.max(0.5, Math.min(5.0, growthRaw));
+      const score = baseScore * growth;
       const topCat = Object.entries(s.catCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || "Uncategorized";
       const topReels = [...s.reels.values()]
         .sort((a, b) => b.engagement - a.engagement)
