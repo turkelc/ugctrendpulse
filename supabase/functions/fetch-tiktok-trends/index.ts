@@ -162,8 +162,15 @@ serve(async (req) => {
           };
         });
 
-        for (let i = 0; i < platformRows.length; i += 25) {
-          const batch = platformRows.slice(i, i + 25);
+        const seenPlat = new Set<string>();
+        const dedupedPlatform = platformRows.filter((r: any) => {
+          const k = `${r.platform}|${r.country_code}|${r.topic}|${r.category}|${r.period}|${r.fetch_date}`;
+          if (seenPlat.has(k)) return false;
+          seenPlat.add(k);
+          return true;
+        });
+        for (let i = 0; i < dedupedPlatform.length; i += 25) {
+          const batch = dedupedPlatform.slice(i, i + 25);
           const { error } = await supabase
             .from("platform_trends")
             .upsert(batch, { onConflict: "platform,country_code,topic,category,period,fetch_date" });
