@@ -469,10 +469,8 @@ serve(async (req) => {
         const filteredKws = [...kwCount.entries()]
           .filter(([kw, count]) => {
             const wordCount = kw.split(" ").length;
-            // US: drop all unigrams entirely; TR: keep unigrams with high threshold
-            if (wordCount === 1 && country === "US") return false;
-            const unigramMin = 32; // TR only
-            const minVideos = wordCount === 1 ? unigramMin : wordCount === 2 ? 5 : 4;
+            const unigramMin = 8; // US and TR
+            const minVideos = wordCount === 1 ? unigramMin : wordCount === 2 ? 2 : 2;
             if (count < minVideos) return false;
             if (subsumed.has(kw)) return false;
 
@@ -522,7 +520,7 @@ serve(async (req) => {
             }
 
             const channels = kwChannels.get(kw);
-            const minChannels = words.length >= 2 ? 5 : 3;
+            const minChannels = words.length >= 2 ? 3 : 3;
             if (!channels || channels.size < minChannels) { channelBias++; return false; }
 
             const normKw = normalizeForComparison(kw);
