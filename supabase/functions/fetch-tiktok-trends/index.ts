@@ -7,7 +7,7 @@ const corsHeaders = {
 };
 
 const COUNTRIES = ["US", "TR"];
-const PERIODS = ["7", "30", "120"];
+const PERIODS = ["7", "30", "90"];
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -25,8 +25,13 @@ serve(async (req) => {
     const today = new Date().toISOString().split("T")[0];
     const results: Record<string, { inserted: number; errors: string[] }> = {};
 
-    for (const country of COUNTRIES) {
-      for (const periodDays of PERIODS) {
+    let body: any = {};
+    try { body = await req.json(); } catch { body = {}; }
+    const countries = body.country ? [body.country] : COUNTRIES;
+    const periods = body.period ? [String(body.period)] : PERIODS;
+
+    for (const country of countries) {
+      for (const periodDays of periods) {
         const key = `${country}_${periodDays}d`;
         console.log(`Fetching trends for ${country} (${periodDays} days)...`);
         const countryResult = { inserted: 0, errors: [] as string[] };
@@ -37,7 +42,7 @@ serve(async (req) => {
             maxItems: 100,
             saveMedia: false,
             proxyConfiguration: { useApifyProxy: true },
-            hashtagPeriod: periodDays === "7" ? "7" : periodDays === "30" ? "30" : "120",
+            hashtagPeriod: periodDays === "7" ? "7" : periodDays === "30" ? "30" : "90",
             countryCode: country,
             industryId: "",
           };
@@ -67,24 +72,32 @@ serve(async (req) => {
           console.log(`${key}: got ${rawData.length} items`);
 
           const rows = rawData.map((item: Record<string, unknown>, idx: number) => ({
-            hashtag: ((item.hashtag as string) || "unknown").replace(/^#/, ""),
+            hashtag: (((item["Hashtag"] as string) || (item.hashtag as string) || "unknown")).replace(/^#/, ""),
             country_code: country,
-            industry_name: (Array.isArray(item.industries) ? (item.industries as string[])[0] : null) || null,
-            rank: (item.rank as number) || idx + 1,
-            rank_diff: (item.rankDiff as number) || null,
-            video_count: (item.posts as number) || 0,
-            view_count: (item.videoViews as number) || 0,
-            is_new: (item.isNewToTop100 as boolean) || false,
+            industry_name: (Array.isArray(item["Industries"]) ? (item["Industries"] as string[])[0] : null) || null,
+            rank: (item["Rank"] as number) || idx + 1,
+            rank_diff: null,
+            video_count: (item["Posts"] as number) || 0,
+            view_count: (item["Video Views"] as number) || 0,
+            is_new: false,
             is_promoted: false,
             period: parseInt(periodDays, 10),
-            tiktok_url: (item.tiktokUrl as string) || null,
-            trending_histogram: item.trendData || null,
-            related_creators: item.topCreators || null,
+            tiktok_url: (item["TikTok URL"] as string) || null,
+            trending_histogram: item["Trend Data"] || null,
+            related_creators: item["Top Creators"] || null,
             fetch_date: today,
           }));
+        // Dedupe by conflict key (hashtag,country_code,period,fetch_date)
+        const seenRows = new Set<string>();
+        const dedupedRows = rows.filter((r: any) => {
+          const k = `${r.hashtag}|${r.country_code}|${r.period}|${r.fetch_date}`;
+          if (seenRows.has(k)) return false;
+          seenRows.add(k);
+          return true;
+        });
         // Upsert into tiktok_trends in batches of 25
-        for (let i = 0; i < rows.length; i += 25) {
-          const batch = rows.slice(i, i + 25);
+        for (let i = 0; i < dedupedRows.length; i += 25) {
+          const batch = dedupedRows.slice(i, i + 25);
           const { error } = await supabase
             .from("tiktok_trends")
             .upsert(batch, { onConflict: "hashtag,country_code,period,fetch_date" });
@@ -99,7 +112,7 @@ serve(async (req) => {
         // Also upsert into platform_trends for unified UI
         const platformRows = rawData.map((item: Record<string, unknown>, idx: number) => {
           // Map related_creators to related_videos format for the UI
-          const relatedCreators = (item.topCreators || []) as any[];
+          const relatedCreators = (item["Top Creators"] || []) as any[];
           const relatedVideos = Array.isArray(relatedCreators)
             ? relatedCreators.map((c: any) => ({
                 video_id: "",
@@ -114,7 +127,7 @@ serve(async (req) => {
               }))
             : [];
 
-          const industryName = (Array.isArray(item.industries) ? (item.industries as string[])[0] : null) || null;
+          const industryName = (Array.isArray(item["Industries"]) ? (item["Industries"] as string[])[0] : null) || null;
           // Unified category mapping
           const TIKTOK_CATEGORY_MAP: Record<string, string> = {
             "Games": "Gaming",
@@ -133,24 +146,31 @@ serve(async (req) => {
           return {
             platform: "tiktok",
             country_code: country,
-            topic: ((item.hashtag as string) || "unknown").replace(/^#/, ""),
+            topic: (((item["Hashtag"] as string) || (item.hashtag as string) || "unknown")).replace(/^#/, ""),
             category,
-            rank: (item.rank as number) || idx + 1,
-            rank_diff: (item.rankDiff as number) || null,
-            video_count: (item.posts as number) || 0,
-            view_count: (item.videoViews as number) || 0,
+            rank: (item["Rank"] as number) || idx + 1,
+            rank_diff: null,
+            video_count: (item["Posts"] as number) || 0,
+            view_count: (item["Video Views"] as number) || 0,
             engagement_count: null,
-            is_new: (item.isNewToTop100 as boolean) || false,
+            is_new: false,
             period: parseInt(periodDays, 10),
-            trending_histogram: item.trendData || null,
+            trending_histogram: item["Trend Data"] || null,
             related_videos: relatedVideos.length > 0 ? relatedVideos : null,
-            source_url: (item.tiktokUrl as string) || null,
+            source_url: (item["TikTok URL"] as string) || null,
             fetch_date: today,
           };
         });
 
-        for (let i = 0; i < platformRows.length; i += 25) {
-          const batch = platformRows.slice(i, i + 25);
+        const seenPlat = new Set<string>();
+        const dedupedPlatform = platformRows.filter((r: any) => {
+          const k = `${r.platform}|${r.country_code}|${r.topic}|${r.category}|${r.period}|${r.fetch_date}`;
+          if (seenPlat.has(k)) return false;
+          seenPlat.add(k);
+          return true;
+        });
+        for (let i = 0; i < dedupedPlatform.length; i += 25) {
+          const batch = dedupedPlatform.slice(i, i + 25);
           const { error } = await supabase
             .from("platform_trends")
             .upsert(batch, { onConflict: "platform,country_code,topic,category,period,fetch_date" });
