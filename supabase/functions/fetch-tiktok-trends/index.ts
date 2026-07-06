@@ -33,13 +33,16 @@ serve(async (req) => {
 
         try {
           const actorInput = {
-            adsCountryCode: country,
-            adsScrapeHashtags: true,
-            adsTimeRange: periodDays,
-            resultsPerPage: 50,
+            trendType: "hashtags",
+            maxItems: 100,
+            saveMedia: false,
+            proxyConfiguration: { useApifyProxy: true },
+            hashtagPeriod: periodDays === "7" ? "7" : periodDays === "30" ? "30" : "120",
+            countryCode: country,
+            industryId: "",
           };
 
-          const apifyUrl = `https://api.apify.com/v2/acts/clockworks~tiktok-trends-scraper/run-sync-get-dataset-items?token=${APIFY_TOKEN}&timeout=300`;
+          const apifyUrl = `https://api.apify.com/v2/acts/data_xplorer~tiktok-trends/run-sync-get-dataset-items?token=${APIFY_TOKEN}&timeout=300`;
 
           const response = await fetch(apifyUrl, {
             method: "POST",
@@ -64,19 +67,19 @@ serve(async (req) => {
           console.log(`${key}: got ${rawData.length} items`);
 
           const rows = rawData.map((item: Record<string, unknown>, idx: number) => ({
-            hashtag: (item.hashtag as string) || (item.name as string) || "unknown",
+            hashtag: ((item.hashtag as string) || "unknown").replace(/^#/, ""),
             country_code: country,
-            industry_name: (item.industryName as string) || null,
+            industry_name: (Array.isArray(item.industries) ? (item.industries as string[])[0] : null) || null,
             rank: (item.rank as number) || idx + 1,
             rank_diff: (item.rankDiff as number) || null,
-            video_count: (item.videoCount as number) || 0,
-            view_count: (item.viewCount as number) || 0,
-            is_new: (item.isNew as boolean) || (item.markedAsNew as boolean) || false,
-            is_promoted: (item.isPromoted as boolean) || false,
+            video_count: (item.posts as number) || 0,
+            view_count: (item.videoViews as number) || 0,
+            is_new: (item.isNewToTop100 as boolean) || false,
+            is_promoted: false,
             period: parseInt(periodDays, 10),
-            tiktok_url: (item.trendLink as string) || (item.link as string) || null,
-            trending_histogram: item.trendingHistogram || item.histogram || null,
-            related_creators: item.relatedCreators || item.creators || null,
+            tiktok_url: (item.tiktokUrl as string) || null,
+            trending_histogram: item.trendData || null,
+            related_creators: item.topCreators || null,
             fetch_date: today,
           }));
         // Upsert into tiktok_trends in batches of 25
@@ -96,7 +99,7 @@ serve(async (req) => {
         // Also upsert into platform_trends for unified UI
         const platformRows = rawData.map((item: Record<string, unknown>, idx: number) => {
           // Map related_creators to related_videos format for the UI
-          const relatedCreators = (item.relatedCreators || item.creators || []) as any[];
+          const relatedCreators = (item.topCreators || []) as any[];
           const relatedVideos = Array.isArray(relatedCreators)
             ? relatedCreators.map((c: any) => ({
                 video_id: "",
@@ -111,7 +114,7 @@ serve(async (req) => {
               }))
             : [];
 
-          const industryName = (item.industryName as string) || null;
+          const industryName = (Array.isArray(item.industries) ? (item.industries as string[])[0] : null) || null;
           // Unified category mapping
           const TIKTOK_CATEGORY_MAP: Record<string, string> = {
             "Games": "Gaming",
@@ -130,18 +133,18 @@ serve(async (req) => {
           return {
             platform: "tiktok",
             country_code: country,
-            topic: (item.hashtag as string) || (item.name as string) || "unknown",
+            topic: ((item.hashtag as string) || "unknown").replace(/^#/, ""),
             category,
             rank: (item.rank as number) || idx + 1,
             rank_diff: (item.rankDiff as number) || null,
-            video_count: (item.videoCount as number) || 0,
-            view_count: (item.viewCount as number) || 0,
+            video_count: (item.posts as number) || 0,
+            view_count: (item.videoViews as number) || 0,
             engagement_count: null,
-            is_new: (item.isNew as boolean) || (item.markedAsNew as boolean) || false,
+            is_new: (item.isNewToTop100 as boolean) || false,
             period: parseInt(periodDays, 10),
-            trending_histogram: item.trendingHistogram || item.histogram || null,
+            trending_histogram: item.trendData || null,
             related_videos: relatedVideos.length > 0 ? relatedVideos : null,
-            source_url: (item.trendLink as string) || (item.link as string) || null,
+            source_url: (item.tiktokUrl as string) || null,
             fetch_date: today,
           };
         });
