@@ -87,9 +87,17 @@ serve(async (req) => {
             related_creators: item.topCreators || null,
             fetch_date: today,
           }));
+        // Dedupe by conflict key (hashtag,country_code,period,fetch_date)
+        const seenRows = new Set<string>();
+        const dedupedRows = rows.filter((r: any) => {
+          const k = `${r.hashtag}|${r.country_code}|${r.period}|${r.fetch_date}`;
+          if (seenRows.has(k)) return false;
+          seenRows.add(k);
+          return true;
+        });
         // Upsert into tiktok_trends in batches of 25
-        for (let i = 0; i < rows.length; i += 25) {
-          const batch = rows.slice(i, i + 25);
+        for (let i = 0; i < dedupedRows.length; i += 25) {
+          const batch = dedupedRows.slice(i, i + 25);
           const { error } = await supabase
             .from("tiktok_trends")
             .upsert(batch, { onConflict: "hashtag,country_code,period,fetch_date" });
