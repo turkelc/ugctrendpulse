@@ -70,6 +70,8 @@ serve(async (req) => {
           }
 
           console.log(`${key}: got ${rawData.length} items`);
+          console.log(`${key} sample keys:`, Object.keys(rawData[0] || {}).join(","));
+          console.log(`${key} sample:`, JSON.stringify(rawData[0]).slice(0, 800));
 
           const rows = rawData.map((item: Record<string, unknown>, idx: number) => ({
             hashtag: ((item.hashtag as string) || "unknown").replace(/^#/, ""),
