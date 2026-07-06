@@ -7,7 +7,7 @@ const corsHeaders = {
 };
 
 const COUNTRIES = ["US", "TR"];
-const PERIODS = ["7", "30", "120"];
+const PERIODS = ["7", "30", "90"];
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -25,8 +25,13 @@ serve(async (req) => {
     const today = new Date().toISOString().split("T")[0];
     const results: Record<string, { inserted: number; errors: string[] }> = {};
 
-    for (const country of COUNTRIES) {
-      for (const periodDays of PERIODS) {
+    let body: any = {};
+    try { body = await req.json(); } catch { body = {}; }
+    const countries = body.country ? [body.country] : COUNTRIES;
+    const periods = body.period ? [String(body.period)] : PERIODS;
+
+    for (const country of countries) {
+      for (const periodDays of periods) {
         const key = `${country}_${periodDays}d`;
         console.log(`Fetching trends for ${country} (${periodDays} days)...`);
         const countryResult = { inserted: 0, errors: [] as string[] };
@@ -37,7 +42,7 @@ serve(async (req) => {
             maxItems: 100,
             saveMedia: false,
             proxyConfiguration: { useApifyProxy: true },
-            hashtagPeriod: periodDays === "7" ? "7" : periodDays === "30" ? "30" : "120",
+            hashtagPeriod: periodDays === "7" ? "7" : periodDays === "30" ? "30" : "90",
             countryCode: country,
             industryId: "",
           };
