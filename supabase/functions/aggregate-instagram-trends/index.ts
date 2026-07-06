@@ -56,6 +56,14 @@ const BLACKLIST = new Set([
   "rize","sakarya","samsun","sanliurfa","siirt","sinop","sirnak","sivas",
   "tekirdag","tokat","trabzon","tunceli","usak","van","yalova","yozgat","zonguldak",
   "futbol",
+  // Pet/animal spam
+  "petlovers", "catlover", "catlovers", "doglover", "doglovers",
+  "animallover", "animallovers", "petsofinstagram", "dogsofinstagram", "catsofinstagram",
+  // STEM / education spam
+  "stem", "chemistry", "physics", "biology", "math", "mathematics",
+  "asmr", "teacher", "teachers", "student", "students", "classroom",
+  // TV/movie spam
+  "thementalist", "mentalist",
 ]);
 
 // Prefix-based blacklist — any tag (after diacritic folding) that startsWith any of
