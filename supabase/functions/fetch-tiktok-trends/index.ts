@@ -70,23 +70,21 @@ serve(async (req) => {
           }
 
           console.log(`${key}: got ${rawData.length} items`);
-          console.log(`${key} sample keys:`, Object.keys(rawData[0] || {}).join(","));
-          console.log(`${key} sample:`, JSON.stringify(rawData[0]).slice(0, 800));
 
           const rows = rawData.map((item: Record<string, unknown>, idx: number) => ({
-            hashtag: ((item.hashtag as string) || "unknown").replace(/^#/, ""),
+            hashtag: (((item["Hashtag"] as string) || (item.hashtag as string) || "unknown")).replace(/^#/, ""),
             country_code: country,
-            industry_name: (Array.isArray(item.industries) ? (item.industries as string[])[0] : null) || null,
-            rank: (item.rank as number) || idx + 1,
-            rank_diff: (item.rankDiff as number) || null,
-            video_count: (item.posts as number) || 0,
-            view_count: (item.videoViews as number) || 0,
-            is_new: (item.isNewToTop100 as boolean) || false,
+            industry_name: (Array.isArray(item["Industries"]) ? (item["Industries"] as string[])[0] : null) || null,
+            rank: (item["Rank"] as number) || idx + 1,
+            rank_diff: null,
+            video_count: (item["Posts"] as number) || 0,
+            view_count: (item["Video Views"] as number) || 0,
+            is_new: false,
             is_promoted: false,
             period: parseInt(periodDays, 10),
-            tiktok_url: (item.tiktokUrl as string) || null,
-            trending_histogram: item.trendData || null,
-            related_creators: item.topCreators || null,
+            tiktok_url: (item["TikTok URL"] as string) || null,
+            trending_histogram: item["Trend Data"] || null,
+            related_creators: item["Top Creators"] || null,
             fetch_date: today,
           }));
         // Dedupe by conflict key (hashtag,country_code,period,fetch_date)
@@ -114,7 +112,7 @@ serve(async (req) => {
         // Also upsert into platform_trends for unified UI
         const platformRows = rawData.map((item: Record<string, unknown>, idx: number) => {
           // Map related_creators to related_videos format for the UI
-          const relatedCreators = (item.topCreators || []) as any[];
+          const relatedCreators = (item["Top Creators"] || []) as any[];
           const relatedVideos = Array.isArray(relatedCreators)
             ? relatedCreators.map((c: any) => ({
                 video_id: "",
@@ -129,7 +127,7 @@ serve(async (req) => {
               }))
             : [];
 
-          const industryName = (Array.isArray(item.industries) ? (item.industries as string[])[0] : null) || null;
+          const industryName = (Array.isArray(item["Industries"]) ? (item["Industries"] as string[])[0] : null) || null;
           // Unified category mapping
           const TIKTOK_CATEGORY_MAP: Record<string, string> = {
             "Games": "Gaming",
@@ -148,18 +146,18 @@ serve(async (req) => {
           return {
             platform: "tiktok",
             country_code: country,
-            topic: ((item.hashtag as string) || "unknown").replace(/^#/, ""),
+            topic: (((item["Hashtag"] as string) || (item.hashtag as string) || "unknown")).replace(/^#/, ""),
             category,
-            rank: (item.rank as number) || idx + 1,
-            rank_diff: (item.rankDiff as number) || null,
-            video_count: (item.posts as number) || 0,
-            view_count: (item.videoViews as number) || 0,
+            rank: (item["Rank"] as number) || idx + 1,
+            rank_diff: null,
+            video_count: (item["Posts"] as number) || 0,
+            view_count: (item["Video Views"] as number) || 0,
             engagement_count: null,
-            is_new: (item.isNewToTop100 as boolean) || false,
+            is_new: false,
             period: parseInt(periodDays, 10),
-            trending_histogram: item.trendData || null,
+            trending_histogram: item["Trend Data"] || null,
             related_videos: relatedVideos.length > 0 ? relatedVideos : null,
-            source_url: (item.tiktokUrl as string) || null,
+            source_url: (item["TikTok URL"] as string) || null,
             fetch_date: today,
           };
         });
