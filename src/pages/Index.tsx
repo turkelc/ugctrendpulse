@@ -7,6 +7,7 @@ import { FAQ } from "@/components/FAQ";
 import { EmailSignupDialog } from "@/components/EmailSignupDialog";
 import { useTrends } from "@/hooks/useTrends";
 import { useI18n } from "@/i18n/I18nContext";
+import { useIsMobile } from "@/hooks/use-mobile";
 import type { TrendFilters as TrendFiltersType } from "@/types/trends";
 import { Sparkles, Instagram, Menu, Mail } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -54,6 +55,8 @@ export default function Index() {
       platform: platform || defaultFilters.platform,
     };
   });
+  const [filtersExpanded, setFiltersExpanded] = useState(false);
+  const isMobile = useIsMobile();
   const [hasSearched, setHasSearched] = useState(true);
   const { trends, isLoading, error, analyzeTrends, categories, fetchCategories } = useTrends();
   const [initialLoaded, setInitialLoaded] = useState(false);
@@ -216,7 +219,20 @@ export default function Index() {
         </section>
 
         <section className="rounded-xl border border-border/50 bg-card/50 p-3 sm:p-6 space-y-4 sm:space-y-6">
-          <TrendFilters filters={filters} onFiltersChange={setFilters} categories={categories} />
+          <div
+            className="cursor-pointer sm:cursor-default"
+            onClick={() => {
+              if (isMobile) setFiltersExpanded((v) => !v);
+            }}
+          >
+            <TrendFilters
+              filters={filters}
+              onFiltersChange={setFilters}
+              categories={categories}
+              isExpanded={filtersExpanded}
+              onToggleExpanded={setFiltersExpanded}
+            />
+          </div>
           <div className="flex justify-center">
             <Button
               size="lg"

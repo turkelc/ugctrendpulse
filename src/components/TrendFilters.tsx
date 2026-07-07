@@ -3,7 +3,6 @@ import { PERIODS, PERIODS_TR, TREND_STATE_CONFIG, type TrendFilters as TrendFilt
 import { useI18n } from "@/i18n/I18nContext";
 import { Flame, Rocket, Sprout, Sparkles, TriangleAlert, SlidersHorizontal, X } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { useState } from "react";
 import { trackEvent } from "@/lib/analytics";
 
 const ICON_MAP: Record<string, React.FC<{ className?: string; style?: React.CSSProperties }>> = {
@@ -18,6 +17,8 @@ interface TrendFiltersProps {
   filters: TrendFiltersType;
   onFiltersChange: (filters: TrendFiltersType) => void;
   categories: string[];
+  isExpanded?: boolean;
+  onToggleExpanded?: (expanded: boolean) => void;
 }
 
 const PLATFORMS: { label: string; value: Platform }[] = [
@@ -49,10 +50,17 @@ const CATEGORY_TR: Record<string, string> = {
   "Travel & Events": "Seyahat & Etkinlik",
 };
 
-export function TrendFilters({ filters, onFiltersChange, categories }: TrendFiltersProps) {
+export function TrendFilters({
+  filters,
+  onFiltersChange,
+  categories,
+  isExpanded = false,
+  onToggleExpanded,
+}: TrendFiltersProps) {
   const { t, locale } = useI18n();
   const isMobile = useIsMobile();
-  const [isExpanded, setIsExpanded] = useState(false);
+
+  const setIsExpanded = onToggleExpanded || (() => {});
 
   const allLabel = locale === "tr" ? "Tüm Kategoriler" : "All Categories";
   const mapped = categories.map(c => ({
@@ -103,7 +111,7 @@ export function TrendFilters({ filters, onFiltersChange, categories }: TrendFilt
         </div>
         <button
           type="button"
-          onClick={() => setIsExpanded(true)}
+          onClick={(e) => { e.stopPropagation(); setIsExpanded(true); }}
           className="shrink-0 inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-primary/10 text-primary text-xs font-semibold border border-primary/20"
         >
           <SlidersHorizontal className="h-3.5 w-3.5" />
@@ -123,7 +131,7 @@ export function TrendFilters({ filters, onFiltersChange, categories }: TrendFilt
             value={filters.platform}
             onValueChange={(value) => { trackEvent('platform_filter_change', { platform: value }); onFiltersChange({ ...filters, platform: value as Platform, industry: "All Categories" }); }}
           >
-            <SelectTrigger className="h-9 sm:h-10 text-xs sm:text-sm bg-secondary border-border">
+            <SelectTrigger className="h-9 sm:h-10 text-xs sm:text-sm bg-secondary border-border" onClick={(e) => e.stopPropagation()}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -141,7 +149,7 @@ export function TrendFilters({ filters, onFiltersChange, categories }: TrendFilt
               value={filters.country}
               onValueChange={(value) => { trackEvent('country_filter_change', { country: value }); onFiltersChange({ ...filters, country: value }); }}
             >
-              <SelectTrigger className="h-9 sm:h-10 text-xs sm:text-sm bg-secondary border-border">
+              <SelectTrigger className="h-9 sm:h-10 text-xs sm:text-sm bg-secondary border-border" onClick={(e) => e.stopPropagation()}>
                 <SelectValue placeholder={t("filters.selectCountry")} />
               </SelectTrigger>
               <SelectContent>
@@ -159,7 +167,7 @@ export function TrendFilters({ filters, onFiltersChange, categories }: TrendFilt
             value={filters.period}
             onValueChange={(value) => { trackEvent('period_filter_change', { period: value }); onFiltersChange({ ...filters, period: value, industry: "All Categories" }); }}
           >
-            <SelectTrigger className="h-9 sm:h-10 text-xs sm:text-sm bg-secondary border-border">
+            <SelectTrigger className="h-9 sm:h-10 text-xs sm:text-sm bg-secondary border-border" onClick={(e) => e.stopPropagation()}>
               <SelectValue placeholder={t("filters.selectPeriod")} />
             </SelectTrigger>
             <SelectContent>
@@ -176,7 +184,7 @@ export function TrendFilters({ filters, onFiltersChange, categories }: TrendFilt
             value={filters.industry}
             onValueChange={(value) => { trackEvent('category_filter_change', { category: value }); onFiltersChange({ ...filters, industry: value }); }}
           >
-            <SelectTrigger className="h-9 sm:h-10 text-xs sm:text-sm bg-secondary border-border">
+            <SelectTrigger className="h-9 sm:h-10 text-xs sm:text-sm bg-secondary border-border" onClick={(e) => e.stopPropagation()}>
               <SelectValue placeholder={t("filters.selectCategory")} />
             </SelectTrigger>
             <SelectContent>
@@ -200,7 +208,7 @@ export function TrendFilters({ filters, onFiltersChange, categories }: TrendFilt
             <button
               key={state}
               type="button"
-              onClick={() => { trackEvent('badge_filter_toggle', { state }); toggleState(state); }}
+              onClick={(e) => { e.stopPropagation(); trackEvent('badge_filter_toggle', { state }); toggleState(state); }}
               className="flex items-center gap-1.5 h-8 px-3 rounded-full text-xs font-semibold transition-all border"
               style={{
                 borderColor: isActive ? cfg.color : `${cfg.color}60`,
@@ -228,7 +236,7 @@ export function TrendFilters({ filters, onFiltersChange, categories }: TrendFilt
         <div className="flex justify-center pt-2">
           <button
             type="button"
-            onClick={() => setIsExpanded(false)}
+            onClick={(e) => { e.stopPropagation(); setIsExpanded(false); }}
             className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-muted text-muted-foreground text-xs font-semibold border border-border/50"
           >
             <X className="h-3.5 w-3.5" />
