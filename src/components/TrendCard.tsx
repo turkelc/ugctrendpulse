@@ -477,26 +477,42 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
               {t("card.topCreators")}
             </p>
             <div className="flex flex-wrap gap-2 content-start">
-              {trend.relatedCreators.slice(0, 4).map((creator, idx) => (
-                <a
-                  key={idx}
-                  href={creator.profileUrl}
-                  target="_blank" onClick={stop}
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-1.5 rounded-full bg-secondary/50 px-2 py-1 hover:bg-secondary transition-colors"
-                >
-                  <Avatar className="h-5 w-5">
-                    {creator.avatar ? <AvatarImage src={creator.avatar} alt={creator.nickName} /> : null}
-                    <AvatarFallback className="text-[8px] bg-primary/20 text-primary">
-                      {(creator.nickName || "?").charAt(0)}
-                    </AvatarFallback>
-                  </Avatar>
-                  <span className="text-xs text-foreground truncate max-w-[80px]">
-                    {creator.nickName}
-                  </span>
-                </a>
-              ))}
+              {trend.relatedCreators.slice(0, 4).map((creator, idx) => {
+                const creatorUrl = isTikTok
+                  ? getTikTokCreatorUrl(creator.profileUrl, creator.nickName)
+                  : creator.profileUrl;
+                const baseClasses = "flex items-center gap-1.5 rounded-full bg-secondary/50 px-2 py-1";
+                const children = (
+                  <>
+                    <Avatar className="h-5 w-5">
+                      {creator.avatar ? <AvatarImage src={creator.avatar} alt={creator.nickName} /> : null}
+                      <AvatarFallback className="text-[8px] bg-primary/20 text-primary">
+                        {(creator.nickName || "?").charAt(0)}
+                      </AvatarFallback>
+                    </Avatar>
+                    <span className="text-xs text-foreground truncate max-w-[80px]">
+                      {creator.nickName}
+                    </span>
+                  </>
+                );
+                return creatorUrl ? (
+                  <a
+                    key={idx}
+                    href={creatorUrl}
+                    target="_blank" onClick={stop}
+                    rel="noopener noreferrer"
+                    className={`${baseClasses} hover:bg-secondary transition-colors`}
+                  >
+                    {children}
+                  </a>
+                ) : (
+                  <div key={idx} className={baseClasses}>
+                    {children}
+                  </div>
+                );
+              })}
             </div>
+
           </div>
         )}
 
