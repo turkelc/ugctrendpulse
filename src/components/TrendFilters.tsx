@@ -51,10 +51,17 @@ const CATEGORY_TR: Record<string, string> = {
   "Travel & Events": "Seyahat & Etkinlik",
 };
 
-export function TrendFilters({ filters, onFiltersChange, categories }: TrendFiltersProps) {
+export function TrendFilters({
+  filters,
+  onFiltersChange,
+  categories,
+  isExpanded = false,
+  onToggleExpanded,
+}: TrendFiltersProps) {
   const { t, locale } = useI18n();
   const isMobile = useIsMobile();
-  const [isExpanded, setIsExpanded] = useState(false);
+
+  const setIsExpanded = onToggleExpanded || (() => {});
 
   const allLabel = locale === "tr" ? "Tüm Kategoriler" : "All Categories";
   const mapped = categories.map(c => ({
