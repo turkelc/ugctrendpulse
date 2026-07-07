@@ -55,6 +55,8 @@ export default function Index() {
       platform: platform || defaultFilters.platform,
     };
   });
+  const [filtersExpanded, setFiltersExpanded] = useState(false);
+  const isMobile = useIsMobile();
   const [hasSearched, setHasSearched] = useState(true);
   const { trends, isLoading, error, analyzeTrends, categories, fetchCategories } = useTrends();
   const [initialLoaded, setInitialLoaded] = useState(false);
