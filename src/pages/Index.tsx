@@ -7,6 +7,7 @@ import { FAQ } from "@/components/FAQ";
 import { EmailSignupDialog } from "@/components/EmailSignupDialog";
 import { useTrends } from "@/hooks/useTrends";
 import { useI18n } from "@/i18n/I18nContext";
+import { useIsMobile } from "@/hooks/use-mobile";
 import type { TrendFilters as TrendFiltersType } from "@/types/trends";
 import { Sparkles, Instagram, Menu, Mail } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
