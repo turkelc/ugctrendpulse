@@ -95,22 +95,25 @@ export default function TrendDetail() {
 
       console.log("[TrendDetail] query", { topic, country, period, rowCount: rows?.length || 0, error });
 
-      // Fallback: try the other country if no data found (topic may exist only in TR or US)
+      // Fallback: try both TR and US if no data found (topic may exist only in one region)
       let usedCountry = country;
       if (!rows || rows.length === 0) {
-        const fallbackCountry = country === "US" ? "TR" : "US";
-        const { data: fbRows } = await supabase
-          .from("platform_trends")
-          .select("platform, rank, category, view_count, video_count, engagement_count, related_tags, related_videos, source_url, fetch_date, topic")
-          .eq("country_code", fallbackCountry)
-          .eq("period", period)
-          .ilike("topic", topic)
-          .order("fetch_date", { ascending: false })
-          .limit(500);
-        console.log("[TrendDetail] fallback query", { fallbackCountry, rowCount: fbRows?.length || 0 });
-        if (fbRows && fbRows.length > 0) {
-          rows = fbRows;
-          usedCountry = fallbackCountry;
+        const fallbackCountries = ["TR", "US"].filter((c) => c !== country);
+        for (const fallbackCountry of fallbackCountries) {
+          const { data: fbRows } = await supabase
+            .from("platform_trends")
+            .select("platform, rank, category, view_count, video_count, engagement_count, related_tags, related_videos, source_url, fetch_date, topic")
+            .eq("country_code", fallbackCountry)
+            .eq("period", period)
+            .ilike("topic", topic)
+            .order("fetch_date", { ascending: false })
+            .limit(500);
+          console.log("[TrendDetail] fallback query", { fallbackCountry, rowCount: fbRows?.length || 0 });
+          if (fbRows && fbRows.length > 0) {
+            rows = fbRows;
+            usedCountry = fallbackCountry;
+            break;
+          }
         }
       }
       setActualCountry(usedCountry);
