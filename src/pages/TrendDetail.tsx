@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowLeft, Hash, ExternalLink, Eye, Video, TrendingUp, Play, Sparkles } from "lucide-react";
+import { ArrowLeft, Hash, ExternalLink, Eye, Video, TrendingUp, Sparkles } from "lucide-react";
 import { useI18n } from "@/i18n/I18nContext";
 import { useIsMobile } from "@/hooks/use-mobile";
 import {
@@ -47,7 +47,7 @@ interface PlatformRow {
   video_count: number | null;
   engagement_count: number | null;
   related_tags: any;
-  related_videos: any;
+  
   source_url: string | null;
   fetch_date: string;
   topic: string;
@@ -87,7 +87,7 @@ export default function TrendDetail() {
       // Latest row per platform (highest fetch_date)
       let { data: rows, error } = await supabase
         .from("platform_trends")
-        .select("platform, rank, category, view_count, video_count, engagement_count, source_url, fetch_date, topic, related_tags, related_videos, country_code")
+        .select("platform, rank, category, view_count, video_count, engagement_count, source_url, fetch_date, topic, related_tags, country_code")
         .eq("country_code", country)
         .eq("period", period)
         .ilike("topic", topic)
@@ -103,7 +103,7 @@ export default function TrendDetail() {
         for (const fallbackCountry of fallbackCountries) {
           const { data: fbRows } = await supabase
             .from("platform_trends")
-            .select("platform, rank, category, view_count, video_count, engagement_count, source_url, fetch_date, topic, related_tags, related_videos, country_code")
+            .select("platform, rank, category, view_count, video_count, engagement_count, source_url, fetch_date, topic, related_tags, country_code")
             .eq("country_code", fallbackCountry)
             .eq("period", period)
             .ilike("topic", topic)
@@ -201,20 +201,6 @@ export default function TrendDetail() {
     return Array.from(set).slice(0, 30);
   }, [latest, topic]);
 
-  const allVideos = useMemo(() => {
-    const seen = new Set<string>();
-    const list: any[] = [];
-    for (const r of latest) {
-      if (!Array.isArray(r.related_videos)) continue;
-      for (const v of r.related_videos as any[]) {
-        const key = v.video_id || v.url;
-        if (!key || seen.has(key)) continue;
-        seen.add(key);
-        list.push({ ...v, _platform: r.platform });
-      }
-    }
-    return list.slice(0, 9);
-  }, [latest]);
 
   const isTr = t("locale") === "tr";
 
@@ -484,50 +470,6 @@ export default function TrendDetail() {
         );
       })()}
 
-      {/* Popular videos */}
-      {allVideos.length > 0 && (
-        <Card className="border-border/50">
-          <CardHeader className="p-3 pb-1">
-            <CardTitle className="text-xs font-medium flex items-center gap-1">
-              <Play className="h-3.5 w-3.5 text-primary" />
-              {isTr ? "Popüler Videolar" : "Popular Videos"}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-3 pt-1">
-            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2">
-              {allVideos.slice(0, 6).map((v, idx) => {
-                const thumb = v.thumbnail_url || v.cover || v.avatar || v.image_url || "";
-                const title = v.title || v.desc || v.nickName || v.channel_title || topic;
-                const isVertical = v._platform === "tiktok" || v._platform === "instagram";
-                return (
-                  <a
-                    key={idx}
-                    href={v.url || v.post_url || "#"}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="group block rounded-md overflow-hidden bg-secondary/30 hover:ring-1 hover:ring-primary/50 transition-all"
-                  >
-                    <div className={`w-full bg-secondary/40 ${isVertical ? "aspect-[9/16]" : "aspect-video"}`}>
-                      {thumb ? (
-                        <img src={thumb} alt={title} className="w-full h-full object-cover" loading="lazy" />
-                      ) : (
-                        <div className="flex h-full w-full items-center justify-center">
-                          <Play className="h-5 w-5 text-primary" />
-                        </div>
-                      )}
-                    </div>
-                    <div className="p-1.5">
-                      <p className="text-[10px] text-foreground line-clamp-2 group-hover:text-primary transition-colors leading-tight">
-                        {title}
-                      </p>
-                    </div>
-                  </a>
-                );
-              })}
-            </div>
-          </CardContent>
-        </Card>
-      )}
     </div>
   );
 }
