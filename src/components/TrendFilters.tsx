@@ -132,7 +132,7 @@ export function TrendFilters({
             value={filters.platform}
             onValueChange={(value) => { trackEvent('platform_filter_change', { platform: value }); onFiltersChange({ ...filters, platform: value as Platform, industry: "All Categories" }); }}
           >
-            <SelectTrigger className="h-9 sm:h-10 text-xs sm:text-sm bg-secondary border-border">
+            <SelectTrigger className="h-9 sm:h-10 text-xs sm:text-sm bg-secondary border-border" onClick={(e) => e.stopPropagation()}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
