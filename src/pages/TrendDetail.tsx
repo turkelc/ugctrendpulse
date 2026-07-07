@@ -90,9 +90,9 @@ export default function TrendDetail() {
         .select("platform, rank, category, view_count, video_count, engagement_count, source_url, fetch_date, topic, related_tags, country_code")
         .eq("country_code", country)
         .eq("period", period)
-        .eq("topic", topic)
+        .ilike("topic", topic)
         .order("fetch_date", { ascending: false })
-        .limit(10);
+        .limit(5);
 
       console.log("[TrendDetail] query", { topic, country, period, rowCount: rows?.length || 0, error });
 
@@ -106,9 +106,9 @@ export default function TrendDetail() {
             .select("platform, rank, category, view_count, video_count, engagement_count, source_url, fetch_date, topic, related_tags, country_code")
             .eq("country_code", fallbackCountry)
             .eq("period", period)
-            .eq("topic", topic)
+            .ilike("topic", topic)
             .order("fetch_date", { ascending: false })
-            .limit(10);
+            .limit(5);
           console.log("[TrendDetail] fallback query", { fallbackCountry, rowCount: fbRows?.length || 0 });
           if (fbRows && fbRows.length > 0) {
             rows = fbRows;
