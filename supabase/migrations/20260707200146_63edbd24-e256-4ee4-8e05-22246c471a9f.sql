@@ -1,0 +1,1 @@
+CREATE INDEX idx_platform_trends_lookup ON platform_trends (country_code, period, topic, fetch_date DESC);
