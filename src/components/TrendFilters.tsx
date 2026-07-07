@@ -150,7 +150,7 @@ export function TrendFilters({
               value={filters.country}
               onValueChange={(value) => { trackEvent('country_filter_change', { country: value }); onFiltersChange({ ...filters, country: value }); }}
             >
-              <SelectTrigger className="h-9 sm:h-10 text-xs sm:text-sm bg-secondary border-border">
+              <SelectTrigger className="h-9 sm:h-10 text-xs sm:text-sm bg-secondary border-border" onClick={(e) => e.stopPropagation()}>
                 <SelectValue placeholder={t("filters.selectCountry")} />
               </SelectTrigger>
               <SelectContent>
