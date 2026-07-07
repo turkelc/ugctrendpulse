@@ -67,7 +67,7 @@ export default function TrendDetail() {
   const navigate = useNavigate();
   const { t } = useI18n();
   const isMobile = useIsMobile();
-  const country = (searchParams.get("country") || "US").toUpperCase();
+  const country = (searchParams.get("country") || "US").toLowerCase() === "tr" ? "TR" : "US";
   const period = parseInt(searchParams.get("period") || "7", 10);
   const topic = decodeURIComponent(topicParam || "");
 
