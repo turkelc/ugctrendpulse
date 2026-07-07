@@ -51,6 +51,7 @@ interface PlatformRow {
   source_url: string | null;
   fetch_date: string;
   topic: string;
+  country_code: string;
 }
 
 interface RankPoint {
