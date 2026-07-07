@@ -90,7 +90,7 @@ export default function TrendDetail() {
         .select("platform, rank, category, view_count, video_count, engagement_count, source_url, fetch_date, topic, related_tags, country_code")
         .eq("country_code", country)
         .eq("period", period)
-        .ilike("topic", topic)
+        .eq("topic", topic)
         .order("fetch_date", { ascending: false })
         .limit(10);
 
@@ -106,7 +106,7 @@ export default function TrendDetail() {
             .select("platform, rank, category, view_count, video_count, engagement_count, source_url, fetch_date, topic, related_tags, country_code")
             .eq("country_code", fallbackCountry)
             .eq("period", period)
-            .ilike("topic", topic)
+            .eq("topic", topic)
             .order("fetch_date", { ascending: false })
             .limit(10);
           console.log("[TrendDetail] fallback query", { fallbackCountry, rowCount: fbRows?.length || 0 });
