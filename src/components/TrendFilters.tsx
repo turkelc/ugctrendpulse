@@ -237,7 +237,7 @@ export function TrendFilters({
         <div className="flex justify-center pt-2">
           <button
             type="button"
-            onClick={() => setIsExpanded(false)}
+            onClick={(e) => { e.stopPropagation(); setIsExpanded(false); }}
             className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-muted text-muted-foreground text-xs font-semibold border border-border/50"
           >
             <X className="h-3.5 w-3.5" />
