@@ -18,6 +18,8 @@ interface TrendFiltersProps {
   filters: TrendFiltersType;
   onFiltersChange: (filters: TrendFiltersType) => void;
   categories: string[];
+  isExpanded?: boolean;
+  onToggleExpanded?: (expanded: boolean) => void;
 }
 
 const PLATFORMS: { label: string; value: Platform }[] = [
