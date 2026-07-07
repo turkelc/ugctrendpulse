@@ -87,7 +87,7 @@ export default function TrendDetail() {
       // Latest row per platform (highest fetch_date)
       let { data: rows, error } = await supabase
         .from("platform_trends")
-        .select("*")
+        .select("platform, rank, category, view_count, video_count, engagement_count, source_url, fetch_date, topic, related_tags, related_videos, country_code")
         .eq("country_code", country)
         .eq("period", period)
         .ilike("topic", topic)
