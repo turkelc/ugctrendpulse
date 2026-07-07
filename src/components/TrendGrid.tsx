@@ -93,7 +93,7 @@ export function TrendGrid({ trends, isLoading, error, hasSearched, country = "US
       const trend = trends[i];
       items.push(
         <div key={`${trend.platform}-${trend.topic}-${trend.rank}`} data-trend-index={i} className="h-full">
-          <TrendCard trend={trend} />
+          <TrendCard trend={trend} country={country} period={period} />
         </div>
       );
       if ((i + 1) % 5 === 0) {
