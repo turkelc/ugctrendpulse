@@ -209,7 +209,7 @@ export function TrendFilters({
             <button
               key={state}
               type="button"
-              onClick={() => { trackEvent('badge_filter_toggle', { state }); toggleState(state); }}
+              onClick={(e) => { e.stopPropagation(); trackEvent('badge_filter_toggle', { state }); toggleState(state); }}
               className="flex items-center gap-1.5 h-8 px-3 rounded-full text-xs font-semibold transition-all border"
               style={{
                 borderColor: isActive ? cfg.color : `${cfg.color}60`,
