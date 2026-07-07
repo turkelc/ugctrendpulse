@@ -57,6 +57,14 @@ function getInitials(value: string): string {
   return parts.slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("") || "?";
 }
 
+function getTikTokCreatorUrl(profileUrl: string, nickName: string): string | null {
+  if (profileUrl) return profileUrl;
+  if (!nickName) return null;
+  const sanitized = nickName.replace(/[^a-zA-Z0-9]/g, "");
+  return sanitized ? `https://www.tiktok.com/@${sanitized}` : null;
+}
+
+
 function SparkLine({ data, inverted = false }: { data: number[]; inverted?: boolean }) {
   if (!data || data.length < 2) return null;
 
