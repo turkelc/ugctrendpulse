@@ -103,7 +103,7 @@ export default function TrendDetail() {
         for (const fallbackCountry of fallbackCountries) {
           const { data: fbRows } = await supabase
             .from("platform_trends")
-            .select("*")
+            .select("platform, rank, category, view_count, video_count, engagement_count, source_url, fetch_date, topic, related_tags, related_videos, country_code")
             .eq("country_code", fallbackCountry)
             .eq("period", period)
             .ilike("topic", topic)
