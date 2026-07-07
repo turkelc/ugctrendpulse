@@ -112,7 +112,7 @@ export function TrendFilters({
         </div>
         <button
           type="button"
-          onClick={() => setIsExpanded(true)}
+          onClick={(e) => { e.stopPropagation(); setIsExpanded(true); }}
           className="shrink-0 inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-primary/10 text-primary text-xs font-semibold border border-primary/20"
         >
           <SlidersHorizontal className="h-3.5 w-3.5" />
