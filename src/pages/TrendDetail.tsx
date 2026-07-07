@@ -92,7 +92,7 @@ export default function TrendDetail() {
         .eq("period", period)
         .eq("topic", topic.toLowerCase())
         .order("fetch_date", { ascending: false })
-        .limit(5);
+        .limit(20);
 
       console.log("[TrendDetail] query", { topic, country, period, rowCount: rows?.length || 0, error });
 
@@ -108,7 +108,7 @@ export default function TrendDetail() {
             .eq("period", period)
             .eq("topic", topic.toLowerCase())
             .order("fetch_date", { ascending: false })
-            .limit(5);
+            .limit(20);
           console.log("[TrendDetail] fallback query", { fallbackCountry, rowCount: fbRows?.length || 0 });
           if (fbRows && fbRows.length > 0) {
             rows = fbRows;
