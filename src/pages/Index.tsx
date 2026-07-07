@@ -219,7 +219,20 @@ export default function Index() {
         </section>
 
         <section className="rounded-xl border border-border/50 bg-card/50 p-3 sm:p-6 space-y-4 sm:space-y-6">
-          <TrendFilters filters={filters} onFiltersChange={setFilters} categories={categories} />
+          <div
+            className="cursor-pointer sm:cursor-default"
+            onClick={() => {
+              if (isMobile) setFiltersExpanded((v) => !v);
+            }}
+          >
+            <TrendFilters
+              filters={filters}
+              onFiltersChange={setFilters}
+              categories={categories}
+              isExpanded={filtersExpanded}
+              onToggleExpanded={setFiltersExpanded}
+            />
+          </div>
           <div className="flex justify-center">
             <Button
               size="lg"
