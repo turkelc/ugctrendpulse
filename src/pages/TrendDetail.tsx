@@ -217,7 +217,7 @@ export default function TrendDetail() {
   if (latest.length === 0) {
     return (
       <div className="container mx-auto px-4 py-8 max-w-6xl text-center">
-        <Button variant="ghost" onClick={() => navigate(-1)} className="mb-6">
+        <Button variant="ghost" onClick={() => { if (window.history.length > 1) navigate(-1); else navigate("/"); }} className="mb-6">
           <ArrowLeft className="h-4 w-4" /> {isTr ? "Geri" : "Back"}
         </Button>
         <h1 className="text-2xl font-display font-semibold mb-2">{isTr ? "Trend bulunamadı" : "Trend not found"}</h1>
@@ -228,7 +228,7 @@ export default function TrendDetail() {
 
   return (
     <div className="container mx-auto px-4 py-4 max-w-5xl space-y-3">
-      <Button variant="ghost" size="sm" onClick={() => navigate(-1)} className="-ml-2 h-7 text-xs">
+      <Button variant="ghost" size="sm" onClick={() => { if (window.history.length > 1) navigate(-1); else navigate("/"); }} className="-ml-2 h-7 text-xs">
         <ArrowLeft className="h-3.5 w-3.5" /> {isTr ? "Geri" : "Back"}
       </Button>
 
