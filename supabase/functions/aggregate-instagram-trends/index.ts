@@ -252,6 +252,7 @@ async function aggregateForPeriod(supabase: any, period: number) {
     comments: number;
     catCounts: Record<string, number>;
     reels: Map<string, { reel_id: string; video_url: string | null; username: string | null; engagement: number }>;
+    usernames: Set<string>;
   };
   const byLang: Record<string, Map<string, Stat>> = { US: new Map(), TR: new Map() };
 
@@ -271,7 +272,7 @@ async function aggregateForPeriod(supabase: any, period: number) {
     for (const tag of tags) {
       let s = map.get(tag);
       if (!s) {
-        s = { reelIds: new Set(), likes: 0, comments: 0, catCounts: {}, reels: new Map() };
+        s = { reelIds: new Set(), likes: 0, comments: 0, catCounts: {}, reels: new Map(), usernames: new Set() };
         map.set(tag, s);
       }
       // Always count category occurrence (even when reel is a duplicate from
@@ -281,6 +282,7 @@ async function aggregateForPeriod(supabase: any, period: number) {
       s.reelIds.add(r.reel_id);
       s.likes += likes;
       s.comments += comments;
+      if (r.username) s.usernames.add(String(r.username).toLowerCase());
       s.reels.set(r.reel_id, {
         reel_id: r.reel_id,
         video_url: r.video_url ?? null,
@@ -331,6 +333,8 @@ async function aggregateForPeriod(supabase: any, period: number) {
       const lowered = tag.toLowerCase();
       const minReels = (lowered.startsWith("kedi") || lowered.startsWith("cat")) ? Math.max(5, baseMin) : baseMin;
       if (reelCount < minReels) continue;
+      // Author diversity: require at least 3 distinct usernames per topic.
+      if (s.usernames.size < 3) continue;
       // US: enforce ASCII-Latin only — drop Cyrillic, Arabic, CJK, etc.
       if (country === "US" && !isAsciiLatin(tag)) continue;
       const baseScore = Math.log10(reelCount + 1) * Math.log10(s.likes + s.comments + 1);
@@ -343,9 +347,19 @@ async function aggregateForPeriod(supabase: any, period: number) {
       const growth = Math.max(0.5, Math.min(5.0, growthRaw));
       const score = baseScore * growth;
       const topCat = Object.entries(s.catCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || "Uncategorized";
-      const topReels = [...s.reels.values()]
-        .sort((a, b) => b.engagement - a.engagement)
-        .slice(0, 3);
+      // Pick top videos with author diversity: max 1 per username. If not enough
+      // distinct authors exist, fall back to whatever's available.
+      const sortedReels = [...s.reels.values()].sort((a, b) => b.engagement - a.engagement);
+      const seenUsers = new Set<string>();
+      const diverseTop: typeof sortedReels = [];
+      for (const rl of sortedReels) {
+        const u = (rl.username || "").toLowerCase();
+        if (u && seenUsers.has(u)) continue;
+        if (u) seenUsers.add(u);
+        diverseTop.push(rl);
+        if (diverseTop.length >= 3) break;
+      }
+      const topReels = diverseTop;
       const relatedVideos: any[] = [];
       for (const rl of topReels) {
         if (!rl.video_url) continue;
