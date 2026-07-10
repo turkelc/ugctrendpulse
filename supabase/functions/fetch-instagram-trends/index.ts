@@ -6,6 +6,11 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
+// Usernames whose reels are excluded from ingestion entirely.
+const USERNAME_BLACKLIST = new Set<string>([
+  "salihyolusever",
+]);
+
 const KEYWORDS: { query: string; category: string; lang: "US" | "TR" }[] = [
   // Apparel & Accessories
   { query: "fashion", category: "Apparel & Accessories", lang: "US" },
