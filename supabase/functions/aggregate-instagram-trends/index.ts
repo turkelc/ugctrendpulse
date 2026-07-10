@@ -6,6 +6,11 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
+// Instagram usernames whose reels are excluded from all trend calculations.
+const USERNAME_BLACKLIST = new Set<string>([
+  "salihyolusever",
+]);
+
 const BLACKLIST = new Set([
   "fyp", "foryou", "foryoupage", "viral", "trending", "reels", "explore",
   "repost", "follow", "like", "video", "instagram", "kesfet", "sonrepost",
