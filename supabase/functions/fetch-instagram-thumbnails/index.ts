@@ -96,7 +96,13 @@ serve(async (req) => {
         const storagePath = `instagram/${reelId}.jpg`;
         const publicUrl = `${PUBLIC_BASE}/${reelId}.jpg`;
 
-        if (await headExists(publicUrl)) continue; // already there
+        if (await headExists(publicUrl)) {
+          if (rv[i].thumbnail_url !== publicUrl) {
+            rv[i] = { ...rv[i], thumbnail_url: publicUrl };
+            changed = true;
+          }
+          continue;
+        }
 
         const src = `https://www.instagram.com/p/${code}/media/?size=m`;
         try {
