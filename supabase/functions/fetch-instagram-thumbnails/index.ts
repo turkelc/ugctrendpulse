@@ -96,6 +96,8 @@ serve(async (req) => {
         const storagePath = `instagram/${reelId}.jpg`;
         const publicUrl = `${PUBLIC_BASE}/${reelId}.jpg`;
 
+        console.log(`processing id=${c.id} thumbnail_url=${item?.thumbnail_url} code=${code} publicUrl=${publicUrl}`);
+
         if (await headExists(publicUrl)) {
           if (rv[i].thumbnail_url !== publicUrl) {
             rv[i] = { ...rv[i], thumbnail_url: publicUrl };
@@ -142,7 +144,11 @@ serve(async (req) => {
           .from("platform_trends")
           .update({ related_videos: rv })
           .eq("id", c.id);
-        if (!updErr) updated++;
+        if (updErr) {
+          console.error(`update failed for id=${c.id}: ${updErr.message}`);
+        } else {
+          updated++;
+        }
       }
     }
 
