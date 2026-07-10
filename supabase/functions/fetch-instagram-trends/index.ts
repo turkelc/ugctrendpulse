@@ -204,6 +204,8 @@ serve(async (req) => {
           .map((it: any) => {
             const reelId = firstOf(it, ["id", "shortCode", "pk", "code"]);
             if (!reelId) return null;
+            const uname = firstOf(it, ["ownerUsername"]);
+            if (uname && USERNAME_BLACKLIST.has(String(uname).toLowerCase())) return null;
             const hashtagsRaw = firstOf(it, ["hashtags", "caption.hashtags"]);
             return {
               reel_id: String(reelId),
