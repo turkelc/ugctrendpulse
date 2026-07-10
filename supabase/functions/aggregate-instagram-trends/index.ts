@@ -482,6 +482,7 @@ async function aggregateForPeriod(supabase: any, period: number) {
 }
 
 serve(async (req) => {
+  console.log("CANARY_VERSION_2026_07_10_diversity_fix_active");
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   try {
     const supabase = createClient(
