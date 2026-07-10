@@ -75,6 +75,7 @@ const BLACKLIST = new Set([
 // these is dropped. Catches families like reelsinstagram, reklamdegil, viralvideo, etc.
 const BLACKLIST_PREFIXES = [
   "kesfet",
+  "kesvet",   // common misspelling of "keşfet" → catches keşvetbeniöneçıkar, keşvetteyiz, etc.
   "reklam",
   "sponsor",
   "isbirligi",
