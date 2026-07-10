@@ -181,7 +181,11 @@ async function fetchReels(supabase: any, scrapedDays: number, takenDays: number)
       .range(from, from + pageSize - 1);
     if (error) throw error;
     if (!data || data.length === 0) break;
-    all.push(...data);
+    for (const row of data) {
+      const u = row?.username ? String(row.username).toLowerCase() : "";
+      if (u && USERNAME_BLACKLIST.has(u)) continue;
+      all.push(row);
+    }
     if (data.length < pageSize) break;
     from += pageSize;
   }
@@ -199,13 +203,17 @@ async function fetchReelsWindow(supabase: any, scrapedFromDays: number, scrapedT
   while (true) {
     const { data, error } = await supabase
       .from("instagram_reels_raw")
-      .select("reel_id, query_lang, hashtags, caption_text")
+      .select("reel_id, query_lang, hashtags, caption_text, username")
       .gte("scraped_at", scrapedFrom)
       .lt("scraped_at", scrapedTo)
       .range(from, from + pageSize - 1);
     if (error) throw error;
     if (!data || data.length === 0) break;
-    all.push(...data);
+    for (const row of data) {
+      const u = row?.username ? String(row.username).toLowerCase() : "";
+      if (u && USERNAME_BLACKLIST.has(u)) continue;
+      all.push(row);
+    }
     if (data.length < pageSize) break;
     from += pageSize;
   }
