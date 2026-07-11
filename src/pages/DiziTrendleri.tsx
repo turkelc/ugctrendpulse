@@ -1,13 +1,12 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { TrendFilters } from "@/components/TrendFilters";
 import { TrendGrid } from "@/components/TrendGrid";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { EmailSignupDialog } from "@/components/EmailSignupDialog";
-import { useTrends } from "@/hooks/useTrends";
 import { useI18n } from "@/i18n/I18nContext";
 import { useIsMobile } from "@/hooks/use-mobile";
-import type { TrendFilters as TrendFiltersType } from "@/types/trends";
+import type { TrendFilters as TrendFiltersType, PlatformTrend } from "@/types/trends";
 import { Instagram, Menu, Mail } from "lucide-react";
 import { Link } from "react-router-dom";
 import {
@@ -17,10 +16,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import trendzoneLogo from "@/assets/trendzone-logo-final.png";
+import { supabase } from "@/integrations/supabase/client";
 
 const DIZI_TOPICS = ["altıüstüistanbul", "muhtemelaşk", "daha17"];
-const normalize = (s: string) => s.toLocaleLowerCase("tr-TR").trim();
-const DIZI_SET = new Set(DIZI_TOPICS.map(normalize));
 
 const defaultFilters: TrendFiltersType = {
   country: "Turkey",
@@ -34,36 +32,91 @@ export default function DiziTrendleri() {
   const [filters, setFilters] = useState<TrendFiltersType>(defaultFilters);
   const [filtersExpanded, setFiltersExpanded] = useState(false);
   const isMobile = useIsMobile();
-  const [hasSearched, setHasSearched] = useState(true);
-  const { trends, isLoading, error, analyzeTrends, categories, fetchCategories } = useTrends();
-  const [initialLoaded, setInitialLoaded] = useState(false);
   const [signupOpen, setSignupOpen] = useState(false);
+  const [trends, setTrends] = useState<PlatformTrend[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    fetchCategories("TR", "instagram", filters.period);
-  }, [filters.period]);
+    let cancelled = false;
+    (async () => {
+      setIsLoading(true);
+      // Fetch all instagram rows for the 3 curated topics (any period, TR).
+      // The topic list itself is the filter — no date/period restriction here
+      // because e.g. daha17 has no 7-day instagram row.
+      const { data: rows } = await supabase
+        .from("platform_trends")
+        .select("*")
+        .eq("country_code", "TR")
+        .eq("platform", "instagram")
+        .in("topic", DIZI_TOPICS)
+        .order("fetch_date", { ascending: false });
 
-  useEffect(() => {
-    if (!initialLoaded) {
-      setInitialLoaded(true);
-      analyzeTrends({ ...filters, country: "Turkey", platform: "instagram" });
-    }
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+      const { data: insights } = await supabase
+        .from("topic_insights")
+        .select("topic, reason_en, reason_tr")
+        .eq("country_code", "TR")
+        .in("topic", DIZI_TOPICS);
 
-  // Re-fetch when filters change (country/period/category)
-  useEffect(() => {
-    if (!initialLoaded) return;
-    analyzeTrends({ ...filters, country: "Turkey", platform: "instagram" });
-    setHasSearched(true);
-  }, [filters.country, filters.period, filters.industry]); // eslint-disable-line react-hooks/exhaustive-deps
+      const insightMap: Record<string, { en?: string; tr?: string }> = {};
+      for (const i of insights ?? []) {
+        if (!insightMap[i.topic]) insightMap[i.topic] = { en: i.reason_en ?? undefined, tr: i.reason_tr ?? undefined };
+      }
 
-  const filteredTrends = useMemo(
-    () =>
-      trends
-        .filter((tr: any) => DIZI_SET.has(normalize(tr.topic ?? "")))
-        .map((tr: any, i: number) => ({ ...tr, rank: i + 1, displayPlatform: "tiktok" })),
-    [trends]
-  );
+      // Pick latest row per topic; build rankHistory from same-period rows.
+      const latest = new Map<string, any>();
+      for (const r of rows ?? []) {
+        if (!latest.has(r.topic)) latest.set(r.topic, r);
+      }
+      const historyByTopic = new Map<string, { date: string; rank: number }[]>();
+      for (const r of rows ?? []) {
+        const top = latest.get(r.topic);
+        if (!top || r.period !== top.period) continue;
+        const arr = historyByTopic.get(r.topic) ?? [];
+        arr.push({ date: r.fetch_date, rank: r.rank });
+        historyByTopic.set(r.topic, arr);
+      }
+
+      const built: PlatformTrend[] = DIZI_TOPICS
+        .map((topic, idx) => {
+          const row = latest.get(topic);
+          if (!row) return null;
+          const history = (historyByTopic.get(topic) ?? [])
+            .sort((a, b) => a.date.localeCompare(b.date));
+          const ins = insightMap[topic] ?? {};
+          const trend: PlatformTrend & { displayPlatform?: string } = {
+            rank: idx + 1,
+            platform: row.platform ?? "instagram",
+            topic,
+            category: row.category ?? "Entertainment",
+            videoCount: row.video_count ?? 0,
+            viewCount: Number(row.view_count ?? 0),
+            engagementCount: Number(row.engagement_count ?? 0),
+            isNew: row.is_new ?? false,
+            sourceUrl: row.source_url ?? "",
+            trendingHistogram: Array.isArray(row.trending_histogram) ? row.trending_histogram : [],
+            rankHistory: history,
+            relatedVideos: Array.isArray(row.related_videos) ? row.related_videos : [],
+            relatedCreators: [],
+            topVideos: [],
+            trendState: (row.trend_state as any) ?? undefined,
+            relatedTags: Array.isArray(row.related_tags) ? row.related_tags : [],
+            reasonEn: ins.en,
+            reasonTr: ins.tr,
+          };
+          (trend as any).displayPlatform = "tiktok";
+          return trend;
+        })
+        .filter(Boolean) as PlatformTrend[];
+
+      if (!cancelled) {
+        setTrends(built);
+        setIsLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   return (
     <div className="min-h-screen bg-background overflow-x-hidden">
@@ -119,7 +172,7 @@ export default function DiziTrendleri() {
             <TrendFilters
               filters={filters}
               onFiltersChange={setFilters}
-              categories={categories}
+              categories={[]}
               isExpanded={filtersExpanded}
               onToggleExpanded={setFiltersExpanded}
               hidePlatform
@@ -129,10 +182,10 @@ export default function DiziTrendleri() {
 
         <section>
           <TrendGrid
-            trends={filteredTrends}
+            trends={trends}
             isLoading={isLoading}
-            error={error}
-            hasSearched={hasSearched}
+            error={null}
+            hasSearched={true}
             country="TR"
             period={filters.period}
           />
