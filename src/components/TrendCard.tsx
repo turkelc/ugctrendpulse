@@ -291,7 +291,11 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
                 isDiziMockup ? (
                   <p
                     className="text-xs sm:text-sm italic text-accent/90 leading-snug min-w-0 w-full"
-                    style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}
+                    style={
+                      expanded
+                        ? undefined
+                        : { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }
+                    }
                   >
                     ✨ {reason}
                   </p>
@@ -306,7 +310,7 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
         })()}
 
         {/* Mobile expand toggle */}
-        {isMobile && !isDiziMockup && (
+        {(isMobile || isDiziMockup) && (
           <button
             type="button"
             onClick={(e) => { e.preventDefault(); e.stopPropagation(); setExpanded((v) => !v); }}
@@ -319,7 +323,7 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
         )}
 
         {/* Example Videos (from related_videos) */}
-        {showExtras && previewVideos.length > 0 && (
+        {(showExtras || isDiziMockup) && previewVideos.length > 0 && (
           <div className="pt-2 border-t border-border/50 space-y-3">
             <p className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
               <Play className="h-3.5 w-3.5 text-primary" />
@@ -638,7 +642,7 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
         )}
 
         {/* View link */}
-        {showExtras && (
+        {(showExtras || isDiziMockup) && (
         <a
           href={viewUrl}
           target="_blank" onClick={stop}
