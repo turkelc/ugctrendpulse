@@ -642,7 +642,7 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
         )}
 
         {/* View link */}
-        {showExtras && (
+        {(showExtras || isDiziMockup) && (
         <a
           href={viewUrl}
           target="_blank" onClick={stop}
