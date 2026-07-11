@@ -136,7 +136,7 @@ export default function DiziTrendleri() {
             .sort((a, b) => a.date.localeCompare(b.date));
           const ins = insightMap[topic] ?? {};
           const tiktokVideos = tiktokVideosByTopic.get(topic) ?? [];
-          const trend: PlatformTrend & { displayPlatform?: string; viewPlatform?: string; viewUrl?: string } = {
+          const trend: PlatformTrend & { displayPlatform?: string; viewPlatform?: string; viewUrl?: string; viewLabel?: string } = {
             rank: idx + 1,
             platform: row.platform ?? "instagram",
             topic,
@@ -159,6 +159,7 @@ export default function DiziTrendleri() {
           (trend as any).displayPlatform = "tiktok";
           (trend as any).viewPlatform = "tiktok";
           (trend as any).viewUrl = tiktokVideos[0]?.url ?? "https://www.tiktok.com";
+          (trend as any).viewLabel = "TikTok'ta Gör";
           return trend;
         })
         .filter(Boolean) as PlatformTrend[];
