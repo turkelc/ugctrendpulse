@@ -166,7 +166,7 @@ export default function DiziTrendleri() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-background overflow-x-hidden">
+    <div className="min-h-screen bg-background overflow-x-clip">
       <header className="border-b border-border/50 bg-background/95 backdrop-blur-md sticky top-0 z-50">
         <div className="container flex h-16 items-center justify-center gap-2">
           <Link to="/" className="flex items-center gap-2 min-w-0">
