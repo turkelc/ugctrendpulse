@@ -321,7 +321,7 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
         })()}
 
         {/* Mobile expand toggle */}
-        {(isMobile || isDiziMockup) && (
+        {isMobile && !isDiziMockup && (
           <button
             type="button"
             onClick={(e) => { e.preventDefault(); e.stopPropagation(); setExpanded((v) => !v); }}
