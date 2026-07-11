@@ -173,6 +173,9 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
   const { t } = useI18n();
   const isMobile = useIsMobile();
   const [expanded, setExpanded] = useState(false);
+  const displayPlatform = ((trend as any).displayPlatform ?? trend.platform) as string;
+  const viewPlatform = ((trend as any).viewPlatform ?? displayPlatform).toLowerCase();
+  const viewUrlOverride = (trend as any).viewUrl as string | undefined;
   const isTikTok = trend.platform === "tiktok";
   const isYouTube = trend.platform === "youtube";
   const isInstagram = trend.platform === "instagram";
@@ -206,6 +209,7 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
     : isInstagram
     ? `https://www.instagram.com/explore/tags/${encodeURIComponent(trend.topic)}/`
     : trend.sourceUrl || `https://www.youtube.com/results?search_query=${encodeURIComponent(trend.topic)}`;
+  const viewUrl = viewUrlOverride || topicUrl;
 
   const detailUrl = `/trend/${encodeURIComponent(trend.topic)}?country=${country}&period=${period}`;
 
@@ -225,7 +229,7 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
             <div className="flex flex-wrap items-center gap-1 sm:gap-1.5 mt-1">
               {/* Platform badge */}
               <Badge variant="outline" className="text-[10px] capitalize">
-                {(trend as any).displayPlatform ?? trend.platform}
+                {displayPlatform}
               </Badge>
               {/* Trend state badge */}
               {trend.trendState && (() => {
@@ -547,14 +551,14 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
         {/* View link */}
         {showExtras && (
         <a
-          href={topicUrl}
+          href={viewUrl}
           target="_blank" onClick={stop}
           rel="noopener noreferrer"
           className="flex items-center gap-1.5 text-xs font-medium transition-colors pt-2 border-t border-border/50 mt-auto"
           style={{ color: "hsl(280 100% 70%)" }}
         >
           <Play className="h-3.5 w-3.5" />
-          {isTikTok ? t("card.viewOnTiktok") : isInstagram ? t("card.viewOnInstagram") : t("card.viewOnYoutube")}
+          {viewPlatform === "tiktok" ? t("card.viewOnTiktok") : viewPlatform === "instagram" ? t("card.viewOnInstagram") : t("card.viewOnYoutube")}
           <ExternalLink className="h-3 w-3 ms-auto" />
         </a>
         )}
