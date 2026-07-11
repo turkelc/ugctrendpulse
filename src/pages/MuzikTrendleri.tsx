@@ -96,9 +96,11 @@ export default function MuzikTrendleri() {
 
       const { data: insights } = await supabase
         .from("topic_insights")
-        .select("topic, reason_en, reason_tr")
+        .select("topic, reason_en, reason_tr, date")
         .eq("country_code", "TR")
-        .in("topic", DIZI_TOPICS);
+        .eq("platform", "tiktok")
+        .in("topic", DIZI_TOPICS)
+        .order("date", { ascending: false });
 
       const insightMap: Record<string, { en?: string; tr?: string }> = {};
       for (const i of insights ?? []) {
