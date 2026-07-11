@@ -8,7 +8,7 @@ import { useTrends } from "@/hooks/useTrends";
 import { useI18n } from "@/i18n/I18nContext";
 import { useIsMobile } from "@/hooks/use-mobile";
 import type { TrendFilters as TrendFiltersType } from "@/types/trends";
-import { Sparkles, Instagram, Menu, Mail } from "lucide-react";
+import { Instagram, Menu, Mail } from "lucide-react";
 import { Link } from "react-router-dom";
 import {
   DropdownMenu,
@@ -26,7 +26,7 @@ const defaultFilters: TrendFiltersType = {
   country: "Turkey",
   period: "7",
   industry: "All Categories",
-  platform: "tiktok",
+  platform: "instagram",
 };
 
 export default function DiziTrendleri() {
@@ -40,23 +40,28 @@ export default function DiziTrendleri() {
   const [signupOpen, setSignupOpen] = useState(false);
 
   useEffect(() => {
-    fetchCategories("TR", filters.platform, filters.period);
-  }, [filters.platform, filters.period]);
+    fetchCategories("TR", "instagram", filters.period);
+  }, [filters.period]);
 
   useEffect(() => {
     if (!initialLoaded) {
       setInitialLoaded(true);
-      analyzeTrends({ ...filters, country: "Turkey" });
+      analyzeTrends({ ...filters, country: "Turkey", platform: "instagram" });
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const handleAnalyze = async () => {
+  // Re-fetch when filters change (country/period/category)
+  useEffect(() => {
+    if (!initialLoaded) return;
+    analyzeTrends({ ...filters, country: "Turkey", platform: "instagram" });
     setHasSearched(true);
-    await analyzeTrends({ ...filters, country: "Turkey" });
-  };
+  }, [filters.country, filters.period, filters.industry]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const filteredTrends = useMemo(
-    () => trends.filter((tr: any) => DIZI_SET.has(normalize(tr.topic ?? ""))),
+    () =>
+      trends
+        .filter((tr: any) => DIZI_SET.has(normalize(tr.topic ?? "")))
+        .map((tr: any, i: number) => ({ ...tr, rank: i + 1, displayPlatform: "tiktok" })),
     [trends]
   );
 
@@ -117,27 +122,8 @@ export default function DiziTrendleri() {
               categories={categories}
               isExpanded={filtersExpanded}
               onToggleExpanded={setFiltersExpanded}
+              hidePlatform
             />
-          </div>
-          <div className="flex justify-center">
-            <Button
-              size="lg"
-              onClick={handleAnalyze}
-              disabled={isLoading}
-              className="gradient-primary text-primary-foreground font-semibold px-5 sm:px-8 h-10 sm:h-11 text-sm sm:text-base shadow-glow hover:opacity-90 transition-opacity"
-            >
-              {isLoading ? (
-                <>
-                  <Sparkles className="mr-1.5 sm:mr-2 h-4 w-4 sm:h-5 sm:w-5 animate-pulse" />
-                  {t("button.analyzing")}
-                </>
-              ) : (
-                <>
-                  <Sparkles className="mr-1.5 sm:mr-2 h-4 w-4 sm:h-5 sm:w-5" />
-                  {t("button.analyze")}
-                </>
-              )}
-            </Button>
           </div>
         </section>
 
