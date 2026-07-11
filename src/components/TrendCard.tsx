@@ -262,6 +262,46 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
       </CardHeader>
 
       <CardContent className={`flex flex-col flex-1 ${compact ? "space-y-1.5 p-2 pt-0" : "space-y-2 sm:space-y-4 p-3 sm:p-6 pt-0 sm:pt-0"}`}>
+        {/* Compact: mini sparkline + single-line reason */}
+        {compact && (() => {
+          const reason = t("locale") === "tr" ? trend.reasonTr : trend.reasonEn;
+          const sparkData = isTikTok
+            ? trend.trendingHistogram
+            : (trend.rankHistory && trend.rankHistory.length >= 2 ? trend.rankHistory.map(p => p.rank) : null);
+          const inverted = !isTikTok;
+          return (
+            <div className="flex items-center gap-2">
+              {sparkData && sparkData.length >= 2 && (
+                <div className="flex-shrink-0 -my-1">
+                  <svg width={80} height={28} className="overflow-visible">
+                    {(() => {
+                      const data = sparkData;
+                      const max = Math.max(...data);
+                      const min = Math.min(...data);
+                      const range = max - min || 1;
+                      const w = 80, h = 28, pad = 2;
+                      const pts = data.map((v, i) => {
+                        const x = pad + (i / (data.length - 1)) * (w - pad * 2);
+                        const n = inverted ? (max - v) / range : (v - min) / range;
+                        const y = h - pad - n * (h - pad * 2);
+                        return `${x},${y}`;
+                      }).join(" ");
+                      return (
+                        <polyline points={pts} fill="none" stroke="hsl(280 100% 70%)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                      );
+                    })()}
+                  </svg>
+                </div>
+              )}
+              {reason && (
+                <p className="text-[11px] italic text-accent/90 leading-snug truncate flex-1 min-w-0">
+                  ✨ {reason}
+                </p>
+              )}
+            </div>
+          );
+        })()}
+
         {!compact && (
           <Badge variant="secondary" className="text-[10px] sm:text-xs">
             {t("locale") === "tr" ? (CATEGORY_TR[trend.category] ?? trend.category) : trend.category}
