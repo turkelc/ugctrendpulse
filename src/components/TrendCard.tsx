@@ -326,8 +326,8 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
           </button>
         )}
 
-        {/* Example Videos (from related_videos) */}
-        {showExtras && previewVideos.length > 0 && (
+        {/* Example Videos (from related_videos) — hidden in compact mode */}
+        {!compact && showExtras && previewVideos.length > 0 && (
           <div className={compact ? "space-y-1" : "pt-2 border-t border-border/50 space-y-3"}>
             {!compact && (
               <p className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
