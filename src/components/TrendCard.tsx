@@ -223,7 +223,7 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
           <span className={`flex flex-shrink-0 items-center justify-center rounded-lg sm:rounded-xl bg-primary/15 font-black text-primary font-display ${compact ? "h-7 w-7 text-xs" : "h-8 w-8 sm:h-10 sm:w-10 text-sm sm:text-lg"}`}>
             {trend.rank}
           </span>
-          <div className={`min-w-0 flex-1 ${compact ? "flex items-center gap-2 flex-wrap" : ""}`}>
+          <div className={`min-w-0 flex-1 ${compact ? "flex items-center gap-1.5 flex-wrap" : ""}`}>
             <h3 className={`font-display font-semibold text-foreground group-hover:text-gradient transition-all break-words leading-tight ${compact ? "text-sm" : "text-sm sm:text-lg"}`}>
               <Hash className="inline h-3.5 w-3.5 sm:h-4 sm:w-4 mr-0.5 text-accent" />
               {trend.topic}
@@ -233,6 +233,12 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
               <Badge variant="outline" className="text-[10px] capitalize">
                 {displayPlatform}
               </Badge>
+              {/* Compact: category badge inline next to platform */}
+              {compact && (
+                <Badge variant="secondary" className="text-[10px]">
+                  {t("locale") === "tr" ? (CATEGORY_TR[trend.category] ?? trend.category) : trend.category}
+                </Badge>
+              )}
               {/* Trend state badge */}
               {!compact && trend.trendState && (() => {
                 const cfg = TREND_STATE_CONFIG[trend.trendState];
@@ -256,6 +262,46 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
       </CardHeader>
 
       <CardContent className={`flex flex-col flex-1 ${compact ? "space-y-1.5 p-2 pt-0" : "space-y-2 sm:space-y-4 p-3 sm:p-6 pt-0 sm:pt-0"}`}>
+        {/* Compact: mini sparkline + single-line reason */}
+        {compact && (() => {
+          const reason = t("locale") === "tr" ? trend.reasonTr : trend.reasonEn;
+          const sparkData = isTikTok
+            ? trend.trendingHistogram
+            : (trend.rankHistory && trend.rankHistory.length >= 2 ? trend.rankHistory.map(p => p.rank) : null);
+          const inverted = !isTikTok;
+          return (
+            <div className="flex items-center gap-2">
+              {sparkData && sparkData.length >= 2 && (
+                <div className="flex-shrink-0 -my-1">
+                  <svg width={80} height={28} className="overflow-visible">
+                    {(() => {
+                      const data = sparkData;
+                      const max = Math.max(...data);
+                      const min = Math.min(...data);
+                      const range = max - min || 1;
+                      const w = 80, h = 28, pad = 2;
+                      const pts = data.map((v, i) => {
+                        const x = pad + (i / (data.length - 1)) * (w - pad * 2);
+                        const n = inverted ? (max - v) / range : (v - min) / range;
+                        const y = h - pad - n * (h - pad * 2);
+                        return `${x},${y}`;
+                      }).join(" ");
+                      return (
+                        <polyline points={pts} fill="none" stroke="hsl(280 100% 70%)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                      );
+                    })()}
+                  </svg>
+                </div>
+              )}
+              {reason && (
+                <p className="text-[11px] italic text-accent/90 leading-snug truncate flex-1 min-w-0">
+                  ✨ {reason}
+                </p>
+              )}
+            </div>
+          );
+        })()}
+
         {!compact && (
           <Badge variant="secondary" className="text-[10px] sm:text-xs">
             {t("locale") === "tr" ? (CATEGORY_TR[trend.category] ?? trend.category) : trend.category}
