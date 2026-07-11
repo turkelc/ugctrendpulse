@@ -66,6 +66,10 @@ export type Database = {
           email: string
           id: string
           language: string | null
+          utm_campaign: string | null
+          utm_content: string | null
+          utm_medium: string | null
+          utm_source: string | null
         }
         Insert: {
           country?: string | null
@@ -73,6 +77,10 @@ export type Database = {
           email: string
           id?: string
           language?: string | null
+          utm_campaign?: string | null
+          utm_content?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
         }
         Update: {
           country?: string | null
@@ -80,6 +88,10 @@ export type Database = {
           email?: string
           id?: string
           language?: string | null
+          utm_campaign?: string | null
+          utm_content?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
         }
         Relationships: []
       }

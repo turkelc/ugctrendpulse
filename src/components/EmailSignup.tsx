@@ -64,10 +64,19 @@ export function EmailSignup({ country }: EmailSignupProps) {
       return;
     }
     setStatus("loading");
+    const urlParams = new URLSearchParams(window.location.search);
+    const utm_source = urlParams.get("utm_source");
+    const utm_medium = urlParams.get("utm_medium");
+    const utm_campaign = urlParams.get("utm_campaign");
+    const utm_content = urlParams.get("utm_content");
     const { error } = await supabase.from("email_subscribers").insert({
       email: parsed.data,
       country: country ?? null,
       language: locale,
+      utm_source,
+      utm_medium,
+      utm_campaign,
+      utm_content,
     });
     if (error) {
       setStatus("error");
