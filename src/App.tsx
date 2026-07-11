@@ -8,6 +8,7 @@ import Index from "./pages/Index";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
 import TrendDetail from "./pages/TrendDetail";
 import DiziTrendleri from "./pages/DiziTrendleri";
+import MuzikTrendleri from "./pages/MuzikTrendleri";
 import Blog from "./pages/Blog";
 import BlogPost from "./pages/BlogPost";
 import HowToUse from "./pages/HowToUse";
@@ -30,6 +31,7 @@ const App = () => (
             <Route path="/privacy" element={<PrivacyPolicy />} />
             <Route path="/trend/:topic" element={<TrendDetail />} />
             <Route path="/dizi-trendleri" element={<DiziTrendleri />} />
+            <Route path="/muzik-trendleri" element={<MuzikTrendleri />} />
             <Route path="/blog" element={<Blog />} />
             <Route path="/blog/:slug" element={<BlogPost />} />
             <Route path="/how-to-use" element={<HowToUse />} />

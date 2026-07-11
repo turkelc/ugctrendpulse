@@ -1,0 +1,214 @@
+import { useState, useEffect } from "react";
+import { TrendFilters } from "@/components/TrendFilters";
+import { TrendGrid } from "@/components/TrendGrid";
+import { EmailSignupDialog } from "@/components/EmailSignupDialog";
+import { useI18n } from "@/i18n/I18nContext";
+import { useIsMobile } from "@/hooks/use-mobile";
+import type { TrendFilters as TrendFiltersType, PlatformTrend } from "@/types/trends";
+import { Link } from "react-router-dom";
+import trendzoneLogo from "@/assets/trendzone-logo-final.png";
+import { supabase } from "@/integrations/supabase/client";
+
+const DIZI_TOPICS = ["manifest", "emircaniğrek", "tarkan"];
+
+const HARDCODED_TIKTOK_VIDEOS: Record<string, string[]> = {
+  manifest: [
+    "https://www.tiktok.com/@manifestyeaahh/video/7642888460793089301",
+    "https://www.tiktok.com/@m6niversereal/video/7658044156471758101",
+    "https://www.tiktok.com/@m6nifestgirlsedit/video/7658043461978885383",
+  ],
+  "emircaniğrek": [
+    "https://www.tiktok.com/@besovibes/video/7655751395412299029",
+    "https://www.tiktok.com/@sevvalimssi/video/7652123504581659922",
+    "https://www.tiktok.com/@agirromanim/video/7658647095179562261",
+  ],
+  tarkan: [
+    "https://www.tiktok.com/@yalcingunlu/video/7658419088300985632",
+    "https://www.tiktok.com/@azerialmaniya/video/7658534692727147809",
+    "https://www.tiktok.com/@tarkanfan24/video/7658422525831105813",
+  ],
+};
+
+async function fetchTikTokThumbs(urls: string[]): Promise<{ video_id: string; url: string; thumbnail_url: string; title: string; nickName: string; avatar: string }[]> {
+  const results = await Promise.all(
+    urls.map(async (u) => {
+      const videoId = u.match(/\/video\/(\d+)/)?.[1] ?? u;
+      try {
+        const r = await fetch(`https://www.tiktok.com/oembed?url=${encodeURIComponent(u)}`);
+        if (!r.ok) return { video_id: videoId, url: u, thumbnail_url: "", title: "", nickName: "", avatar: "" };
+        const j = await r.json();
+        return {
+          video_id: videoId,
+          url: u,
+          thumbnail_url: j.thumbnail_url ?? "",
+          title: j.title ?? "",
+          nickName: j.author_name ?? "",
+          avatar: "",
+        };
+      } catch {
+        return { video_id: videoId, url: u, thumbnail_url: "", title: "", nickName: "", avatar: "" };
+      }
+    })
+  );
+  return results;
+}
+
+const defaultFilters: TrendFiltersType = {
+  country: "Turkey",
+  period: "7",
+  industry: "All Categories",
+  platform: "instagram",
+};
+
+export default function MuzikTrendleri() {
+  const { t, locale } = useI18n();
+  const [filters, setFilters] = useState<TrendFiltersType>(defaultFilters);
+  const [filtersExpanded, setFiltersExpanded] = useState(false);
+  const isMobile = useIsMobile();
+  const [signupOpen, setSignupOpen] = useState(false);
+  const [trends, setTrends] = useState<PlatformTrend[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      setIsLoading(true);
+      // Fetch all instagram rows for the 3 curated topics (any period, TR).
+      // The topic list itself is the filter — no date/period restriction here
+      // because e.g. daha17 has no 7-day instagram row.
+      const { data: rows } = await supabase
+        .from("platform_trends")
+        .select("*")
+        .eq("country_code", "TR")
+        .eq("platform", "instagram")
+        .in("topic", DIZI_TOPICS)
+        .order("fetch_date", { ascending: false });
+
+      // Fetch TikTok oEmbed thumbnails for the hardcoded video URLs (mockup).
+      const tiktokVideosByTopic = new Map<string, any[]>();
+      await Promise.all(
+        DIZI_TOPICS.map(async (topic) => {
+          const urls = HARDCODED_TIKTOK_VIDEOS[topic] ?? [];
+          const thumbs = await fetchTikTokThumbs(urls);
+          tiktokVideosByTopic.set(topic, thumbs);
+        })
+      );
+
+      const { data: insights } = await supabase
+        .from("topic_insights")
+        .select("topic, reason_en, reason_tr")
+        .eq("country_code", "TR")
+        .in("topic", DIZI_TOPICS);
+
+      const insightMap: Record<string, { en?: string; tr?: string }> = {};
+      for (const i of insights ?? []) {
+        if (!insightMap[i.topic]) insightMap[i.topic] = { en: i.reason_en ?? undefined, tr: i.reason_tr ?? undefined };
+      }
+
+      // Pick latest row per topic; build rankHistory from same-period rows.
+      const latest = new Map<string, any>();
+      for (const r of rows ?? []) {
+        if (!latest.has(r.topic)) latest.set(r.topic, r);
+      }
+      const historyByTopic = new Map<string, { date: string; rank: number }[]>();
+      for (const r of rows ?? []) {
+        const top = latest.get(r.topic);
+        if (!top || r.period !== top.period) continue;
+        const arr = historyByTopic.get(r.topic) ?? [];
+        arr.push({ date: r.fetch_date, rank: r.rank });
+        historyByTopic.set(r.topic, arr);
+      }
+
+      const built: PlatformTrend[] = DIZI_TOPICS
+        .map((topic, idx) => {
+          const row = latest.get(topic);
+          if (!row) return null;
+          const history = (historyByTopic.get(topic) ?? [])
+            .sort((a, b) => a.date.localeCompare(b.date));
+          const ins = insightMap[topic] ?? {};
+          const tiktokVideos = tiktokVideosByTopic.get(topic) ?? [];
+          const trend: PlatformTrend & { displayPlatform?: string; viewPlatform?: string; viewUrl?: string; viewLabel?: string } = {
+            rank: idx + 1,
+            platform: row.platform ?? "instagram",
+            topic,
+            category: row.category ?? "Entertainment",
+            videoCount: row.video_count ?? 0,
+            viewCount: Number(row.view_count ?? 0),
+            engagementCount: Number(row.engagement_count ?? 0),
+            isNew: row.is_new ?? false,
+            sourceUrl: tiktokVideos[0]?.url ?? row.source_url ?? "",
+            trendingHistogram: Array.isArray(row.trending_histogram) ? row.trending_histogram : [],
+            rankHistory: history,
+            relatedVideos: tiktokVideos,
+            relatedCreators: [],
+            topVideos: [],
+            trendState: (row.trend_state as any) ?? undefined,
+            relatedTags: Array.isArray(row.related_tags) ? row.related_tags : [],
+            reasonEn: ins.en,
+            reasonTr: ins.tr,
+          };
+          (trend as any).displayPlatform = "tiktok";
+          (trend as any).viewPlatform = "tiktok";
+          (trend as any).viewUrl = tiktokVideos[0]?.url ?? "https://www.tiktok.com";
+          (trend as any).viewLabel = "TikTok'ta Gör";
+          return trend;
+        })
+        .filter(Boolean) as PlatformTrend[];
+
+      if (!cancelled) {
+        setTrends(built);
+        setIsLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  return (
+    <div className="min-h-screen bg-background overflow-x-clip">
+      <header className="border-b border-border/50 bg-background/95 backdrop-blur-md sticky top-0 z-50">
+        <div className="container flex h-8 items-center justify-center gap-2 py-0">
+          <Link to="/" className="flex items-center gap-2 min-w-0">
+            <img src={trendzoneLogo} alt="TrendZone" className="h-5 shrink-0" style={{ width: "auto" }} />
+            <span className="font-display text-base font-bold text-gradient truncate">{t("header.title")}</span>
+          </Link>
+        </div>
+      </header>
+
+      <main className="container px-4 pt-4 pb-3 sm:pb-6 max-w-full">
+        <section className="rounded-xl border border-border/50 bg-card/50 px-3 sm:px-6 py-2 sm:py-3">
+          <div
+            className="cursor-pointer sm:cursor-default"
+            onClick={() => {
+              if (isMobile) setFiltersExpanded((v) => !v);
+            }}
+          >
+            <TrendFilters
+              filters={filters}
+              onFiltersChange={setFilters}
+              categories={[]}
+              isExpanded={filtersExpanded}
+              onToggleExpanded={setFiltersExpanded}
+              hidePlatform
+              fixedCategoryLabel="Müzik"
+            />
+          </div>
+        </section>
+
+        <section className="mt-16 sm:mt-20">
+          <TrendGrid
+            trends={trends}
+            isLoading={isLoading}
+            error={null}
+            hasSearched={true}
+            country="TR"
+            period={filters.period}
+          />
+        </section>
+      </main>
+
+      <EmailSignupDialog open={signupOpen} onOpenChange={setSignupOpen} country="TR" />
+    </div>
+  );
+}
