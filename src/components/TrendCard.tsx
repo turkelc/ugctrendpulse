@@ -182,6 +182,10 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
   const isTikTok = trend.platform === "tiktok";
   const isYouTube = trend.platform === "youtube";
   const isInstagram = trend.platform === "instagram";
+  // Mockup layout: underlying Instagram data rendered as TikTok cards
+  // (used on /dizi-trendleri). Shows sparkline + 3 thumbnails on the same row
+  // with mini TikTok-style overlays. Does not affect real TikTok/Instagram cards.
+  const isDiziMockup = displayPlatform === "tiktok" && isInstagram;
 
   // On mobile, hide media-heavy sections unless expanded
   const showExtras = !isMobile || expanded;
@@ -270,8 +274,8 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
           </div>
         )}
 
-        {/* YouTube & Instagram rank trendline */}
-        {(isYouTube || isInstagram) && trend.rankHistory && trend.rankHistory.length >= 2 && (
+        {/* YouTube & Instagram rank trendline (skipped in dizi mockup — combined row below) */}
+        {!isDiziMockup && (isYouTube || isInstagram) && trend.rankHistory && trend.rankHistory.length >= 2 && (
           <div className="pt-0.5 sm:pt-1">
             <p className="text-[10px] sm:text-xs text-muted-foreground mb-0.5 sm:mb-1">{t("card.trend")}</p>
             <SparkLine data={trend.rankHistory.map(p => p.rank)} inverted />
