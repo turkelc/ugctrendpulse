@@ -223,7 +223,7 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
           <span className={`flex flex-shrink-0 items-center justify-center rounded-lg sm:rounded-xl bg-primary/15 font-black text-primary font-display ${compact ? "h-7 w-7 text-xs" : "h-8 w-8 sm:h-10 sm:w-10 text-sm sm:text-lg"}`}>
             {trend.rank}
           </span>
-          <div className={`min-w-0 flex-1 ${compact ? "flex items-center gap-2 flex-wrap" : ""}`}>
+          <div className={`min-w-0 flex-1 ${compact ? "flex items-center gap-1.5 flex-wrap" : ""}`}>
             <h3 className={`font-display font-semibold text-foreground group-hover:text-gradient transition-all break-words leading-tight ${compact ? "text-sm" : "text-sm sm:text-lg"}`}>
               <Hash className="inline h-3.5 w-3.5 sm:h-4 sm:w-4 mr-0.5 text-accent" />
               {trend.topic}
@@ -233,6 +233,12 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
               <Badge variant="outline" className="text-[10px] capitalize">
                 {displayPlatform}
               </Badge>
+              {/* Compact: category badge inline next to platform */}
+              {compact && (
+                <Badge variant="secondary" className="text-[10px]">
+                  {t("locale") === "tr" ? (CATEGORY_TR[trend.category] ?? trend.category) : trend.category}
+                </Badge>
+              )}
               {/* Trend state badge */}
               {!compact && trend.trendState && (() => {
                 const cfg = TREND_STATE_CONFIG[trend.trendState];
