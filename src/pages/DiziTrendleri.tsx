@@ -51,6 +51,23 @@ export default function DiziTrendleri() {
         .in("topic", DIZI_TOPICS)
         .order("fetch_date", { ascending: false });
 
+      // Also fetch tiktok rows to source thumbnails from TikTok (mockup requirement).
+      const { data: tiktokRows } = await supabase
+        .from("platform_trends")
+        .select("topic, related_videos, fetch_date")
+        .eq("country_code", "TR")
+        .eq("platform", "tiktok")
+        .in("topic", DIZI_TOPICS)
+        .order("fetch_date", { ascending: false });
+
+      const tiktokVideosByTopic = new Map<string, any[]>();
+      for (const r of tiktokRows ?? []) {
+        if (tiktokVideosByTopic.has(r.topic)) continue;
+        if (Array.isArray(r.related_videos) && r.related_videos.length > 0) {
+          tiktokVideosByTopic.set(r.topic, r.related_videos as any[]);
+        }
+      }
+
       const { data: insights } = await supabase
         .from("topic_insights")
         .select("topic, reason_en, reason_tr")
@@ -95,7 +112,7 @@ export default function DiziTrendleri() {
             sourceUrl: row.source_url ?? "",
             trendingHistogram: Array.isArray(row.trending_histogram) ? row.trending_histogram : [],
             rankHistory: history,
-            relatedVideos: Array.isArray(row.related_videos) ? row.related_videos : [],
+            relatedVideos: tiktokVideosByTopic.get(topic) ?? (Array.isArray(row.related_videos) ? row.related_videos : []),
             relatedCreators: [],
             topVideos: [],
             trendState: (row.trend_state as any) ?? undefined,
