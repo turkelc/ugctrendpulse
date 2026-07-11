@@ -286,18 +286,27 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
         {(() => {
           const reason = t("locale") === "tr" ? trend.reasonTr : trend.reasonEn;
           return (
-            <div className={isMobile ? "flex items-start" : "h-10 flex items-start"}>
+            <div className={isDiziMockup ? "flex items-start min-w-0" : isMobile ? "flex items-start" : "h-10 flex items-start"}>
               {reason ? (
-                <p className={`text-xs sm:text-sm italic text-accent/90 leading-snug ${isMobile && expanded ? "" : "line-clamp-2"}`}>
-                  ✨ {reason}
-                </p>
+                isDiziMockup ? (
+                  <p
+                    className="text-xs sm:text-sm italic text-accent/90 leading-snug min-w-0 w-full"
+                    style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}
+                  >
+                    ✨ {reason}
+                  </p>
+                ) : (
+                  <p className={`text-xs sm:text-sm italic text-accent/90 leading-snug ${isMobile && expanded ? "" : "line-clamp-2"}`}>
+                    ✨ {reason}
+                  </p>
+                )
               ) : null}
             </div>
           );
         })()}
 
         {/* Mobile expand toggle */}
-        {isMobile && (
+        {isMobile && !isDiziMockup && (
           <button
             type="button"
             onClick={(e) => { e.preventDefault(); e.stopPropagation(); setExpanded((v) => !v); }}
