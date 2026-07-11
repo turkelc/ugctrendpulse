@@ -311,7 +311,7 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
               {t("card.popularVideos")}
             </p>
 
-            {/* Instagram: square grid */}
+            {/* Instagram: square grid (or vertical 9:16 when displayPlatform overrides to tiktok) */}
             {isInstagram ? (
               <div className="grid grid-cols-3 gap-1.5">
                 {previewVideos.map((video, idx) => {
@@ -324,7 +324,7 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
                       rel="noopener noreferrer"
                       className="group/ig relative rounded-md overflow-hidden bg-secondary/30"
                     >
-                      <AspectRatio ratio={1}>
+                      <AspectRatio ratio={displayPlatform === "tiktok" ? 9 / 16 : 1}>
                         {thumbUrl ? (
                           <>
                             <img
