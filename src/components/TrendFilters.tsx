@@ -19,6 +19,7 @@ interface TrendFiltersProps {
   categories: string[];
   isExpanded?: boolean;
   onToggleExpanded?: (expanded: boolean) => void;
+  hidePlatform?: boolean;
 }
 
 const PLATFORMS: { label: string; value: Platform }[] = [
@@ -56,6 +57,7 @@ export function TrendFilters({
   categories,
   isExpanded = false,
   onToggleExpanded,
+  hidePlatform = false,
 }: TrendFiltersProps) {
   const { t, locale } = useI18n();
   const isMobile = useIsMobile();
@@ -94,7 +96,7 @@ export function TrendFilters({
 
   // Mobile compact view: show active filter chips + toggle button
   if (isMobile && !isExpanded) {
-    const chips: string[] = [platformLabel, periodLabel, categoryLabel];
+    const chips: string[] = hidePlatform ? [periodLabel, categoryLabel] : [platformLabel, periodLabel, categoryLabel];
     if (countryLabel) chips.splice(1, 0, countryLabel);
 
     return (
@@ -123,8 +125,9 @@ export function TrendFilters({
 
   return (
     <div className="space-y-3">
-      <div className={`grid gap-3 items-end grid-cols-1 ${locale === "tr" ? "sm:grid-cols-4" : "sm:grid-cols-3"}`}>
+      <div className={`grid gap-3 items-end grid-cols-1 ${locale === "tr" ? (hidePlatform ? "sm:grid-cols-3" : "sm:grid-cols-4") : (hidePlatform ? "sm:grid-cols-2" : "sm:grid-cols-3")}`}>
         {/* Platform */}
+        {!hidePlatform && (
         <div className="space-y-1">
           <label className="text-xs sm:text-sm font-medium text-muted-foreground">{t("filters.platform")}</label>
           <Select
@@ -141,6 +144,7 @@ export function TrendFilters({
             </SelectContent>
           </Select>
         </div>
+        )}
 
         {locale === "tr" && (
           <div className="space-y-1">
