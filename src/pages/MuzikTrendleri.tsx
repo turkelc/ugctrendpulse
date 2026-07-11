@@ -191,7 +191,7 @@ export default function MuzikTrendleri() {
               isExpanded={filtersExpanded}
               onToggleExpanded={setFiltersExpanded}
               hidePlatform
-              fixedCategoryLabel="Film/Dizi"
+              fixedCategoryLabel="Müzik"
             />
           </div>
         </section>
