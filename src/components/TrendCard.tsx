@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
-import { Hash, ExternalLink, Sparkles, Play, Square, Users, Flame, Rocket, Sprout, TriangleAlert, ChevronDown } from "lucide-react";
+import { Hash, ExternalLink, Sparkles, Play, Square, Users, Flame, Rocket, Sprout, TriangleAlert, ChevronDown, Heart, MessageCircle, Share2, Music2 } from "lucide-react";
 import { useI18n } from "@/i18n/I18nContext";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { TREND_STATE_CONFIG, type PlatformTrend } from "@/types/trends";
@@ -65,14 +65,12 @@ function getTikTokCreatorUrl(profileUrl: string, nickName: string): string | nul
 }
 
 
-function SparkLine({ data, inverted = false }: { data: number[]; inverted?: boolean }) {
+function SparkLine({ data, inverted = false, width = 140, height = 40, responsive = false }: { data: number[]; inverted?: boolean; width?: number; height?: number; responsive?: boolean }) {
   if (!data || data.length < 2) return null;
 
   const max = Math.max(...data);
   const min = Math.min(...data);
   const range = max - min || 1;
-  const width = 140;
-  const height = 40;
   const padding = 4;
 
   const points = data
@@ -90,7 +88,11 @@ function SparkLine({ data, inverted = false }: { data: number[]; inverted?: bool
   const areaPoints = `${padding},${height - padding} ${points} ${width - padding},${height - padding}`;
 
   return (
-    <svg width={width} height={height} className="overflow-visible">
+    <svg
+      {...(responsive
+        ? { viewBox: `0 0 ${width} ${height}`, preserveAspectRatio: "none", className: "w-full h-full overflow-visible" }
+        : { width, height, className: "overflow-visible" })}
+    >
       <defs>
         <linearGradient id="sparkFill" x1="0%" y1="0%" x2="0%" y2="100%">
           <stop offset="0%" stopColor="hsl(280 100% 70% / 0.2)" />
@@ -180,6 +182,10 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
   const isTikTok = trend.platform === "tiktok";
   const isYouTube = trend.platform === "youtube";
   const isInstagram = trend.platform === "instagram";
+  // Mockup layout: underlying Instagram data rendered as TikTok cards
+  // (used on /dizi-trendleri). Shows sparkline + 3 thumbnails on the same row
+  // with mini TikTok-style overlays. Does not affect real TikTok/Instagram cards.
+  const isDiziMockup = displayPlatform === "tiktok" && isInstagram;
 
   // On mobile, hide media-heavy sections unless expanded
   const showExtras = !isMobile || expanded;
@@ -268,8 +274,8 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
           </div>
         )}
 
-        {/* YouTube & Instagram rank trendline */}
-        {(isYouTube || isInstagram) && trend.rankHistory && trend.rankHistory.length >= 2 && (
+        {/* YouTube & Instagram rank trendline (skipped in dizi mockup — combined row below) */}
+        {!isDiziMockup && (isYouTube || isInstagram) && trend.rankHistory && trend.rankHistory.length >= 2 && (
           <div className="pt-0.5 sm:pt-1">
             <p className="text-[10px] sm:text-xs text-muted-foreground mb-0.5 sm:mb-1">{t("card.trend")}</p>
             <SparkLine data={trend.rankHistory.map(p => p.rank)} inverted />
@@ -311,8 +317,81 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
               {t("card.popularVideos")}
             </p>
 
-            {/* Instagram: square grid (or vertical 9:16 when displayPlatform overrides to tiktok) */}
-            {isInstagram ? (
+            {/* Dizi mockup: sparkline on left + 3 mini TikTok-style thumbnails on right, same row */}
+            {isDiziMockup ? (
+              <div className="flex items-stretch gap-2">
+                {/* Sparkline column (~38%) */}
+                <div className="w-[38%] flex-shrink-0 rounded-md bg-secondary/20 p-1.5 flex flex-col">
+                  <p className="text-[9px] text-muted-foreground mb-0.5">{t("card.trend")}</p>
+                  <div className="flex-1 min-h-0">
+                    {trend.rankHistory && trend.rankHistory.length >= 2 ? (
+                      <SparkLine
+                        data={trend.rankHistory.map((p) => p.rank)}
+                        inverted
+                        responsive
+                        width={100}
+                        height={60}
+                      />
+                    ) : null}
+                  </div>
+                </div>
+                {/* 3 mini TikTok-style thumbnails */}
+                <div className="flex-1 grid grid-cols-3 gap-1.5 min-w-0">
+                  {previewVideos.map((video, idx) => {
+                    const thumbUrl = video.thumbnail_url || video.avatar || "";
+                    const author = video.nickName || "";
+                    const initial = (author || trend.topic).charAt(0).toUpperCase();
+                    return (
+                      <a
+                        key={idx}
+                        href={video.url}
+                        target="_blank"
+                        onClick={stop}
+                        rel="noopener noreferrer"
+                        className="group/tt block min-w-0"
+                      >
+                        <div className="relative rounded-md overflow-hidden bg-secondary/40">
+                          <AspectRatio ratio={9 / 16}>
+                            {thumbUrl ? (
+                              <img
+                                src={thumbUrl}
+                                alt={video.title || trend.topic}
+                                className="w-full h-full object-cover"
+                                loading="lazy"
+                              />
+                            ) : (
+                              <div className="flex h-full w-full items-center justify-center bg-secondary/40">
+                                <span className="text-xs font-semibold text-primary">{initial}</span>
+                              </div>
+                            )}
+                            {/* Top row: mini avatar + tiktok note icon */}
+                            <div className="absolute top-1 left-1 right-1 flex items-center justify-between pointer-events-none">
+                              <div className="h-4 w-4 rounded-full bg-black/60 border border-white/40 flex items-center justify-center overflow-hidden">
+                                <span className="text-[7px] font-bold text-white">{initial}</span>
+                              </div>
+                              <Music2 className="h-2.5 w-2.5 text-white drop-shadow" />
+                            </div>
+                            {/* Center play */}
+                            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                              <Play className="h-4 w-4 text-white fill-white drop-shadow" />
+                            </div>
+                            {/* Right side action stack */}
+                            <div className="absolute right-1 bottom-1 flex flex-col items-center gap-0.5 pointer-events-none">
+                              <Heart className="h-2.5 w-2.5 text-white fill-white drop-shadow" />
+                              <MessageCircle className="h-2.5 w-2.5 text-white fill-white drop-shadow" />
+                              <Share2 className="h-2.5 w-2.5 text-white drop-shadow" />
+                            </div>
+                          </AspectRatio>
+                        </div>
+                        <p className="text-[9px] text-muted-foreground mt-0.5 truncate">
+                          @{author || trend.topic}
+                        </p>
+                      </a>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : isInstagram ? (
               <div className="grid grid-cols-3 gap-1.5">
                 {previewVideos.map((video, idx) => {
                   const thumbUrl = video.thumbnail_url || video.avatar || "";
