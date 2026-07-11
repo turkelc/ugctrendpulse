@@ -9,23 +9,23 @@ import { Link } from "react-router-dom";
 import trendzoneLogo from "@/assets/trendzone-logo-final.png";
 import { supabase } from "@/integrations/supabase/client";
 
-const DIZI_TOPICS = ["altıüstüistanbul", "muhtemelaşk", "daha17"];
+const DIZI_TOPICS = ["manifest", "emircaniğrek", "tarkan"];
 
 const HARDCODED_TIKTOK_VIDEOS: Record<string, string[]> = {
-  daha17: [
-    "https://www.tiktok.com/@kanald/video/7659426661062020369",
-    "https://www.tiktok.com/@daha.17172/video/7658316123816971541",
-    "https://www.tiktok.com/@7le_00/video/7660982647119727879",
+  manifest: [
+    "https://www.tiktok.com/@manifestyeaahh/video/7642888460793089301",
+    "https://www.tiktok.com/@m6niversereal/video/7658044156471758101",
+    "https://www.tiktok.com/@m6nifestgirlsedit/video/7658043461978885383",
   ],
-  altıüstüistanbul: [
-    "https://www.tiktok.com/@rahimcankkapkap/video/7657276378127125778",
-    "https://www.tiktok.com/@amoremyy/video/7661010282977840391",
-    "https://www.tiktok.com/@danitalkstv/video/7660679818391866654",
+  "emircaniğrek": [
+    "https://www.tiktok.com/@besovibes/video/7655751395412299029",
+    "https://www.tiktok.com/@sevvalimssi/video/7652123504581659922",
+    "https://www.tiktok.com/@agirromanim/video/7658647095179562261",
   ],
-  muhtemelaşk: [
-    "https://www.tiktok.com/@nilsu2168/video/7656364404316949778",
-    "https://www.tiktok.com/@turkishseriess51/video/7660830933158726933",
-    "https://www.tiktok.com/@zeynepeylulummm/video/7654547586489142549",
+  tarkan: [
+    "https://www.tiktok.com/@yalcingunlu/video/7658419088300985632",
+    "https://www.tiktok.com/@azerialmaniya/video/7658534692727147809",
+    "https://www.tiktok.com/@tarkanfan24/video/7658422525831105813",
   ],
 };
 
@@ -60,7 +60,7 @@ const defaultFilters: TrendFiltersType = {
   platform: "instagram",
 };
 
-export default function DiziTrendleri() {
+export default function MuzikTrendleri() {
   const { t, locale } = useI18n();
   const [filters, setFilters] = useState<TrendFiltersType>(defaultFilters);
   const [filtersExpanded, setFiltersExpanded] = useState(false);
