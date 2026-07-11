@@ -177,13 +177,12 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
   const viewPlatform = ((trend as any).viewPlatform ?? displayPlatform).toLowerCase();
   const viewUrlOverride = (trend as any).viewUrl as string | undefined;
   const viewLabelOverride = (trend as any).viewLabel as string | undefined;
-  const compact = (trend as any).compact === true;
   const isTikTok = trend.platform === "tiktok";
   const isYouTube = trend.platform === "youtube";
   const isInstagram = trend.platform === "instagram";
 
   // On mobile, hide media-heavy sections unless expanded
-  const showExtras = compact ? true : (!isMobile || expanded);
+  const showExtras = !isMobile || expanded;
 
   const previewVideos = (() => {
     const seen = new Set<string>();
@@ -219,28 +218,22 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
     <Link to={detailUrl} className="block h-full">
     <Card className="gradient-card shadow-card border-border/50 overflow-hidden transition-all duration-300 hover:shadow-glow gradient-border-hover group min-w-0 h-full flex flex-col cursor-pointer">
       <CardHeader className="pb-2 sm:pb-3 p-3 sm:p-6">
-        <div className={`flex items-center gap-2 sm:gap-3 ${compact ? "" : "items-start"}`}>
-          <span className={`flex flex-shrink-0 items-center justify-center rounded-lg sm:rounded-xl bg-primary/15 font-black text-primary font-display ${compact ? "h-7 w-7 text-xs" : "h-8 w-8 sm:h-10 sm:w-10 text-sm sm:text-lg"}`}>
+        <div className="flex items-start gap-2 sm:gap-3">
+          <span className="flex h-8 w-8 sm:h-10 sm:w-10 flex-shrink-0 items-center justify-center rounded-lg sm:rounded-xl bg-primary/15 text-sm sm:text-lg font-black text-primary font-display">
             {trend.rank}
           </span>
-          <div className={`min-w-0 flex-1 ${compact ? "flex items-center gap-1.5 flex-wrap" : ""}`}>
-            <h3 className={`font-display font-semibold text-foreground group-hover:text-gradient transition-all break-words leading-tight ${compact ? "text-sm" : "text-sm sm:text-lg"}`}>
+          <div className="min-w-0">
+            <h3 className="font-display text-sm sm:text-lg font-semibold text-foreground group-hover:text-gradient transition-all break-words leading-tight">
               <Hash className="inline h-3.5 w-3.5 sm:h-4 sm:w-4 mr-0.5 text-accent" />
               {trend.topic}
             </h3>
-            <div className={`flex flex-wrap items-center gap-1 sm:gap-1.5 ${compact ? "" : "mt-1"}`}>
+            <div className="flex flex-wrap items-center gap-1 sm:gap-1.5 mt-1">
               {/* Platform badge */}
               <Badge variant="outline" className="text-[10px] capitalize">
                 {displayPlatform}
               </Badge>
-              {/* Compact: category badge inline next to platform */}
-              {compact && (
-                <Badge variant="secondary" className="text-[10px]">
-                  {t("locale") === "tr" ? (CATEGORY_TR[trend.category] ?? trend.category) : trend.category}
-                </Badge>
-              )}
               {/* Trend state badge */}
-              {!compact && trend.trendState && (() => {
+              {trend.trendState && (() => {
                 const cfg = TREND_STATE_CONFIG[trend.trendState];
                 const IconComponent = ICON_MAP[cfg.icon];
                 return (
@@ -261,30 +254,14 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
         </div>
       </CardHeader>
 
-      <CardContent className={`flex flex-col flex-1 ${compact ? "space-y-1.5 p-2 pt-0" : "space-y-2 sm:space-y-4 p-3 sm:p-6 pt-0 sm:pt-0"}`}>
-        {/* Compact: single-line reason only (no chart, no emoji) */}
-        {compact && (() => {
-          const reason = t("locale") === "tr" ? trend.reasonTr : trend.reasonEn;
-          if (!reason) return null;
-          return (
-            <p
-              className="text-[11px] italic text-accent/90"
-              style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}
-            >
-              {reason}
-            </p>
-          );
-        })()}
-
-        {!compact && (
-          <Badge variant="secondary" className="text-[10px] sm:text-xs">
-            {t("locale") === "tr" ? (CATEGORY_TR[trend.category] ?? trend.category) : trend.category}
-          </Badge>
-        )}
+      <CardContent className="space-y-2 sm:space-y-4 flex flex-col flex-1 p-3 sm:p-6 pt-0 sm:pt-0">
+        <Badge variant="secondary" className="text-[10px] sm:text-xs">
+          {t("locale") === "tr" ? (CATEGORY_TR[trend.category] ?? trend.category) : trend.category}
+        </Badge>
 
 
         {/* TikTok sparkline */}
-        {!compact && isTikTok && trend.trendingHistogram && trend.trendingHistogram.length > 0 && (
+        {isTikTok && trend.trendingHistogram && trend.trendingHistogram.length > 0 && (
           <div className="pt-0.5 sm:pt-1">
             <p className="text-[10px] sm:text-xs text-muted-foreground mb-0.5 sm:mb-1">{t("card.trend")}</p>
             <SparkLine data={trend.trendingHistogram} />
@@ -292,7 +269,7 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
         )}
 
         {/* YouTube & Instagram rank trendline */}
-        {!compact && (isYouTube || isInstagram) && trend.rankHistory && trend.rankHistory.length >= 2 && (
+        {(isYouTube || isInstagram) && trend.rankHistory && trend.rankHistory.length >= 2 && (
           <div className="pt-0.5 sm:pt-1">
             <p className="text-[10px] sm:text-xs text-muted-foreground mb-0.5 sm:mb-1">{t("card.trend")}</p>
             <SparkLine data={trend.rankHistory.map(p => p.rank)} inverted />
@@ -300,7 +277,7 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
         )}
 
         {/* Trending reason (from topic_insights) — fixed height to keep all sections aligned across cards */}
-        {!compact && (() => {
+        {(() => {
           const reason = t("locale") === "tr" ? trend.reasonTr : trend.reasonEn;
           return (
             <div className={isMobile ? "flex items-start" : "h-10 flex items-start"}>
@@ -314,7 +291,7 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
         })()}
 
         {/* Mobile expand toggle */}
-        {!compact && isMobile && (
+        {isMobile && (
           <button
             type="button"
             onClick={(e) => { e.preventDefault(); e.stopPropagation(); setExpanded((v) => !v); }}
@@ -326,19 +303,17 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
           </button>
         )}
 
-        {/* Example Videos (from related_videos) — hidden in compact mode */}
-        {!compact && showExtras && previewVideos.length > 0 && (
-          <div className={compact ? "space-y-1" : "pt-2 border-t border-border/50 space-y-3"}>
-            {!compact && (
-              <p className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
-                <Play className="h-3.5 w-3.5 text-primary" />
-                {t("card.popularVideos")}
-              </p>
-            )}
+        {/* Example Videos (from related_videos) */}
+        {showExtras && previewVideos.length > 0 && (
+          <div className="pt-2 border-t border-border/50 space-y-3">
+            <p className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+              <Play className="h-3.5 w-3.5 text-primary" />
+              {t("card.popularVideos")}
+            </p>
 
             {/* TikTok mockup style (used on DiziTrendleri): vertical thumb + overlay icons */}
             {isInstagram && displayPlatform === "tiktok" ? (
-              <div className={`grid grid-cols-3 ${compact ? "gap-1.5" : "gap-2"}`}>
+              <div className="grid grid-cols-3 gap-2">
                 {previewVideos.map((video, idx) => {
                   const thumbUrl = video.thumbnail_url || video.avatar || "";
                   const author = video.nickName || video.channel_title || "";
@@ -351,41 +326,7 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
                       rel="noopener noreferrer"
                       className="group/tt block"
                     >
-                      <div className="relative rounded-lg overflow-hidden bg-secondary/30" style={compact ? { height: 130 } : undefined}>
-                        {compact ? (
-                          <div className="h-full w-full relative">
-                            {thumbUrl ? (
-                              <img
-                                src={thumbUrl}
-                                alt={video.title || author || trend.topic}
-                                className="w-full h-full object-cover"
-                                loading="lazy"
-                              />
-                            ) : (
-                              <div className="flex h-full w-full items-center justify-center bg-secondary/40">
-                                <span className="text-xs font-semibold text-primary">
-                                  {getInitials(author || trend.topic)}
-                                </span>
-                              </div>
-                            )}
-                            <div className="absolute top-1 left-1 flex items-center gap-1">
-                              <Avatar className="h-4 w-4 border border-white/70">
-                                {video.avatar ? <AvatarImage src={video.avatar} alt={author} /> : null}
-                                <AvatarFallback className="text-[7px]">
-                                  {getInitials(author || trend.topic)}
-                                </AvatarFallback>
-                              </Avatar>
-                              <span className="flex items-center justify-center h-3.5 w-3.5 rounded-full bg-black/70">
-                                <Music2 className="h-2 w-2 text-white" />
-                              </span>
-                            </div>
-                            <div className="absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-black/70 to-transparent" />
-                            <div className="absolute right-1 bottom-1 flex flex-col items-center gap-1 text-white">
-                              <Heart className="h-3 w-3 fill-white" />
-                              <MessageCircle className="h-3 w-3" />
-                            </div>
-                          </div>
-                        ) : (
+                      <div className="relative rounded-lg overflow-hidden bg-secondary/30">
                         <AspectRatio ratio={9 / 16}>
                           {thumbUrl ? (
                             <img
@@ -422,9 +363,8 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
                             <MessageCircle className="h-3.5 w-3.5" />
                           </div>
                         </AspectRatio>
-                        )}
                       </div>
-                      {!compact && author && (
+                      {author && (
                         <p className="mt-1 text-[10px] text-muted-foreground truncate">
                           @{author}
                         </p>
@@ -566,7 +506,7 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
         )}
 
         {/* YouTube: Top Channels */}
-        {!compact && showExtras && isYouTube && topChannels.length > 0 && (
+        {showExtras && isYouTube && topChannels.length > 0 && (
           <div className="pt-2 border-t border-border/50 min-h-[120px]">
             <p className="text-xs text-muted-foreground mb-2 flex items-center gap-1.5">
               <Users className="h-3.5 w-3.5 text-primary" />
@@ -596,7 +536,7 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
         )}
 
         {/* TikTok & Instagram: Related Creators */}
-        {!compact && showExtras && (isTikTok || isInstagram) && trend.relatedCreators.length > 0 && (
+        {showExtras && (isTikTok || isInstagram) && trend.relatedCreators.length > 0 && (
           <div className="pt-2 border-t border-border/50 min-h-[120px]">
             <p className="text-xs text-muted-foreground mb-2 flex items-center gap-1.5">
               <Users className="h-3.5 w-3.5 text-primary" />
@@ -643,7 +583,7 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
         )}
 
         {/* Related Tags - Instagram & YouTube only */}
-        {!compact && showExtras && !isTikTok && trend.relatedTags && trend.relatedTags.length > 0 && (
+        {showExtras && !isTikTok && trend.relatedTags && trend.relatedTags.length > 0 && (
           <div className="pt-2 border-t border-border/50 min-h-[144px]">
             <p className="text-xs text-muted-foreground mb-2 flex items-center gap-1.5">
               <Hash className="h-3.5 w-3.5 text-accent" />
@@ -676,7 +616,7 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
           href={viewUrl}
           target="_blank" onClick={stop}
           rel="noopener noreferrer"
-          className={`flex items-center gap-1.5 text-xs font-medium transition-colors mt-auto ${compact ? "pt-1" : "pt-2 border-t border-border/50"}`}
+          className="flex items-center gap-1.5 text-xs font-medium transition-colors pt-2 border-t border-border/50 mt-auto"
           style={{ color: "hsl(280 100% 70%)" }}
         >
           <Play className="h-3.5 w-3.5" />

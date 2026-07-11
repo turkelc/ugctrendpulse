@@ -160,7 +160,6 @@ export default function DiziTrendleri() {
           (trend as any).viewPlatform = "tiktok";
           (trend as any).viewUrl = tiktokVideos[0]?.url ?? "https://www.tiktok.com";
           (trend as any).viewLabel = "TikTok'ta Gör";
-          (trend as any).compact = true;
           return trend;
         })
         .filter(Boolean) as PlatformTrend[];
