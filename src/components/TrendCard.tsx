@@ -546,7 +546,7 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
         )}
 
         {/* YouTube: Top Channels */}
-        {showExtras && isYouTube && topChannels.length > 0 && (
+        {!compact && showExtras && isYouTube && topChannels.length > 0 && (
           <div className="pt-2 border-t border-border/50 min-h-[120px]">
             <p className="text-xs text-muted-foreground mb-2 flex items-center gap-1.5">
               <Users className="h-3.5 w-3.5 text-primary" />
@@ -576,7 +576,7 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
         )}
 
         {/* TikTok & Instagram: Related Creators */}
-        {showExtras && (isTikTok || isInstagram) && trend.relatedCreators.length > 0 && (
+        {!compact && showExtras && (isTikTok || isInstagram) && trend.relatedCreators.length > 0 && (
           <div className="pt-2 border-t border-border/50 min-h-[120px]">
             <p className="text-xs text-muted-foreground mb-2 flex items-center gap-1.5">
               <Users className="h-3.5 w-3.5 text-primary" />
@@ -623,7 +623,7 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
         )}
 
         {/* Related Tags - Instagram & YouTube only */}
-        {showExtras && !isTikTok && trend.relatedTags && trend.relatedTags.length > 0 && (
+        {!compact && showExtras && !isTikTok && trend.relatedTags && trend.relatedTags.length > 0 && (
           <div className="pt-2 border-t border-border/50 min-h-[144px]">
             <p className="text-xs text-muted-foreground mb-2 flex items-center gap-1.5">
               <Hash className="h-3.5 w-3.5 text-accent" />
@@ -656,7 +656,7 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
           href={viewUrl}
           target="_blank" onClick={stop}
           rel="noopener noreferrer"
-          className="flex items-center gap-1.5 text-xs font-medium transition-colors pt-2 border-t border-border/50 mt-auto"
+          className={`flex items-center gap-1.5 text-xs font-medium transition-colors mt-auto ${compact ? "pt-1" : "pt-2 border-t border-border/50"}`}
           style={{ color: "hsl(280 100% 70%)" }}
         >
           <Play className="h-3.5 w-3.5" />
