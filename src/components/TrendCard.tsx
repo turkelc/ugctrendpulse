@@ -225,7 +225,7 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
             <div className="flex flex-wrap items-center gap-1 sm:gap-1.5 mt-1">
               {/* Platform badge */}
               <Badge variant="outline" className="text-[10px] capitalize">
-                {trend.platform}
+                {(trend as any).displayPlatform ?? trend.platform}
               </Badge>
               {/* Trend state badge */}
               {trend.trendState && (() => {
