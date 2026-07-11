@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import { Button } from "@/components/ui/button";
 import { TrendFilters } from "@/components/TrendFilters";
 import { TrendGrid } from "@/components/TrendGrid";
 import { EmailSignupDialog } from "@/components/EmailSignupDialog";
