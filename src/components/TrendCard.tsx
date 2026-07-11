@@ -176,6 +176,7 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
   const displayPlatform = ((trend as any).displayPlatform ?? trend.platform) as string;
   const viewPlatform = ((trend as any).viewPlatform ?? displayPlatform).toLowerCase();
   const viewUrlOverride = (trend as any).viewUrl as string | undefined;
+  const viewLabelOverride = (trend as any).viewLabel as string | undefined;
   const isTikTok = trend.platform === "tiktok";
   const isYouTube = trend.platform === "youtube";
   const isInstagram = trend.platform === "instagram";
@@ -558,7 +559,7 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
           style={{ color: "hsl(280 100% 70%)" }}
         >
           <Play className="h-3.5 w-3.5" />
-          {viewPlatform === "tiktok" ? t("card.viewOnTiktok") : viewPlatform === "instagram" ? t("card.viewOnInstagram") : t("card.viewOnYoutube")}
+          {viewLabelOverride ?? (viewPlatform === "tiktok" ? t("card.viewOnTiktok") : viewPlatform === "instagram" ? t("card.viewOnInstagram") : t("card.viewOnYoutube"))}
           <ExternalLink className="h-3 w-3 ms-auto" />
         </a>
         )}
