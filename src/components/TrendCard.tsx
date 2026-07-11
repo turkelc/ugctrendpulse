@@ -65,7 +65,7 @@ function getTikTokCreatorUrl(profileUrl: string, nickName: string): string | nul
 }
 
 
-function SparkLine({ data, inverted = false, width = 140, height = 40 }: { data: number[]; inverted?: boolean; width?: number; height?: number }) {
+function SparkLine({ data, inverted = false, width = 140, height = 40, responsive = false }: { data: number[]; inverted?: boolean; width?: number; height?: number; responsive?: boolean }) {
   if (!data || data.length < 2) return null;
 
   const max = Math.max(...data);
@@ -88,7 +88,11 @@ function SparkLine({ data, inverted = false, width = 140, height = 40 }: { data:
   const areaPoints = `${padding},${height - padding} ${points} ${width - padding},${height - padding}`;
 
   return (
-    <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" className="w-full h-full overflow-visible">
+    <svg
+      {...(responsive
+        ? { viewBox: `0 0 ${width} ${height}`, preserveAspectRatio: "none", className: "w-full h-full overflow-visible" }
+        : { width, height, className: "overflow-visible" })}
+    >
       <defs>
         <linearGradient id="sparkFill" x1="0%" y1="0%" x2="0%" y2="100%">
           <stop offset="0%" stopColor="hsl(280 100% 70% / 0.2)" />
