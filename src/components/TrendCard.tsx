@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
-import { Hash, ExternalLink, Sparkles, Play, Square, Users, Flame, Rocket, Sprout, TriangleAlert, ChevronDown } from "lucide-react";
+import { Hash, ExternalLink, Sparkles, Play, Square, Users, Flame, Rocket, Sprout, TriangleAlert, ChevronDown, Heart, MessageCircle, Music2 } from "lucide-react";
 import { useI18n } from "@/i18n/I18nContext";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { TREND_STATE_CONFIG, type PlatformTrend } from "@/types/trends";
@@ -311,8 +311,69 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
               {t("card.popularVideos")}
             </p>
 
-            {/* Instagram: square grid (or vertical 9:16 when displayPlatform overrides to tiktok) */}
-            {isInstagram ? (
+            {/* TikTok mockup style (used on DiziTrendleri): vertical thumb + overlay icons */}
+            {isInstagram && displayPlatform === "tiktok" ? (
+              <div className="grid grid-cols-3 gap-2">
+                {previewVideos.map((video, idx) => {
+                  const thumbUrl = video.thumbnail_url || video.avatar || "";
+                  const author = video.nickName || video.channel_title || "";
+                  return (
+                    <a
+                      key={idx}
+                      href={video.url}
+                      target="_blank"
+                      onClick={stop}
+                      rel="noopener noreferrer"
+                      className="group/tt block"
+                    >
+                      <div className="relative rounded-lg overflow-hidden bg-secondary/30">
+                        <AspectRatio ratio={9 / 16}>
+                          {thumbUrl ? (
+                            <img
+                              src={thumbUrl}
+                              alt={video.title || author || trend.topic}
+                              className="w-full h-full object-cover"
+                              loading="lazy"
+                            />
+                          ) : (
+                            <div className="flex h-full w-full items-center justify-center bg-secondary/40">
+                              <span className="text-xs font-semibold text-primary">
+                                {getInitials(author || trend.topic)}
+                              </span>
+                            </div>
+                          )}
+                          {/* Top-left avatar + TikTok logo */}
+                          <div className="absolute top-1 left-1 flex items-center gap-1">
+                            <Avatar className="h-5 w-5 border border-white/70">
+                              {video.avatar ? <AvatarImage src={video.avatar} alt={author} /> : null}
+                              <AvatarFallback className="text-[8px]">
+                                {getInitials(author || trend.topic)}
+                              </AvatarFallback>
+                            </Avatar>
+                            <span className="flex items-center justify-center h-4 w-4 rounded-full bg-black/70">
+                              <Music2 className="h-2.5 w-2.5 text-white" />
+                            </span>
+                          </div>
+                          {/* Gradient bottom */}
+                          <div className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-black/70 to-transparent" />
+                          {/* Right-side action icons */}
+                          <div className="absolute right-1 bottom-1 flex flex-col items-center gap-1.5 text-white">
+                            <Play className="h-3.5 w-3.5 fill-white" />
+                            <Heart className="h-3.5 w-3.5 fill-white" />
+                            <MessageCircle className="h-3.5 w-3.5" />
+                          </div>
+                        </AspectRatio>
+                      </div>
+                      {author && (
+                        <p className="mt-1 text-[10px] text-muted-foreground truncate">
+                          @{author}
+                        </p>
+                      )}
+                    </a>
+                  );
+                })}
+              </div>
+            ) : isInstagram ? (
               <div className="grid grid-cols-3 gap-1.5">
                 {previewVideos.map((video, idx) => {
                   const thumbUrl = video.thumbnail_url || video.avatar || "";
