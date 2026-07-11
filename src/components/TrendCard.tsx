@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
-import { Hash, ExternalLink, Sparkles, Play, Square, Users, Flame, Rocket, Sprout, TriangleAlert, ChevronDown } from "lucide-react";
+import { Hash, ExternalLink, Sparkles, Play, Square, Users, Flame, Rocket, Sprout, TriangleAlert, ChevronDown, Heart, MessageCircle, Share2, Music2 } from "lucide-react";
 import { useI18n } from "@/i18n/I18nContext";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { TREND_STATE_CONFIG, type PlatformTrend } from "@/types/trends";
@@ -65,14 +65,12 @@ function getTikTokCreatorUrl(profileUrl: string, nickName: string): string | nul
 }
 
 
-function SparkLine({ data, inverted = false }: { data: number[]; inverted?: boolean }) {
+function SparkLine({ data, inverted = false, width = 140, height = 40 }: { data: number[]; inverted?: boolean; width?: number; height?: number }) {
   if (!data || data.length < 2) return null;
 
   const max = Math.max(...data);
   const min = Math.min(...data);
   const range = max - min || 1;
-  const width = 140;
-  const height = 40;
   const padding = 4;
 
   const points = data
@@ -90,7 +88,7 @@ function SparkLine({ data, inverted = false }: { data: number[]; inverted?: bool
   const areaPoints = `${padding},${height - padding} ${points} ${width - padding},${height - padding}`;
 
   return (
-    <svg width={width} height={height} className="overflow-visible">
+    <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" className="w-full h-full overflow-visible">
       <defs>
         <linearGradient id="sparkFill" x1="0%" y1="0%" x2="0%" y2="100%">
           <stop offset="0%" stopColor="hsl(280 100% 70% / 0.2)" />
