@@ -20,6 +20,46 @@ import { supabase } from "@/integrations/supabase/client";
 
 const DIZI_TOPICS = ["altıüstüistanbul", "muhtemelaşk", "daha17"];
 
+const HARDCODED_TIKTOK_VIDEOS: Record<string, string[]> = {
+  daha17: [
+    "https://www.tiktok.com/@kanald/video/7659426661062020369",
+    "https://www.tiktok.com/@daha.17172/video/7658316123816971541",
+    "https://www.tiktok.com/@7le_00/video/7660982647119727879",
+  ],
+  altıüstüistanbul: [
+    "https://www.tiktok.com/@rahimcankkapkap/video/7657276378127125778",
+    "https://www.tiktok.com/@amoremyy/video/7661010282977840391",
+    "https://www.tiktok.com/@danitalkstv/video/7660679818391866654",
+  ],
+  muhtemelaşk: [
+    "https://www.tiktok.com/@nilsu2168/video/7656364404316949778",
+    "https://www.tiktok.com/@turkishseriess51/video/7660830933158726933",
+    "https://www.tiktok.com/@zeynepeylulummm/video/7654547586489142549",
+  ],
+};
+
+async function fetchTikTokThumbs(urls: string[]): Promise<{ url: string; thumbnail_url: string; title?: string; nickName?: string; avatar?: string }[]> {
+  const results = await Promise.all(
+    urls.map(async (u) => {
+      try {
+        const r = await fetch(`https://www.tiktok.com/oembed?url=${encodeURIComponent(u)}`);
+        if (!r.ok) return { url: u, thumbnail_url: "" };
+        const j = await r.json();
+        return {
+          url: u,
+          thumbnail_url: j.thumbnail_url ?? "",
+          title: j.title ?? "",
+          nickName: j.author_name ?? "",
+          avatar: j.thumbnail_url ?? "",
+        };
+      } catch {
+        return { url: u, thumbnail_url: "" };
+      }
+    })
+  );
+  return results;
+}
+
 const defaultFilters: TrendFiltersType = {
   country: "Turkey",
   period: "7",
@@ -51,22 +91,15 @@ export default function DiziTrendleri() {
         .in("topic", DIZI_TOPICS)
         .order("fetch_date", { ascending: false });
 
-      // Also fetch tiktok rows to source thumbnails from TikTok (mockup requirement).
-      const { data: tiktokRows } = await supabase
-        .from("platform_trends")
-        .select("topic, related_videos, fetch_date")
-        .eq("country_code", "TR")
-        .eq("platform", "tiktok")
-        .in("topic", DIZI_TOPICS)
-        .order("fetch_date", { ascending: false });
-
+      // Fetch TikTok oEmbed thumbnails for the hardcoded video URLs (mockup).
       const tiktokVideosByTopic = new Map<string, any[]>();
-      for (const r of tiktokRows ?? []) {
-        if (tiktokVideosByTopic.has(r.topic)) continue;
-        if (Array.isArray(r.related_videos) && r.related_videos.length > 0) {
-          tiktokVideosByTopic.set(r.topic, r.related_videos as any[]);
-        }
-      }
+      await Promise.all(
+        DIZI_TOPICS.map(async (topic) => {
+          const urls = HARDCODED_TIKTOK_VIDEOS[topic] ?? [];
+          const thumbs = await fetchTikTokThumbs(urls);
+          tiktokVideosByTopic.set(topic, thumbs);
+        })
+      );
 
       const { data: insights } = await supabase
         .from("topic_insights")
