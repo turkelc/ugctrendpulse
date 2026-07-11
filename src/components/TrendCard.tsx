@@ -229,15 +229,24 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
             {trend.rank}
           </span>
           <div className="min-w-0">
-            <h3 className="font-display text-sm sm:text-lg font-semibold text-foreground group-hover:text-gradient transition-all break-words leading-tight">
-              <Hash className="inline h-3.5 w-3.5 sm:h-4 sm:w-4 mr-0.5 text-accent" />
-              {trend.topic}
-            </h3>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <h3 className="font-display text-sm sm:text-lg font-semibold text-foreground group-hover:text-gradient transition-all break-words leading-tight">
+                <Hash className="inline h-3.5 w-3.5 sm:h-4 sm:w-4 mr-0.5 text-accent" />
+                {trend.topic}
+              </h3>
+              {isDiziMockup && (
+                <Badge variant="outline" className="text-[10px] capitalize">
+                  {displayPlatform}
+                </Badge>
+              )}
+            </div>
             <div className="flex flex-wrap items-center gap-1 sm:gap-1.5 mt-1">
-              {/* Platform badge */}
-              <Badge variant="outline" className="text-[10px] capitalize">
-                {displayPlatform}
-              </Badge>
+              {/* Platform badge (hidden in dizi mockup – shown inline with hashtag above) */}
+              {!isDiziMockup && (
+                <Badge variant="outline" className="text-[10px] capitalize">
+                  {displayPlatform}
+                </Badge>
+              )}
               {/* Trend state badge */}
               {trend.trendState && (() => {
                 const cfg = TREND_STATE_CONFIG[trend.trendState];
@@ -261,9 +270,11 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
       </CardHeader>
 
       <CardContent className="space-y-2 sm:space-y-4 flex flex-col flex-1 p-3 sm:p-6 pt-0 sm:pt-0">
-        <Badge variant="secondary" className="text-[10px] sm:text-xs">
-          {t("locale") === "tr" ? (CATEGORY_TR[trend.category] ?? trend.category) : trend.category}
-        </Badge>
+        {!isDiziMockup && (
+          <Badge variant="secondary" className="text-[10px] sm:text-xs">
+            {t("locale") === "tr" ? (CATEGORY_TR[trend.category] ?? trend.category) : trend.category}
+          </Badge>
+        )}
 
 
         {/* TikTok sparkline */}

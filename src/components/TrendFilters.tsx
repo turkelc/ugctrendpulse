@@ -20,6 +20,7 @@ interface TrendFiltersProps {
   isExpanded?: boolean;
   onToggleExpanded?: (expanded: boolean) => void;
   hidePlatform?: boolean;
+  fixedCategoryLabel?: string;
 }
 
 const PLATFORMS: { label: string; value: Platform }[] = [
@@ -58,6 +59,7 @@ export function TrendFilters({
   isExpanded = false,
   onToggleExpanded,
   hidePlatform = false,
+  fixedCategoryLabel,
 }: TrendFiltersProps) {
   const { t, locale } = useI18n();
   const isMobile = useIsMobile();
@@ -92,7 +94,7 @@ export function TrendFilters({
   const platformLabel = PLATFORMS.find(p => p.value === filters.platform)?.label || filters.platform;
   const periodLabel = periods.find(p => p.value === filters.period)?.label || filters.period;
   const countryLabel = locale === "tr" ? turkishCountries.find(c => c.value === filters.country)?.label : undefined;
-  const categoryLabel = categoryOptions.find(c => c.value === filters.industry)?.label || filters.industry;
+  const categoryLabel = fixedCategoryLabel ?? (categoryOptions.find(c => c.value === filters.industry)?.label || filters.industry);
 
   // Mobile compact view: show active filter chips + toggle button
   if (isMobile && !isExpanded) {
@@ -184,6 +186,11 @@ export function TrendFilters({
 
         <div className="space-y-1">
           <label className="text-xs sm:text-sm font-medium text-muted-foreground">{t("filters.category")}</label>
+          {fixedCategoryLabel ? (
+            <div className="h-9 sm:h-10 flex items-center px-3 rounded-md bg-secondary border border-border text-xs sm:text-sm text-foreground">
+              {fixedCategoryLabel}
+            </div>
+          ) : (
           <Select
             value={filters.industry}
             onValueChange={(value) => { trackEvent('category_filter_change', { category: value }); onFiltersChange({ ...filters, industry: value }); }}
@@ -197,6 +204,7 @@ export function TrendFilters({
               ))}
             </SelectContent>
           </Select>
+          )}
         </div>
       </div>
 
