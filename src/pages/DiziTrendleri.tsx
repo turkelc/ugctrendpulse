@@ -168,15 +168,15 @@ export default function DiziTrendleri() {
   return (
     <div className="min-h-screen bg-background overflow-x-clip">
       <header className="border-b border-border/50 bg-background/95 backdrop-blur-md sticky top-0 z-50">
-        <div className="container flex h-11 sm:h-12 items-center justify-center gap-2">
+        <div className="container flex h-8 items-center justify-center gap-2 py-0">
           <Link to="/" className="flex items-center gap-2 min-w-0">
-            <img src={trendzoneLogo} alt="TrendZone" className="h-7 shrink-0" style={{ width: "auto" }} />
-            <span className="font-display text-xl font-bold text-gradient truncate">{t("header.title")}</span>
+            <img src={trendzoneLogo} alt="TrendZone" className="h-5 shrink-0" style={{ width: "auto" }} />
+            <span className="font-display text-base font-bold text-gradient truncate">{t("header.title")}</span>
           </Link>
         </div>
       </header>
 
-      <main className="container px-4 py-3 sm:py-6 max-w-full">
+      <main className="container px-4 pt-0 pb-3 sm:pb-6 max-w-full">
         <section className="rounded-xl border border-border/50 bg-card/50 px-3 sm:px-6 py-2 sm:py-3">
           <div
             className="cursor-pointer sm:cursor-default"
