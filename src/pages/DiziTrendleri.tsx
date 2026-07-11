@@ -176,7 +176,7 @@ export default function DiziTrendleri() {
         </div>
       </header>
 
-      <main className="container px-4 py-3 sm:py-8 space-y-4 sm:space-y-8 max-w-full">
+      <main className="container px-4 py-3 sm:py-8 space-y-1 sm:space-y-8 max-w-full">
         <section className="rounded-xl border border-border/50 bg-card/50 p-3 sm:p-6 space-y-4 sm:space-y-6">
           <div
             className="cursor-pointer sm:cursor-default"
