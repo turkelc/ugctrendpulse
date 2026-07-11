@@ -38,22 +38,24 @@ const HARDCODED_TIKTOK_VIDEOS: Record<string, string[]> = {
   ],
 };
 
-async function fetchTikTokThumbs(urls: string[]): Promise<{ url: string; thumbnail_url: string; title?: string; nickName?: string; avatar?: string }[]> {
+async function fetchTikTokThumbs(urls: string[]): Promise<{ video_id: string; url: string; thumbnail_url: string; title: string; nickName: string; avatar: string }[]> {
   const results = await Promise.all(
     urls.map(async (u) => {
+      const videoId = u.match(/\/video\/(\d+)/)?.[1] ?? u;
       try {
         const r = await fetch(`https://www.tiktok.com/oembed?url=${encodeURIComponent(u)}`);
-        if (!r.ok) return { url: u, thumbnail_url: "" };
+        if (!r.ok) return { video_id: videoId, url: u, thumbnail_url: "", title: "", nickName: "", avatar: "" };
         const j = await r.json();
         return {
+          video_id: videoId,
           url: u,
           thumbnail_url: j.thumbnail_url ?? "",
           title: j.title ?? "",
           nickName: j.author_name ?? "",
-          avatar: j.thumbnail_url ?? "",
+          avatar: "",
         };
       } catch {
-        return { url: u, thumbnail_url: "" };
+        return { video_id: videoId, url: u, thumbnail_url: "", title: "", nickName: "", avatar: "" };
       }
     })
   );
@@ -133,7 +135,8 @@ export default function DiziTrendleri() {
           const history = (historyByTopic.get(topic) ?? [])
             .sort((a, b) => a.date.localeCompare(b.date));
           const ins = insightMap[topic] ?? {};
-          const trend: PlatformTrend & { displayPlatform?: string } = {
+          const tiktokVideos = tiktokVideosByTopic.get(topic) ?? [];
+          const trend: PlatformTrend & { displayPlatform?: string; viewPlatform?: string; viewUrl?: string; viewLabel?: string } = {
             rank: idx + 1,
             platform: row.platform ?? "instagram",
             topic,
@@ -142,10 +145,10 @@ export default function DiziTrendleri() {
             viewCount: Number(row.view_count ?? 0),
             engagementCount: Number(row.engagement_count ?? 0),
             isNew: row.is_new ?? false,
-            sourceUrl: row.source_url ?? "",
+            sourceUrl: tiktokVideos[0]?.url ?? row.source_url ?? "",
             trendingHistogram: Array.isArray(row.trending_histogram) ? row.trending_histogram : [],
             rankHistory: history,
-            relatedVideos: tiktokVideosByTopic.get(topic) ?? (Array.isArray(row.related_videos) ? row.related_videos : []),
+            relatedVideos: tiktokVideos,
             relatedCreators: [],
             topVideos: [],
             trendState: (row.trend_state as any) ?? undefined,
@@ -154,6 +157,9 @@ export default function DiziTrendleri() {
             reasonTr: ins.tr,
           };
           (trend as any).displayPlatform = "tiktok";
+          (trend as any).viewPlatform = "tiktok";
+          (trend as any).viewUrl = tiktokVideos[0]?.url ?? "https://www.tiktok.com";
+          (trend as any).viewLabel = "TikTok'ta Gör";
           return trend;
         })
         .filter(Boolean) as PlatformTrend[];
