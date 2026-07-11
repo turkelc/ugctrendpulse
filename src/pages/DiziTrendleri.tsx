@@ -196,7 +196,7 @@ export default function DiziTrendleri() {
           </div>
         </section>
 
-        <section className="mt-10 sm:mt-14">
+        <section className="mt-16 sm:mt-20">
           <TrendGrid
             trends={trends}
             isLoading={isLoading}
