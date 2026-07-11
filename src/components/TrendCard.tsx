@@ -336,10 +336,12 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
         {/* Example Videos (from related_videos) */}
         {(showExtras || isDiziMockup) && previewVideos.length > 0 && (
           <div className="pt-2 border-t border-border/50 space-y-3">
-            <p className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
-              <Play className="h-3.5 w-3.5 text-primary" />
-              {t("card.popularVideos")}
-            </p>
+            {!isDiziMockup && (
+              <p className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                <Play className="h-3.5 w-3.5 text-primary" />
+                {t("card.popularVideos")}
+              </p>
+            )}
 
             {/* Dizi mockup: sparkline on left + 3 mini TikTok-style thumbnails on right, same row */}
             {isDiziMockup ? (
@@ -653,7 +655,7 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
         )}
 
         {/* View link */}
-        {(showExtras || isDiziMockup) && (
+        {showExtras && !isDiziMockup && (
         <a
           href={viewUrl}
           target="_blank" onClick={stop}
