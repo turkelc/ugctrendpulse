@@ -89,6 +89,7 @@ export function EmailSignup({ country }: EmailSignupProps) {
       value: 1.0,
       currency: "ILS",
     });
+    (window as any).fbq?.("track", "Lead");
     setStatus("success");
     setEmail("");
   };
