@@ -72,31 +72,54 @@ export default function Index() {
     }
     if (!hasSearched || trends.length === 0) return;
 
-    // Trigger after user scrolls past N cards: mobile after 1st, desktop after 3rd.
-    // Watch the card at index=threshold (the next one), so initial viewport doesn't fire.
-    const threshold = isMobile ? 1 : 3;
-    const container = document.querySelector('[data-trend-grid]');
-    if (!container) return;
+    // Require actual user scroll before triggering, so the popup never fires on load.
+    // Threshold: mobile after 1 card viewed, desktop after 3.
+    const cardsViewed = isMobile ? 1 : 3;
+    let hasScrolled = false;
+    let observer: IntersectionObserver | null = null;
 
-    const target = container.querySelector(`[data-trend-index="${threshold}"]`);
-    if (!target) return;
+    const trigger = () => {
+      setSignupOpen(true);
+      setSignupShown(true);
+      sessionStorage.setItem("email_signup_shown", "1");
+      observer?.disconnect();
+      window.removeEventListener("scroll", onScroll);
+    };
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            setSignupOpen(true);
-            setSignupShown(true);
-            sessionStorage.setItem("email_signup_shown", "1");
-            observer.disconnect();
-          }
-        });
-      },
-      { threshold: 0.5 }
-    );
+    const setupObserver = () => {
+      const container = document.querySelector("[data-trend-grid]");
+      if (!container) return;
+      const target = container.querySelector(
+        `[data-trend-index="${cardsViewed}"]`
+      );
+      if (!target) {
+        // Fallback: if not enough cards, trigger on any meaningful scroll.
+        trigger();
+        return;
+      }
+      observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) trigger();
+          });
+        },
+        { threshold: 0.5 }
+      );
+      observer.observe(target);
+    };
 
-    observer.observe(target);
-    return () => observer.disconnect();
+    const onScroll = () => {
+      if (hasScrolled) return;
+      if (window.scrollY < 200) return;
+      hasScrolled = true;
+      setupObserver();
+    };
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      observer?.disconnect();
+    };
   }, [signupShown, hasSearched, trends, isMobile]);
 
   // When locale changes, update country accordingly
