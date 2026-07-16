@@ -72,34 +72,30 @@ export default function Index() {
     }
     if (!hasSearched || trends.length === 0) return;
 
+    // Trigger after user scrolls past N cards: mobile after 1st, desktop after 3rd.
+    // Watch the card at index=threshold (the next one), so initial viewport doesn't fire.
     const threshold = isMobile ? 1 : 3;
     const container = document.querySelector('[data-trend-grid]');
     if (!container) return;
 
-    const seen = new Set<number>();
+    const target = container.querySelector(`[data-trend-index="${threshold}"]`);
+    if (!target) return;
+
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
-            const idx = Number((entry.target as HTMLElement).dataset.trendIndex);
-            seen.add(idx);
-            if (seen.size >= threshold) {
-              setSignupOpen(true);
-              setSignupShown(true);
-              sessionStorage.setItem("email_signup_shown", "1");
-              observer.disconnect();
-            }
+            setSignupOpen(true);
+            setSignupShown(true);
+            sessionStorage.setItem("email_signup_shown", "1");
+            observer.disconnect();
           }
         });
       },
       { threshold: 0.5 }
     );
 
-    const targets = Array.from(
-      container.querySelectorAll('[data-trend-index]')
-    ).slice(0, threshold);
-    targets.forEach((el) => observer.observe(el));
-
+    observer.observe(target);
     return () => observer.disconnect();
   }, [signupShown, hasSearched, trends, isMobile]);
 
