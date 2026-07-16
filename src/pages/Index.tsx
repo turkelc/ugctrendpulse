@@ -63,20 +63,45 @@ export default function Index() {
   const [signupOpen, setSignupOpen] = useState(false);
   const [signupShown, setSignupShown] = useState(false);
 
-  // Auto-open email signup popup after 10 seconds (once per session)
+  // Auto-open email signup once user has viewed N cards (mobile: 1, desktop: 3)
   useEffect(() => {
     if (signupShown) return;
     if (sessionStorage.getItem("email_signup_shown") === "1") {
       setSignupShown(true);
       return;
     }
-    const timer = setTimeout(() => {
-      setSignupOpen(true);
-      setSignupShown(true);
-      sessionStorage.setItem("email_signup_shown", "1");
-    }, 20000);
-    return () => clearTimeout(timer);
-  }, [signupShown]);
+    if (!hasSearched || trends.length === 0) return;
+
+    const threshold = isMobile ? 1 : 3;
+    const container = document.querySelector('[data-trend-grid]');
+    if (!container) return;
+
+    const seen = new Set<number>();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            const idx = Number((entry.target as HTMLElement).dataset.trendIndex);
+            seen.add(idx);
+            if (seen.size >= threshold) {
+              setSignupOpen(true);
+              setSignupShown(true);
+              sessionStorage.setItem("email_signup_shown", "1");
+              observer.disconnect();
+            }
+          }
+        });
+      },
+      { threshold: 0.5 }
+    );
+
+    const targets = Array.from(
+      container.querySelectorAll('[data-trend-index]')
+    ).slice(0, threshold);
+    targets.forEach((el) => observer.observe(el));
+
+    return () => observer.disconnect();
+  }, [signupShown, hasSearched, trends, isMobile]);
 
   // When locale changes, update country accordingly
   useEffect(() => {
