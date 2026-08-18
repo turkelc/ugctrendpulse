@@ -1,0 +1,2 @@
+SELECT cron.schedule('cic_pt_platform_fetchdate', '* * * * *', $$CREATE INDEX CONCURRENTLY IF NOT EXISTS ix_platform_trends_platform_fetch_date ON public.platform_trends (platform, fetch_date DESC, rank)$$);
+SELECT cron.schedule('cic_yt_raw_country_fetchdate', '* * * * *', $$CREATE INDEX CONCURRENTLY IF NOT EXISTS ix_youtube_trends_raw_country_fetch_date ON public.youtube_trends_raw (country_code, fetch_date DESC)$$);
