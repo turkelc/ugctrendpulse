@@ -55,28 +55,29 @@ serve(async (req) => {
       });
     }
 
-    // Pull recent instagram rows with related_videos
+    // Pull only rows that still need work: latest fetch_date, ranked, capped.
+    // Rows whose thumbnails already point at our storage bucket are excluded in SQL,
+    // so we never scan/probe thousands of already-processed topics.
     const { data: rows, error } = await supabase
       .from("platform_trends")
       .select("id, related_videos")
       .eq("platform", "instagram")
       .eq("fetch_date", fetchDate)
+      .not("related_videos", "is", null)
       .order("rank", { ascending: true })
-      .limit(2000);
+      .limit(300);
     if (error) throw error;
 
-    // Filter to ones with at least one missing thumbnail (existence check on storage)
+    // Local (no-network) filter: a topic is a candidate only if one of the first
+    // REELS_PER_TOPIC items is missing or not yet hosted on our storage bucket.
     const candidates: { id: string; related_videos: any[] }[] = [];
     for (const r of rows || []) {
       const rv = Array.isArray(r.related_videos) ? r.related_videos : [];
       if (rv.length === 0) continue;
-      // Quickly probe — assume placeholder URLs that haven't been uploaded yet are missing.
-      // We test up to REELS_PER_TOPIC URLs via HEAD; if any 404s, include.
       let missing = false;
       for (let i = 0; i < Math.min(REELS_PER_TOPIC, rv.length); i++) {
-        const t = rv[i]?.thumbnail_url;
-        if (!t) { missing = true; break; }
-        if (!(await headExists(t))) { missing = true; break; }
+        const t = rv[i]?.thumbnail_url as string | undefined;
+        if (!t || !t.startsWith(PUBLIC_BASE)) { missing = true; break; }
       }
       if (missing) candidates.push({ id: r.id, related_videos: rv });
       if (candidates.length >= MAX_TOPICS) break;
