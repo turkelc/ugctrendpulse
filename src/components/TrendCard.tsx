@@ -334,7 +334,7 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
         )}
 
         {/* Example Videos (from related_videos) */}
-        {(showExtras || isDiziMockup) && previewVideos.length > 0 && (
+        {previewVideos.length > 0 && (
           <div className="pt-2 border-t border-border/50 space-y-3">
             {!isDiziMockup && (
               <p className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
