@@ -259,9 +259,11 @@ async function aggregateForPeriod(supabase: any, period: number) {
   const uniqueReels = new Map<string, any>();
   for (const r of rawReels) {
     if (!r.reel_id) continue;
-    if (!uniqueReels.has(r.reel_id)) uniqueReels.set(r.reel_id, r);
+    // rows are ordered by scraped_at ASC, so the last write keeps the latest scrape
+    uniqueReels.set(r.reel_id, r);
   }
   const reels = [...uniqueReels.values()];
+  console.log(`[period=${period}] rows_read=${rawReels.length} unique_reels=${reels.length} baseline_rows=${lastMonthRaw.length}`);
 
   // Per lang -> tag -> stats
   type Stat = {
@@ -439,7 +441,7 @@ async function aggregateForPeriod(supabase: any, period: number) {
   }
 
   console.log(`[period=${period}] reels=${reels.length} US topics=${counts.US} TR topics=${counts.TR}`);
-  return { period, reels: reels.length, us_topics: counts.US, tr_topics: counts.TR };
+  return { period, rows_read: rawReels.length, unique_reels: reels.length, topics_saved: rows.length, reels: reels.length, us_topics: counts.US, tr_topics: counts.TR };
 }
 
 serve(async (req) => {
@@ -453,7 +455,8 @@ serve(async (req) => {
 
     let body: any = {};
     try { body = await req.json(); } catch { /* */ }
-    const periods: number[] = Array.isArray(body?.periods) && body.periods.length > 0
+    const singlePeriod = Number(body?.period);
+    const periods: number[] = [7, 14, 30].includes(singlePeriod) ? [singlePeriod] : Array.isArray(body?.periods) && body.periods.length > 0
       ? body.periods.filter((p: any) => [7, 14, 30].includes(Number(p))).map(Number)
       : [7, 14, 30];
 
@@ -470,7 +473,7 @@ serve(async (req) => {
           .not("query_keyword", "is", null)
           .order("id", { ascending: true })
       .range(from, from + pageSize - 1);
-        if (error) break;
+        if (error) throw new Error(`seed keyword scan failed @${from}: ${error.message}`);
         if (!data || data.length === 0) break;
         for (const r of data) {
           if (r.query_keyword) seen.add(String(r.query_keyword).toLowerCase());
@@ -487,15 +490,18 @@ serve(async (req) => {
     }
 
     const results = [];
+    console.log(`=== AGGREGATE INSTAGRAM periods=${periods.join(",")} ===`);
     for (const p of periods) results.push(await aggregateForPeriod(supabase, p));
+    console.log("=== DONE ===", JSON.stringify(results));
 
     return new Response(JSON.stringify({ success: true, results }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (error) {
-    console.error("Error:", error);
+    const msg = (error as any)?.message || String(error);
+    console.error("aggregate-instagram-trends FAILED:", msg);
     return new Response(
-      JSON.stringify({ error: error instanceof Error ? error.message : "Unknown error" }),
+      JSON.stringify({ success: false, error: msg }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   }
