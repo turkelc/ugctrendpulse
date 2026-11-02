@@ -287,17 +287,22 @@ serve(async (req) => {
 
     let targetDate: string;
     let period: number;
+    let countryParam: string | null = null;
     try {
       const body = await req.json();
       targetDate = body?.target_date || new Date().toISOString().split("T")[0];
       period = body?.period ? parseInt(body.period, 10) : 7;
+      countryParam = typeof body?.country === "string" ? body.country.toUpperCase() : null;
     } catch {
       targetDate = new Date().toISOString().split("T")[0];
       period = 7;
     }
     if (![7, 14, 30].includes(period)) period = 7;
+    const targetCountries = countryParam && COUNTRIES.includes(countryParam) ? [countryParam] : COUNTRIES;
+    const errors: string[] = [];
+    const rowCounts: Record<string, any> = {};
 
-    console.log(`=== AGGREGATE YOUTUBE TRENDS for ${targetDate} period=${period} ===`);
+    console.log(`=== AGGREGATE YOUTUBE TRENDS for ${targetDate} period=${period} countries=${targetCountries.join(',')} ===`);
 
     const LITE_COLS = "video_id, title, tags, view_count, like_count, comment_count, thumbnail_url, channel_title, channel_id, category_id, published_at, fetch_date";
 
@@ -307,9 +312,10 @@ serve(async (req) => {
 
     const allVideos: Map<string, any[]> = new Map();
 
-    for (const country of COUNTRIES) {
+    for (const country of targetCountries) {
       const dedupMap = new Map<string, any>();
 
+      let fetched = 0;
       for (const table of ["youtube_trends_raw", "youtube_trends_enriched"] as const) {
         let offset = 0;
         while (true) {
@@ -320,17 +326,21 @@ serve(async (req) => {
             .gte("fetch_date", sinceDateStr)
             .lte("fetch_date", targetDate)
             .range(offset, offset + 999);
-          if (error) { console.error(`${table} fetch error:`, error.message); break; }
+          if (error) { const m = `${table} ${country} fetch error @${offset}: ${error.message}`; console.error(m); errors.push(m); break; }
           if (!data || data.length === 0) break;
+          fetched += data.length;
           for (const v of data) {
-            const key = `${v.video_id}||${v.fetch_date}`;
-            if (!dedupMap.has(key)) dedupMap.set(key, v);
+            // Dedupe by video_id, keeping the latest fetch only
+            const prev = dedupMap.get(v.video_id);
+            if (!prev || (v.fetch_date || "") > (prev.fetch_date || "")) dedupMap.set(v.video_id, v);
           }
           offset += 1000;
           if (data.length < 1000) break;
         }
       }
 
+      console.log(`${country}: fetched ${fetched} rows -> ${dedupMap.size} unique videos`);
+      rowCounts[country] = { fetched_rows: fetched, unique_videos: dedupMap.size };
       // published_at filter: only videos published within (period * 2) days before targetDate.
       // Drops null published_at as unreliable.
       const publishedCutoff = new Date(targetDate);
@@ -364,7 +374,7 @@ serve(async (req) => {
     const topicSummary: Record<string, number> = {};
     const filterStats: Map<string, any> = new Map();
 
-    for (const country of COUNTRIES) {
+    for (const country of targetCountries) {
       const videos = allVideos.get(country)!;
       topicSummary[country] = 0;
 
@@ -620,7 +630,7 @@ serve(async (req) => {
           .eq("country_code", country)
           .eq("fetch_date", targetDate)
           .eq("period", period);
-        if (delErr) console.error(`Delete error ${country} p${period}:`, delErr.message);
+        if (delErr) { const m = `Delete error ${country} p${period}: ${delErr.message}`; console.error(m); errors.push(m); }
 
         const topicsToInsert = deduplicatedKws.slice(0, 200);
         topicSummary[country] = topicsToInsert.length;
@@ -693,19 +703,26 @@ serve(async (req) => {
           };
         });
 
+        let inserted = 0;
         for (let i = 0; i < rows.length; i += 25) {
           const batch = rows.slice(i, i + 25);
           const { error } = await supabase.from("platform_trends").insert(batch);
-          if (error) console.error(`Insert error ${country} p${period}:`, error.message);
+          if (error) { const m = `Insert error ${country} p${period} batch ${i}: ${error.message}`; console.error(m); errors.push(m); }
+          else inserted += batch.length;
         }
-        console.log(`${country} period=${period}: ${rows.length} topics inserted`);
+        rowCounts[country] = { ...rowCounts[country], inserted };
+        console.log(`${country} period=${period}: ${inserted}/${rows.length} topics inserted`);
       }
     }
 
     const totalAll = [...allVideos.values()].reduce((s, v) => s + v.length, 0);
     const summary = {
-      success: true,
+      success: errors.length === 0,
       target_date: targetDate,
+      period,
+      countries: targetCountries,
+      row_counts: rowCounts,
+      errors,
       total_unique_videos: totalAll,
       topics_per_country: topicSummary,
       filter_stats: Object.fromEntries(filterStats),
@@ -713,6 +730,7 @@ serve(async (req) => {
 
     console.log("=== DONE ===", JSON.stringify(summary));
     return new Response(JSON.stringify(summary), {
+      status: errors.length === 0 ? 200 : 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (err) {
