@@ -325,6 +325,8 @@ serve(async (req) => {
             .eq("country_code", country)
             .gte("fetch_date", sinceDateStr)
             .lte("fetch_date", targetDate)
+            .order("fetch_date", { ascending: true })
+            .order("id", { ascending: true })
             .range(offset, offset + 999);
           if (error) { const m = `${table} ${country} fetch error @${offset}: ${error.message}`; console.error(m); errors.push(m); break; }
           if (!data || data.length === 0) break;

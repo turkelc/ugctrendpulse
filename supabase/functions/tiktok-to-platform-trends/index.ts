@@ -168,7 +168,7 @@ serve(async (req) => {
         for (const [k, v] of Object.entries(filters)) {
           q = q.eq(k, v);
         }
-        const { data, error } = await q.range(from, from + PAGE - 1);
+        const { data, error } = await q.order("id", { ascending: true }).range(from, from + PAGE - 1);
         if (error) throw error;
         if (!data || data.length === 0) break;
         all = all.concat(data);
