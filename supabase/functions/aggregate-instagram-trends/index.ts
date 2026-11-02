@@ -179,6 +179,7 @@ async function fetchReels(supabase: any, scrapedDays: number, takenDays: number)
       .select("reel_id, query_lang, query_category, hashtags, caption_text, like_count, comment_count, video_url, username")
       .gte("scraped_at", scrapedSince)
       .gte("taken_at", takenSince)
+      .order("id", { ascending: true })
       .range(from, from + pageSize - 1);
     if (error) throw error;
     if (!data || data.length === 0) break;
@@ -207,6 +208,7 @@ async function fetchReelsWindow(supabase: any, scrapedFromDays: number, scrapedT
       .select("reel_id, query_lang, hashtags, caption_text, username")
       .gte("scraped_at", scrapedFrom)
       .lt("scraped_at", scrapedTo)
+      .order("id", { ascending: true })
       .range(from, from + pageSize - 1);
     if (error) throw error;
     if (!data || data.length === 0) break;
@@ -464,7 +466,8 @@ serve(async (req) => {
           .from("instagram_reels_raw")
           .select("query_keyword")
           .not("query_keyword", "is", null)
-          .range(from, from + pageSize - 1);
+          .order("id", { ascending: true })
+      .range(from, from + pageSize - 1);
         if (error) break;
         if (!data || data.length === 0) break;
         for (const r of data) {
