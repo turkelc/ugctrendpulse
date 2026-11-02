@@ -179,6 +179,7 @@ async function fetchReels(supabase: any, scrapedDays: number, takenDays: number)
       .select("reel_id, query_lang, query_category, hashtags, caption_text, like_count, comment_count, video_url, username")
       .gte("scraped_at", scrapedSince)
       .gte("taken_at", takenSince)
+      .order("scraped_at", { ascending: true })
       .order("id", { ascending: true })
       .range(from, from + pageSize - 1);
     if (error) throw error;
@@ -208,6 +209,7 @@ async function fetchReelsWindow(supabase: any, scrapedFromDays: number, scrapedT
       .select("reel_id, query_lang, hashtags, caption_text, username")
       .gte("scraped_at", scrapedFrom)
       .lt("scraped_at", scrapedTo)
+      .order("scraped_at", { ascending: true })
       .order("id", { ascending: true })
       .range(from, from + pageSize - 1);
     if (error) throw error;
