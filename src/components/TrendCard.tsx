@@ -194,12 +194,15 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
     const seen = new Set<string>();
     return trend.relatedVideos
       .filter((video) => {
-        if (!(isTikTok ? video.url.includes("/video/") : Boolean(video.url))) return false;
-        // Deduplicate by video_id first, then by url
+        // TikTok: accept real video URLs, or creator-fallback entries that at least have a thumbnail/avatar
+        if (!(isTikTok
+          ? video.url.includes("/video/") || Boolean(video.thumbnail_url || video.avatar)
+          : Boolean(video.url))) return false;
+        // Deduplicate by video_id, then url, then creator/name, then thumbnail
         const vid = video.video_id || "";
-        const dedupeKey = vid && vid !== "" ? vid : video.url;
-        if (seen.has(dedupeKey)) return false;
-        seen.add(dedupeKey);
+        const dedupeKey = vid || video.url || video.nickName || video.channel_title || video.thumbnail_url || "";
+        if (dedupeKey && seen.has(dedupeKey)) return false;
+        if (dedupeKey) seen.add(dedupeKey);
         // Also dedupe by URL
         if (vid && video.url && seen.has(video.url)) return false;
         if (video.url) seen.add(video.url);
