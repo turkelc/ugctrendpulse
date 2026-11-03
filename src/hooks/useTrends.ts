@@ -318,7 +318,12 @@ export function useTrends() {
     const isTikTokVideoEntry = (entry: any) => typeof entry?.url === "string" && entry.url.includes("/video/");
 
     const relatedVideos = relatedEntries
-      .filter((entry) => row.platform !== "tiktok" || isTikTokVideoEntry(entry))
+      .filter((entry) =>
+        row.platform !== "tiktok" ||
+        isTikTokVideoEntry(entry) ||
+        // Creator-fallback entries (no video URL) still carry a thumbnail/avatar worth showing
+        Boolean(entry?.thumbnail_url || entry?.avatar || entry?.cover)
+      )
       .map((v: any) => ({
         video_id: v.video_id ?? v.id ?? "",
         title: v.title ?? v.desc ?? "",
