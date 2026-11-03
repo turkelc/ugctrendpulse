@@ -22,6 +22,27 @@ function computeState(trend: PlatformTrend, p25View: number, p90View: number): T
   // New: never seen before
   if (trend.isNew) return "new";
 
+  // TikTok: rank snapshots are static day-to-day, so derive state from the
+  // trending histogram (interest over time) instead of rank history.
+  if (trend.platform === "tiktok") {
+    const values = trend.trendingHistogram || [];
+    if (values.length < 7) return "stable";
+
+    const recentVals = values.slice(-3);
+    const priorVals = values.slice(-7, -3);
+    const avg = (arr: number[]) => arr.reduce((s, v) => s + v, 0) / arr.length;
+    const recent = avg(recentVals);
+    const prior = avg(priorVals);
+
+    if (prior === 0) {
+      return recent > 0 ? "rising" : "stable";
+    }
+    const ratio = recent / prior;
+    if (ratio > 1.3) return "rising";
+    if (ratio < 0.77) return "saturated";
+    return "stable";
+  }
+
   const history = trend.rankHistory;
   if (!history || history.length < 2) {
     // Not enough history, default to stable
