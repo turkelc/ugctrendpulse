@@ -1,9 +1,7 @@
 import { TrendCard } from "./TrendCard";
-import { AdPlaceholder } from "./AdPlaceholder";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertCircle, Sparkles } from "lucide-react";
 import { useI18n } from "@/i18n/I18nContext";
-import { useIsMobile } from "@/hooks/use-mobile";
 import type { PlatformTrend } from "@/types/trends";
 
 interface TrendGridProps {

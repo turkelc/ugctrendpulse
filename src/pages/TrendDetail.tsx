@@ -84,15 +84,33 @@ export default function TrendDetail() {
     const load = async () => {
       setLoading(true);
 
-      // Latest row per platform (highest fetch_date)
-      let { data: rows, error } = await supabase
-        .from("platform_trends")
-        .select("platform, rank, category, view_count, video_count, engagement_count, source_url, fetch_date, topic, related_tags, country_code")
-        .eq("country_code", country)
-        .eq("period", period)
-        .eq("topic", topic.toLowerCase())
-        .order("fetch_date", { ascending: false })
-        .limit(20);
+      // Fetch each platform separately (30 rows per platform) so one platform
+      // can't fill the whole limit and starve the others from the chart.
+      const PLATFORMS = ["tiktok", "instagram", "youtube"] as const;
+      const fetchPlatformRows = async (countryCode: string) => {
+        const results = await Promise.all(
+          PLATFORMS.map((p) =>
+            supabase
+              .from("platform_trends")
+              .select("platform, rank, category, view_count, video_count, engagement_count, source_url, fetch_date, topic, related_tags, country_code")
+              .eq("country_code", countryCode)
+              .eq("period", period)
+              .eq("topic", topic.toLowerCase())
+              .eq("platform", p)
+              .order("fetch_date", { ascending: false })
+              .limit(30)
+          )
+        );
+        const merged: PlatformRow[] = [];
+        let firstError: unknown = null;
+        for (const res of results) {
+          if (res.error && !firstError) firstError = res.error;
+          if (res.data) merged.push(...(res.data as PlatformRow[]));
+        }
+        return { rows: merged, error: firstError };
+      };
+
+      let { rows, error } = await fetchPlatformRows(country);
 
       console.log("[TrendDetail] query", { topic, country, period, rowCount: rows?.length || 0, error });
 
@@ -101,14 +119,7 @@ export default function TrendDetail() {
       if (!rows || rows.length === 0) {
         const fallbackCountries = ["TR", "US"].filter((c) => c !== country);
         for (const fallbackCountry of fallbackCountries) {
-          const { data: fbRows } = await supabase
-            .from("platform_trends")
-            .select("platform, rank, category, view_count, video_count, engagement_count, source_url, fetch_date, topic, related_tags, country_code")
-            .eq("country_code", fallbackCountry)
-            .eq("period", period)
-            .eq("topic", topic.toLowerCase())
-            .order("fetch_date", { ascending: false })
-            .limit(20);
+          const { rows: fbRows } = await fetchPlatformRows(fallbackCountry);
           console.log("[TrendDetail] fallback query", { fallbackCountry, rowCount: fbRows?.length || 0 });
           if (fbRows && fbRows.length > 0) {
             rows = fbRows;
