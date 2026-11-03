@@ -495,7 +495,7 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
                             />
                           ) : thumbUrl ? (
                             <a
-                              href={video.url}
+                              href={video.url || topicUrl}
                               target="_blank" onClick={stop}
                               rel="noopener noreferrer"
                               className="block h-full w-full"
@@ -530,7 +530,7 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
                         </AspectRatio>
                       </div>
                       <a
-                        href={video.url}
+                        href={video.url || topicUrl}
                         target="_blank" onClick={stop}
                         rel="noopener noreferrer"
                         className="block"
