@@ -1,73 +1,63 @@
-# Welcome to your Lovable project
+# TrendZone
 
-## Project info
+**Live site:** https://trendzone.me
 
-**URL**: https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID
+TrendZone helps UGC creators find hashtags and topics that are rising on TikTok, Instagram and YouTube
+before they peak. It collects trend data every day for the US and Turkey, groups it by topic, and uses an
+LLM to explain why each topic is trending and how a creator could use it.
 
-## How can I edit this code?
+Built by Cem Turkel. The front end was built with [Lovable](https://lovable.dev) (most commits come from
+its bot). I designed the data pipeline, the scheduling and the AI analysis, and wrote the prompts.
 
-There are several ways of editing your application.
+## How it works
 
-**Use Lovable**
+```
+ Apify (TikTok, Instagram)  ─┐
+ YouTube Data API           ─┼─▶  fetch-* functions  ─▶  raw tables
+                             │                              │
+ pg_cron (daily schedules) ──┘                              ▼
+                                         aggregate-* / *-to-platform-trends
+                                                            │
+                                                            ▼
+                                     platform_trends, topic_insights  ◀──  Claude (Anthropic API)
+                                                            │
+                                                            ▼
+                                               React front end (trendzone.me)
+```
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and start prompting.
+1. **Collect.** Scheduled jobs (`pg_cron`) call Supabase Edge Functions that pull trending hashtags and
+   videos from TikTok and Instagram (via Apify) and from the YouTube Data API, for 7, 30 and 90-day windows.
+2. **Clean and combine.** Aggregation functions merge the raw rows, remove duplicates and map each
+   platform's trends to a shared topic list (`platform_trends`, `topic_categories`).
+3. **Explain.** `generate-trend-insights` sends each topic to Claude and stores a short explanation of why
+   it is trending and how to use it (`topic_insights`). `propagate-trend-insights` copies those insights
+   to the related platform rows.
+4. **Show.** The React app reads the tables through the Supabase client: trend lists by platform and
+   country, topic detail pages, TV-series and music trend pages, and a blog.
 
-Changes made via Lovable will be committed automatically to this repo.
+## Tech stack
 
-**Use your preferred IDE**
+- **Front end:** React, TypeScript, Vite, Tailwind CSS, shadcn/ui
+- **Back end:** Supabase (Postgres, Edge Functions on Deno, `pg_cron`, Vault for secrets)
+- **Data sources:** Apify actors for TikTok and Instagram, YouTube Data API
+- **AI:** Anthropic Claude for topic insights
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
+## Repository layout
 
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
+| Path | What is in it |
+|---|---|
+| `src/pages` | Site pages (home, trend detail, series and music trends, blog, about) |
+| `src/components` | UI components |
+| `supabase/functions` | Edge Functions: fetching, aggregation and AI insight jobs |
+| `supabase/migrations` | Database schema, row-level security policies and schedules |
 
-Follow these steps:
+## Run it locally
 
 ```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
+npm install
 npm run dev
 ```
 
-**Edit a file directly in GitHub**
-
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
-
-**Use GitHub Codespaces**
-
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
-
-## What technologies are used for this project?
-
-This project is built with:
-
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
-
-## How can I deploy this project?
-
-Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
-
-## Can I connect a custom domain to my Lovable project?
-
-Yes, you can!
-
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
-
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+The `.env` file holds only the Supabase project URL and the public (anon) key, which every browser that
+opens the site already receives. API keys for Apify, YouTube and Anthropic are stored as Supabase secrets
+and are not in this repository.
