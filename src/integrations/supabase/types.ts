@@ -29,6 +29,7 @@ export type Database = {
           title_tr: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           content_en?: string
           content_tr?: string
@@ -71,6 +72,7 @@ export type Database = {
           utm_medium: string | null
           utm_source: string | null
         }
+        ComputedFields: never
         Insert: {
           country?: string | null
           created_at?: string
@@ -110,6 +112,7 @@ export type Database = {
           username: string | null
           view_count: number | null
         }
+        ComputedFields: never
         Insert: {
           category?: string | null
           clean_caption?: string | null
@@ -159,6 +162,7 @@ export type Database = {
           username: string | null
           video_url: string | null
         }
+        ComputedFields: never
         Insert: {
           caption_text?: string | null
           comment_count?: number | null
@@ -211,6 +215,7 @@ export type Database = {
           scraped_date: string
           total_views: number
         }
+        ComputedFields: never
         Insert: {
           category?: string | null
           country?: string
@@ -260,6 +265,7 @@ export type Database = {
           video_count: number | null
           view_count: number | null
         }
+        ComputedFields: never
         Insert: {
           category?: string | null
           country_code: string
@@ -322,6 +328,7 @@ export type Database = {
           video_count: number | null
           view_count: number | null
         }
+        ComputedFields: never
         Insert: {
           country_code: string
           fetch_date?: string
@@ -370,6 +377,7 @@ export type Database = {
           source: string
           topic: string
         }
+        ComputedFields: never
         Insert: {
           category: string
           created_at?: string
@@ -398,6 +406,7 @@ export type Database = {
           topic: string
           trend_state: string | null
         }
+        ComputedFields: never
         Insert: {
           country_code: string
           date: string
@@ -431,6 +440,7 @@ export type Database = {
           scraped_date: string | null
           total_views: number | null
         }
+        ComputedFields: never
         Insert: {
           category?: string | null
           hashtag: string
@@ -469,6 +479,7 @@ export type Database = {
           video_id: string
           view_count: number | null
         }
+        ComputedFields: never
         Insert: {
           category_id?: string | null
           channel_id?: string | null
@@ -529,6 +540,7 @@ export type Database = {
           video_id: string
           view_count: number | null
         }
+        ComputedFields: never
         Insert: {
           category_id?: string | null
           channel_id?: string | null
@@ -574,7 +586,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      get_cron_secret: { Args: never; Returns: string }
+      get_cron_secret: { Args: Record<PropertyKey, never>; Returns: string }
       to_date_immutable: { Args: { ts: string }; Returns: string }
     }
     Enums: {
