@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { requireCronSecret } from "../_shared/cron-auth.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 
 const corsHeaders = {
@@ -447,6 +448,9 @@ async function aggregateForPeriod(supabase: any, period: number) {
 serve(async (req) => {
   console.log("CANARY_VERSION_2026_07_10_diversity_fix_active");
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+
+  const unauthorized = await requireCronSecret(req, corsHeaders);
+  if (unauthorized) return unauthorized;
   try {
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
