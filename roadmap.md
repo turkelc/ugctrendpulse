@@ -10,4 +10,4 @@
 - [x] Trend cards drop a thumbnail that fails to load
 - [x] TikTok videos job: 4 daily runs at 10:28, 10:32, 10:36, 10:40 UTC instead of 10:10
 - [x] Instagram 7/14/30-day lists pick reels by post time (scrape time only when post time is missing)
-- [ ] One-time Instagram backfill (100 reels per keyword, `resultsLimit: 100`, then aggregate 7/14/30) — running Dec 11 after the owner raised the Apify monthly limit to $40; keep daily schedules at 20
+- [ ] One-time Instagram backfill (100 reels per keyword, then aggregate 7/14/30) — Dec 11: initial batches 0–2 hit CPU/150s limits, batch 3 succeeded. Missing keywords and batches 4–9 split into two-keyword requests: first 8 succeeded, remaining 23 launch at 16:36/16:38/16:40 UTC and remove their temporary triggers. Check all responses, refresh all periods, report before/after (US 5/5/5; TR 7/7/1). Keep daily schedules at 20.
