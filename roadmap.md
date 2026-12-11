@@ -9,3 +9,5 @@
 - [x] TikTok Popular Videos filled for today (all lists)
 - [x] Trend cards drop a thumbnail that fails to load
 - [x] TikTok videos job: 4 daily runs at 10:28, 10:32, 10:36, 10:40 UTC instead of 10:10
+- [x] Instagram 7/14/30-day lists pick reels by post time (scrape time only when post time is missing)
+- [ ] One-time Instagram backfill (100 reels per keyword, `resultsLimit: 100`, then aggregate 7/14/30) — waits on the Apify monthly limit: needs about $21.40, $5.11 was left on Dec 11

@@ -145,7 +145,7 @@ function toTimestamp(v: any): string | null {
   return isNaN(d.getTime()) ? null : d.toISOString();
 }
 
-async function runActor(query: string, token: string): Promise<any[]> {
+async function runActor(query: string, token: string, resultsLimit: number): Promise<any[]> {
   const url = `https://api.apify.com/v2/acts/apify~instagram-hashtag-scraper/run-sync-get-dataset-items?token=${encodeURIComponent(token)}`;
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 120_000);
@@ -153,7 +153,7 @@ async function runActor(query: string, token: string): Promise<any[]> {
     const res = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ hashtags: [query], resultsType: "reels", resultsLimit: 20 }),
+      body: JSON.stringify({ hashtags: [query], resultsType: "reels", resultsLimit }),
       signal: controller.signal,
     });
     if (!res.ok) {
@@ -190,6 +190,10 @@ serve(async (req) => {
     const batchSize = Number.isFinite(body?.batchSize) && body.batchSize > 0 ? Math.floor(body.batchSize) : 10;
     const batchIndex = Number.isFinite(body?.batchIndex) && body.batchIndex >= 0 ? Math.floor(body.batchIndex) : null;
 
+    // Scheduled jobs send no resultsLimit and get 20 reels per keyword; a one-off
+    // backfill may ask for up to 100.
+    const resultsLimit = Number.isFinite(body?.resultsLimit) ? Math.min(100, Math.max(1, Math.floor(body.resultsLimit))) : 20;
+
     let keywordsToRun = filterKw
       ? KEYWORDS.filter((k) => filterKw.includes(k.query))
       : KEYWORDS;
@@ -214,7 +218,7 @@ serve(async (req) => {
     const CONCURRENCY = 5;
     const processKeyword = async (kw: (typeof KEYWORDS)[number]) => {
       try {
-        const items = await runActor(kw.query, apifyToken);
+        const items = await runActor(kw.query, apifyToken, resultsLimit);
         const rows = items
           .map((it: any) => {
             const reelId = firstOf(it, ["id", "shortCode", "pk", "code"]);
@@ -319,6 +323,7 @@ serve(async (req) => {
         keywords_processed: keywordsToRun.length,
         batch_index: batchIndex,
         batch_size: batchSize,
+        results_limit: resultsLimit,
         total_batches: Math.ceil(KEYWORDS.length / batchSize),
         per_keyword: summary,
       }),

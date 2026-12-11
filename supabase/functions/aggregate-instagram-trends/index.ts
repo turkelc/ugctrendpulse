@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { requireCronSecret } from "../_shared/cron-auth.ts";
 import { isStoredThumb } from "../_shared/thumbnails.ts";
+import { inReelWindow } from "../_shared/reel-window.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 
 const corsHeaders = {
@@ -124,10 +125,10 @@ function isAsciiLatin(s: string): boolean {
   return /^[a-z0-9_]+$/.test(s);
 }
 
-const PERIOD_CONFIG: Record<number, { scrapedDays: number; takenDays: number; minReels: number }> = {
-  7: { scrapedDays: 8, takenDays: 90, minReels: 3 },
-  14: { scrapedDays: 15, takenDays: 90, minReels: 3 },
-  30: { scrapedDays: 31, takenDays: 180, minReels: 5 },
+const PERIOD_CONFIG: Record<number, { minReels: number }> = {
+  7: { minReels: 3 },
+  14: { minReels: 3 },
+  30: { minReels: 5 },
 };
 
 function normalizeTag(raw: any): string | null {
@@ -169,24 +170,24 @@ function extractTags(hashtags: any, captionText: any): string[] {
   return [...tags];
 }
 
-async function fetchReels(supabase: any, scrapedDays: number, takenDays: number) {
-  const scrapedSince = new Date(Date.now() - scrapedDays * 86400_000).toISOString();
-  const takenSince = new Date(Date.now() - takenDays * 86400_000).toISOString();
+// Reels whose post time falls in the last `days` days. The scrape time decides
+// only for reels with no post time.
+async function fetchReels(supabase: any, days: number) {
+  const since = new Date(Date.now() - days * 86400_000).toISOString();
   const all: any[] = [];
   const pageSize = 1000;
   let from = 0;
   while (true) {
     const { data, error } = await supabase
       .from("instagram_reels_raw")
-      .select("reel_id, query_lang, query_category, hashtags, caption_text, like_count, comment_count, video_url, username, thumbnail_url")
-      .gte("scraped_at", scrapedSince)
-      .gte("taken_at", takenSince)
-      .order("scraped_at", { ascending: true })
+      .select("reel_id, query_lang, query_category, hashtags, caption_text, like_count, comment_count, video_url, username, thumbnail_url, taken_at, scraped_at")
+      .or(`taken_at.gte."${since}",and(taken_at.is.null,scraped_at.gte."${since}")`)
       .order("id", { ascending: true })
       .range(from, from + pageSize - 1);
     if (error) throw error;
     if (!data || data.length === 0) break;
     for (const row of data) {
+      if (!inReelWindow(row, days)) continue;
       const u = row?.username ? String(row.username).toLowerCase() : "";
       if (u && USERNAME_BLACKLIST.has(u)) continue;
       all.push(row);
@@ -251,7 +252,7 @@ function buildLastMonthCounts(rawRows: any[]): Record<string, Map<string, number
 
 async function aggregateForPeriod(supabase: any, period: number) {
   const cfg = PERIOD_CONFIG[period];
-  const rawReels = await fetchReels(supabase, cfg.scrapedDays, cfg.takenDays);
+  const rawReels = await fetchReels(supabase, period);
 
   // Last-month baseline: reels scraped between 30 and 60 days ago.
   const lastMonthRaw = await fetchReelsWindow(supabase, 30, 60);
@@ -261,7 +262,6 @@ async function aggregateForPeriod(supabase: any, period: number) {
   const uniqueReels = new Map<string, any>();
   for (const r of rawReels) {
     if (!r.reel_id) continue;
-    // rows are ordered by scraped_at ASC, so the last write keeps the latest scrape
     uniqueReels.set(r.reel_id, r);
   }
   const reels = [...uniqueReels.values()];
