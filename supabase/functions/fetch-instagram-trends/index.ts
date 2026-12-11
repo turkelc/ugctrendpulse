@@ -203,7 +203,10 @@ serve(async (req) => {
     let totalErrors = 0;
     const failures: Record<string, string> = {};
 
-    for (const kw of keywordsToRun) {
+    // Keywords run a few at a time so a batch finishes well inside the 150s
+    // response limit and the caller receives the real status instead of a 504.
+    const CONCURRENCY = 5;
+    const processKeyword = async (kw: (typeof KEYWORDS)[number]) => {
       try {
         const items = await runActor(kw.query, apifyToken);
         const rows = items
@@ -259,7 +262,14 @@ serve(async (req) => {
         failures[kw.query] = msg;
         console.error(`[${kw.lang}] ${kw.query} FAILED:`, msg);
       }
-    }
+    };
+
+    const queue = [...keywordsToRun];
+    await Promise.all(
+      Array.from({ length: Math.min(CONCURRENCY, queue.length) }, async () => {
+        for (let kw = queue.shift(); kw; kw = queue.shift()) await processKeyword(kw);
+      }),
+    );
 
     // Never report success when a keyword failed or nothing was scraped.
     const failed = totalErrors > 0 || totalInserted === 0;
