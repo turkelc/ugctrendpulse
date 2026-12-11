@@ -119,12 +119,18 @@ serve(async (req) => {
 
       if (!response.ok) {
         const errText = await response.text();
+        console.error(`[${countryCode}] Apify error ${response.status}: ${errText.slice(0, 500)}`);
         throw new Error(`Apify error ${response.status} (${countryCode}): ${errText.slice(0, 300)}`);
       }
 
       const videos = await response.json();
       if (!Array.isArray(videos)) {
+        console.error(`[${countryCode}] Unexpected Apify response format`);
         throw new Error(`Unexpected Apify response format for ${countryCode}`);
+      }
+      if (videos.length === 0) {
+        console.error(`[${countryCode}] Apify returned an empty dataset for ${hashtags.length} hashtags`);
+        throw new Error(`Apify returned no videos for ${countryCode} (${hashtags.length} hashtags requested)`);
       }
 
       console.log(`Got ${videos.length} videos from Apify for ${countryCode}`);

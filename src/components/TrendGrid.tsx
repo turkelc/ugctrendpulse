@@ -11,6 +11,7 @@ interface TrendGridProps {
   hasSearched: boolean;
   country?: string;
   period?: string;
+  lastUpdated?: string | null;
 }
 
 function TrendCardSkeleton() {
@@ -32,8 +33,16 @@ function TrendCardSkeleton() {
   );
 }
 
-export function TrendGrid({ trends, isLoading, error, hasSearched, country = "US", period = "7" }: TrendGridProps) {
-  const { t } = useI18n();
+export function TrendGrid({ trends, isLoading, error, hasSearched, country = "US", period = "7", lastUpdated }: TrendGridProps) {
+  const { t, locale } = useI18n();
+  const lastUpdatedLabel = lastUpdated
+    ? new Date(`${lastUpdated}T00:00:00Z`).toLocaleDateString(locale === "tr" ? "tr-TR" : "en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        timeZone: "UTC",
+      })
+    : null;
 
   if (isLoading) {
     return (
@@ -82,6 +91,12 @@ export function TrendGrid({ trends, isLoading, error, hasSearched, country = "US
   }
 
   return (
+    <>
+    {lastUpdatedLabel && (
+      <p className="mb-2 text-right text-xs text-muted-foreground" data-testid="last-updated">
+        {locale === "tr" ? "Son güncelleme" : "Last updated"}: {lastUpdatedLabel}
+      </p>
+    )}
     <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 min-w-0 items-stretch" data-trend-grid>
       {trends.map((trend, i) => (
         <div key={`${trend.platform}-${trend.topic}-${trend.rank}`} data-trend-index={i} className="h-full">
@@ -89,5 +104,6 @@ export function TrendGrid({ trends, isLoading, error, hasSearched, country = "US
         </div>
       ))}
     </div>
+    </>
   );
 }

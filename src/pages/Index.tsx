@@ -19,6 +19,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 import trendzoneLogo from "@/assets/trendzone-logo-final.png";
 import { trackEvent } from "@/lib/analytics";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+
+// Periods stored in platform_trends; queried one by one because the table's
+// index only serves a latest-date lookup when the period is fixed.
+const STORED_PERIODS = [7, 14, 30, 90, 120];
 
 const COUNTRY_MAP: Record<string, string> = {
   "United States": "US",
@@ -60,6 +66,32 @@ export default function Index() {
   const [hasSearched, setHasSearched] = useState(true);
   const { trends, isLoading, error, analyzeTrends, categories, fetchCategories } = useTrends();
   const [initialLoaded, setInitialLoaded] = useState(false);
+  const selectedCountryCode = COUNTRY_MAP[filters.country] || "US";
+  const { data: lastUpdated } = useQuery({
+    queryKey: ["last-updated", filters.platform, selectedCountryCode],
+    queryFn: async () => {
+      const platforms = filters.platform === "all" ? ["tiktok", "instagram", "youtube"] : [filters.platform];
+      const results = await Promise.all(
+        platforms.flatMap((p) =>
+          STORED_PERIODS.map((period) =>
+            supabase
+              .from("platform_trends")
+              .select("fetch_date")
+              .eq("platform", p)
+              .eq("country_code", selectedCountryCode)
+              .eq("period", period)
+              .order("fetch_date", { ascending: false })
+              .limit(1),
+          ),
+        ),
+      );
+      const dates = results
+        .map((r) => r.data?.[0]?.fetch_date as string | undefined)
+        .filter((d): d is string => Boolean(d));
+      return dates.length > 0 ? dates.sort()[dates.length - 1] : null;
+    },
+    staleTime: 5 * 60 * 1000,
+  });
   const [signupOpen, setSignupOpen] = useState(false);
   const [signupShown, setSignupShown] = useState(false);
 
@@ -307,6 +339,7 @@ export default function Index() {
             hasSearched={hasSearched}
             country={COUNTRY_MAP[filters.country] || "US"}
             period={filters.period}
+            lastUpdated={lastUpdated}
           />
         </section>
 

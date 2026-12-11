@@ -38,8 +38,8 @@ function computeState(trend: PlatformTrend, p25View: number, p90View: number): T
       return recent > 0 ? "rising" : "stable";
     }
     const ratio = recent / prior;
-    if (ratio > 1.3) return "rising";
-    if (ratio < 0.77) return "saturated";
+    if (ratio >= 1.15) return "rising";
+    if (ratio <= 0.85) return "saturated";
     return "stable";
   }
 

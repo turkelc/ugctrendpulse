@@ -61,14 +61,16 @@ serve(async (req) => {
 
           if (!response.ok) {
             const errText = await response.text();
-            countryResult.errors.push(`Apify ${response.status}: ${errText.slice(0, 200)}`);
+            console.error(`[${key}] Apify error ${response.status}: ${errText.slice(0, 500)}`);
+            countryResult.errors.push(`Apify ${response.status}: ${errText.slice(0, 300)}`);
             results[key] = countryResult;
             continue;
           }
 
           const rawData = await response.json();
           if (!Array.isArray(rawData) || rawData.length === 0) {
-            countryResult.errors.push("No data returned");
+            console.error(`[${key}] Apify returned an empty dataset (run failed or produced no items)`);
+            countryResult.errors.push("Apify returned no data");
             results[key] = countryResult;
             continue;
           }
@@ -184,6 +186,7 @@ serve(async (req) => {
           }
         }
       } catch (err) {
+        console.error(`[${key}] failed:`, err instanceof Error ? err.message : err);
         countryResult.errors.push(err instanceof Error ? err.message : String(err));
       }
 
@@ -192,6 +195,21 @@ serve(async (req) => {
     }
 
     console.log("Fetch complete:", JSON.stringify(results));
+
+    // Never report success when a combination scraped nothing or hit an error.
+    const failed = Object.entries(results).filter(
+      ([, r]) => r.errors.length > 0 || r.inserted === 0,
+    );
+    if (failed.length > 0) {
+      const message = failed
+        .map(([k, r]) => `${k}: ${r.errors.join("; ") || "0 rows written"}`)
+        .join(" | ");
+      console.error("fetch-tiktok-trends FAILED:", message);
+      return new Response(JSON.stringify({ success: false, error: message, results }), {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     return new Response(JSON.stringify({ success: true, results }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },

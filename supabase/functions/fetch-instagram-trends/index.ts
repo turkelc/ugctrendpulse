@@ -157,6 +157,7 @@ async function runActor(query: string, token: string): Promise<any[]> {
     });
     if (!res.ok) {
       const text = await res.text();
+      console.error(`[${query}] Apify error ${res.status}: ${text.slice(0, 500)}`);
       throw new Error(`Apify ${res.status}: ${text.slice(0, 200)}`);
     }
     const data = await res.json();
@@ -200,6 +201,7 @@ serve(async (req) => {
     const summary: Record<string, number> = {};
     let totalInserted = 0;
     let totalErrors = 0;
+    const failures: Record<string, string> = {};
 
     for (const kw of keywordsToRun) {
       try {
@@ -231,7 +233,17 @@ serve(async (req) => {
           })
           .filter((r: any) => r !== null);
 
-        if (rows.length > 0 && !testMode) {
+        if (rows.length === 0) {
+          // The actor reports a failed scrape as an empty dataset or as error items.
+          const actorError = items.find((it: any) => it?.error || it?.errorDescription);
+          throw new Error(
+            actorError
+              ? `Apify actor error: ${String(actorError.errorDescription ?? actorError.error).slice(0, 200)}`
+              : "Apify returned no reels",
+          );
+        }
+
+        if (!testMode) {
           const { error } = await supabase
             .from("instagram_reels_raw")
             .upsert(rows, { onConflict: "reel_id" });
@@ -243,13 +255,27 @@ serve(async (req) => {
       } catch (e) {
         totalErrors++;
         summary[kw.query] = -1;
-        console.error(`[${kw.lang}] ${kw.query} FAILED:`, e instanceof Error ? e.message : e);
+        const msg = e instanceof Error ? e.message : String((e as any)?.message ?? e);
+        failures[kw.query] = msg;
+        console.error(`[${kw.lang}] ${kw.query} FAILED:`, msg);
       }
+    }
+
+    // Never report success when a keyword failed or nothing was scraped.
+    const failed = totalErrors > 0 || totalInserted === 0;
+    if (failed) {
+      console.error(
+        `fetch-instagram-trends FAILED: ${totalErrors}/${keywordsToRun.length} keywords failed, ${totalInserted} reels scraped`,
+      );
     }
 
     return new Response(
       JSON.stringify({
-        success: true,
+        success: !failed,
+        error: failed
+          ? `${totalErrors}/${keywordsToRun.length} keywords failed, ${totalInserted} reels scraped`
+          : undefined,
+        failures: failed ? failures : undefined,
         test_mode: testMode,
         total_inserted: totalInserted,
         errors: totalErrors,
@@ -259,7 +285,7 @@ serve(async (req) => {
         total_batches: Math.ceil(KEYWORDS.length / batchSize),
         per_keyword: summary,
       }),
-      { headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      { status: failed ? 500 : 200, headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   } catch (error) {
     console.error("Error:", error);
