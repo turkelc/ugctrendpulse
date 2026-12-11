@@ -1,0 +1,1 @@
+CREATE INDEX IF NOT EXISTS idx_platform_trends_latest_list ON public.platform_trends (platform, country_code, period, fetch_date DESC, rank);

@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { requireCronSecret } from "../_shared/cron-auth.ts";
+import { isStoredThumb } from "../_shared/thumbnails.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 
 const corsHeaders = {
@@ -177,7 +178,7 @@ async function fetchReels(supabase: any, scrapedDays: number, takenDays: number)
   while (true) {
     const { data, error } = await supabase
       .from("instagram_reels_raw")
-      .select("reel_id, query_lang, query_category, hashtags, caption_text, like_count, comment_count, video_url, username")
+      .select("reel_id, query_lang, query_category, hashtags, caption_text, like_count, comment_count, video_url, username, thumbnail_url")
       .gte("scraped_at", scrapedSince)
       .gte("taken_at", takenSince)
       .order("scraped_at", { ascending: true })
@@ -272,7 +273,7 @@ async function aggregateForPeriod(supabase: any, period: number) {
     likes: number;
     comments: number;
     catCounts: Record<string, number>;
-    reels: Map<string, { reel_id: string; video_url: string | null; username: string | null; engagement: number }>;
+    reels: Map<string, { reel_id: string; video_url: string | null; username: string | null; engagement: number; thumb: string }>;
     usernames: Set<string>;
   };
   const byLang: Record<string, Map<string, Stat>> = { US: new Map(), TR: new Map() };
@@ -309,6 +310,8 @@ async function aggregateForPeriod(supabase: any, period: number) {
         video_url: r.video_url ?? null,
         username: r.username ?? null,
         engagement: likes + comments,
+        // Only thumbnails already saved in our storage count (set at scrape time).
+        thumb: isStoredThumb(r.thumbnail_url) ? r.thumbnail_url : "",
       });
     }
   }
@@ -369,7 +372,10 @@ async function aggregateForPeriod(supabase: any, period: number) {
       const topCat = Object.entries(s.catCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || "Uncategorized";
       // Pick top videos with author diversity: max 1 per username. If not enough
       // distinct authors exist, fall back to whatever's available.
-      const sortedReels = [...s.reels.values()].sort((a, b) => b.engagement - a.engagement);
+      // Reels whose thumbnail is saved in storage come first, then by engagement.
+      const sortedReels = [...s.reels.values()].sort(
+        (a, b) => Number(Boolean(b.thumb)) - Number(Boolean(a.thumb)) || b.engagement - a.engagement,
+      );
       const seenUsers = new Set<string>();
       const diverseTop: typeof sortedReels = [];
       for (const rl of sortedReels) {
@@ -386,11 +392,11 @@ async function aggregateForPeriod(supabase: any, period: number) {
         const m = rl.video_url.match(/\/(?:reel|reels|p|tv)\/([^\/\?#]+)/);
         const code = m?.[1];
         if (!code) continue;
-        const publicUrl = `${Deno.env.get("SUPABASE_URL")}/storage/v1/object/public/thumbnails1/instagram/${rl.reel_id}.jpg`;
         relatedVideos.push({
           url: `https://www.instagram.com/reel/${code}/`,
-          thumbnail_url: publicUrl,
+          thumbnail_url: rl.thumb,
           username: rl.username || "",
+          reel_id: rl.reel_id,
         });
       }
       const sourceUrl = relatedVideos[0]?.url ?? null;

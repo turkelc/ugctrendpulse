@@ -175,6 +175,10 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
   const { t } = useI18n();
   const isMobile = useIsMobile();
   const [expanded, setExpanded] = useState(false);
+  // Thumbnails that failed to load; their tiles are removed instead of showing an empty box.
+  const [failedThumbs, setFailedThumbs] = useState<Set<string>>(new Set());
+  const markThumbFailed = (url: string) =>
+    setFailedThumbs((prev) => (prev.has(url) ? prev : new Set(prev).add(url)));
   const displayPlatform = ((trend as any).displayPlatform ?? trend.platform) as string;
   const viewPlatform = ((trend as any).viewPlatform ?? displayPlatform).toLowerCase();
   const viewUrlOverride = (trend as any).viewUrl as string | undefined;
@@ -194,6 +198,10 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
     const seen = new Set<string>();
     return trend.relatedVideos
       .filter((video) => {
+        const thumb = video.thumbnail_url || video.avatar || "";
+        if (thumb && failedThumbs.has(thumb)) return false;
+        // Instagram tiles are only an image, so one without a thumbnail is dropped.
+        if (isInstagram && !thumb) return false;
         // TikTok: accept real video URLs, or creator-fallback entries that at least have a thumbnail/avatar
         if (!(isTikTok
           ? video.url.includes("/video/") || Boolean(video.thumbnail_url || video.avatar)
@@ -387,6 +395,7 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
                                 alt={video.title || trend.topic}
                                 className="w-full h-full object-cover"
                                 loading="lazy"
+                                onError={() => markThumbFailed(thumbUrl)}
                               />
                             ) : (
                               <div className="flex h-full w-full items-center justify-center bg-secondary/40">
@@ -440,11 +449,7 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
                               alt={video.title || trend.topic}
                               className="w-full h-full object-cover"
                               loading="lazy"
-                              onError={(e) => {
-                                (e.currentTarget as HTMLImageElement).style.display = "none";
-                                const fallback = e.currentTarget.nextElementSibling as HTMLElement;
-                                if (fallback) fallback.style.display = "flex";
-                              }}
+                              onError={() => markThumbFailed(thumbUrl)}
                             />
                             <div
                               className="w-full h-full items-center justify-center bg-secondary/40"
@@ -505,11 +510,7 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
                                 alt={video.title || authorName}
                                 className="w-full h-full object-cover"
                                 loading="lazy"
-                                onError={(e) => {
-                                  (e.currentTarget as HTMLImageElement).style.display = "none";
-                                  const fallback = e.currentTarget.nextElementSibling as HTMLElement;
-                                  if (fallback) fallback.style.display = "flex";
-                                }}
+                                onError={() => markThumbFailed(thumbUrl)}
                               />
                               <div
                                 className="w-full h-full items-center justify-center bg-secondary/40"

@@ -1,41 +1,153 @@
+// Repairs Instagram thumbnails that are missing from storage. Run on demand;
+// the daily scrape (fetch-instagram-trends) saves thumbnails as it goes.
+//
+// mode "datasets"   — re-reads the image links from recent Apify scrape runs
+//                     and saves a thumbnail for every reel in them.
+// mode "referenced" — checks every reel shown on the latest Instagram trend
+//                     cards, tries Instagram's media link for missing files and
+//                     blanks thumbnails that still have no file.
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { requireCronSecret } from "../_shared/cron-auth.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
+import { createLimiter, instagramMediaUrl, saveThumbnail, thumbExists, thumbPublicUrl } from "../_shared/thumbnails.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const PUBLIC_BASE = `${SUPABASE_URL}/storage/v1/object/public/thumbnails1/instagram`;
-
-const MAX_TOPICS = 30;
-const REELS_PER_TOPIC = 2;
-const DELAY_MS = 3000;
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
 function extractCode(url: string): string | null {
-  const m = url?.match(/\/(?:reel|reels|p|tv)\/([^\/\?#]+)/);
-  return m?.[1] ?? null;
+  return url?.match(/\/(?:reel|reels|p|tv)\/([^\/\?#]+)/)?.[1] ?? null;
+}
+function reelIdOf(item: any): string | null {
+  return item?.reel_id ?? item?.thumbnail_url?.match(/\/instagram\/([^\/\?#]+)\.jpg/)?.[1] ?? null;
 }
 
-function extractReelId(publicUrl: string): string | null {
-  // Existing placeholder thumbnail_url like .../instagram/{reel_id}.jpg
-  const m = publicUrl?.match(/\/instagram\/([^\/\?#]+)\.jpg/);
-  return m?.[1] ?? null;
-}
-
-async function headExists(url: string): Promise<boolean> {
-  try {
-    const r = await fetch(url, { method: "HEAD" });
-    return r.ok;
-  } catch {
-    return false;
+async function apifyGet(path: string, token: string): Promise<any> {
+  const sep = path.includes("?") ? "&" : "?";
+  const res = await fetch(`https://api.apify.com/v2/${path}${sep}token=${encodeURIComponent(token)}`);
+  if (!res.ok) {
+    const text = await res.text();
+    console.error(`Apify error ${res.status} on ${path.split("?")[0]}: ${text.slice(0, 500)}`);
+    throw new Error(`Apify ${res.status}: ${text.slice(0, 200)}`);
   }
+  return res.json();
 }
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+async function fromDatasets(supabase: any, token: string, body: any) {
+  const since = body?.since ? new Date(body.since) : new Date(Date.now() - 24 * 3600_000);
+  const runOffset = Math.max(0, Number(body?.run_offset) || 0);
+  const runLimit = Math.min(30, Math.max(1, Number(body?.run_limit) || 15));
+
+  const list = await apifyGet("acts/apify~instagram-hashtag-scraper/runs?desc=1&limit=500", token);
+  const runs = (list?.data?.items ?? []).filter(
+    (r: any) => r.status === "SUCCEEDED" && new Date(r.startedAt) >= since,
+  );
+  const slice = runs.slice(runOffset, runOffset + runLimit);
+
+  const display = new Map<string, (string | null)[]>();
+  const dsLimit = createLimiter(5);
+  await Promise.all(slice.map((r: any) => dsLimit(async () => {
+    const items = await apifyGet(`datasets/${r.defaultDatasetId}/items?clean=1&fields=id,shortCode,displayUrl`, token);
+    for (const it of Array.isArray(items) ? items : []) {
+      const id = it?.id ?? it?.shortCode;
+      if (id) display.set(String(id), [it.displayUrl ?? null, instagramMediaUrl(it.shortCode)]);
+    }
+  })));
+
+  // Only reels we actually stored.
+  const ids = [...display.keys()];
+  const known = new Set<string>();
+  for (let i = 0; i < ids.length; i += 200) {
+    const { data, error } = await supabase.from("instagram_reels_raw").select("reel_id").in("reel_id", ids.slice(i, i + 200));
+    if (error) throw error;
+    for (const d of data ?? []) known.add(d.reel_id);
+  }
+
+  const counts = { uploaded: 0, existing: 0, failed: 0 };
+  const samples: string[] = [];
+  const limit = createLimiter(5);
+  await Promise.all([...known].map((id) => limit(async () => {
+    const res = await saveThumbnail(supabase, "instagram", id, display.get(id));
+    if (!res.url) {
+      counts.failed++;
+      if (samples.length < 5) samples.push(`${id}: ${res.reason}`);
+      return;
+    }
+    if (res.status === "uploaded") counts.uploaded++; else counts.existing++;
+    const { error } = await supabase.from("instagram_reels_raw").update({ thumbnail_url: res.url }).eq("reel_id", id);
+    if (error) console.error(`raw update failed for ${id}: ${error.message}`);
+  })));
+
+  console.log(`datasets: runs=${slice.length}/${runs.length} reels=${known.size} uploaded=${counts.uploaded} existing=${counts.existing} failed=${counts.failed}`);
+  if (counts.failed) console.error("thumbnail failures:", samples.join(" | "));
+  return json({ success: true, mode: "datasets", runs_total: runs.length, runs_processed: slice.length, reels: known.size, ...counts, samples });
+}
+
+async function referenced(supabase: any, body: any) {
+  const fetchDate: string = body?.fetch_date ?? new Date().toISOString().slice(0, 10);
+  // One country + period at a time keeps each read on the lookup index.
+  const rows: any[] = [];
+  for (const country of ["US", "TR"]) {
+    for (const period of [7, 14, 30]) {
+      const { data, error } = await supabase
+        .from("platform_trends").select("id, related_videos")
+        .eq("country_code", country).eq("period", period)
+        .eq("platform", "instagram").eq("fetch_date", fetchDate).not("related_videos", "is", null);
+      if (error) throw new Error(`DB error (${country} p${period}): ${error.message}`);
+      rows.push(...(data ?? []));
+    }
+  }
+  if (rows.length === 0) return json({ success: true, mode: "referenced", fetch_date: fetchDate, message: "no instagram rows for that date" });
+
+  const reels = new Map<string, string | null>(); // reel id -> shortcode
+  for (const r of rows ?? []) {
+    for (const it of Array.isArray(r.related_videos) ? r.related_videos : []) {
+      const id = reelIdOf(it);
+      if (id) reels.set(id, extractCode(it?.url ?? ""));
+    }
+  }
+
+  const ok = new Set<string>();
+  const counts = { referenced: reels.size, already_ok: 0, fixed: 0, still_missing: 0 };
+  const mediaStatuses: Record<string, number> = {};
+  const limit = createLimiter(3);
+  await Promise.all([...reels].map(([id, code]) => limit(async () => {
+    if (await thumbExists("instagram", id)) { counts.already_ok++; ok.add(id); return; }
+    const res = code
+      ? await saveThumbnail(supabase, "instagram", id, `https://www.instagram.com/p/${code}/media/?size=l`)
+      : { url: null, status: "failed" as const, reason: "no shortcode" };
+    const key = res.url ? "saved" : (res.reason ?? "failed");
+    mediaStatuses[key] = (mediaStatuses[key] ?? 0) + 1;
+    if (res.url) {
+      counts.fixed++; ok.add(id);
+      await supabase.from("instagram_reels_raw").update({ thumbnail_url: res.url }).eq("reel_id", id);
+    } else counts.still_missing++;
+  })));
+
+  // Cards only keep a thumbnail whose file exists.
+  let rowsUpdated = 0;
+  for (const r of rows ?? []) {
+    const rv = Array.isArray(r.related_videos) ? r.related_videos : [];
+    let changed = false;
+    const next = rv.map((it: any) => {
+      const id = reelIdOf(it);
+      const want = id && ok.has(id) ? thumbPublicUrl("instagram", id) : "";
+      if (it?.thumbnail_url === want && it?.reel_id === id) return it;
+      changed = true;
+      return { ...it, thumbnail_url: want, reel_id: id };
+    });
+    if (!changed) continue;
+    const { error: updErr } = await supabase.from("platform_trends").update({ related_videos: next }).eq("id", r.id);
+    if (updErr) console.error(`update failed for id=${r.id}: ${updErr.message}`); else rowsUpdated++;
+  }
+
+  console.log(`referenced: ${JSON.stringify(counts)} media=${JSON.stringify(mediaStatuses)} rows_updated=${rowsUpdated}`);
+  return json({ success: true, mode: "referenced", fetch_date: fetchDate, ...counts, media_endpoint: mediaStatuses, rows_updated: rowsUpdated });
+}
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -43,132 +155,16 @@ serve(async (req) => {
   const unauthorized = await requireCronSecret(req, corsHeaders);
   if (unauthorized) return unauthorized;
   try {
-    const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
-
-    // Get latest fetch_date for instagram
-    const { data: latest } = await supabase
-      .from("platform_trends")
-      .select("fetch_date")
-      .eq("platform", "instagram")
-      .order("fetch_date", { ascending: false })
-      .limit(1);
-    const fetchDate = latest?.[0]?.fetch_date;
-    if (!fetchDate) {
-      return new Response(JSON.stringify({ success: true, message: "no instagram rows" }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+    const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const body = await req.json().catch(() => ({}));
+    if (body?.mode === "datasets") {
+      const token = Deno.env.get("APIFY_API_KEY") ?? Deno.env.get("APIFY_TOKEN");
+      if (!token) throw new Error("APIFY_TOKEN not configured");
+      return await fromDatasets(supabase, token, body);
     }
-
-    // Pull only rows that still need work: latest fetch_date, ranked, capped.
-    // Rows whose thumbnails already point at our storage bucket are excluded in SQL,
-    // so we never scan/probe thousands of already-processed topics.
-    const { data: rows, error } = await supabase
-      .from("platform_trends")
-      .select("id, related_videos")
-      .eq("platform", "instagram")
-      .eq("fetch_date", fetchDate)
-      .not("related_videos", "is", null)
-      .order("rank", { ascending: true })
-      .limit(300);
-    if (error) throw error;
-
-    // Local (no-network) filter: a topic is a candidate only if one of the first
-    // REELS_PER_TOPIC items is missing or not yet hosted on our storage bucket.
-    const candidates: { id: string; related_videos: any[] }[] = [];
-    for (const r of rows || []) {
-      const rv = Array.isArray(r.related_videos) ? r.related_videos : [];
-      if (rv.length === 0) continue;
-      let missing = false;
-      for (let i = 0; i < Math.min(REELS_PER_TOPIC, rv.length); i++) {
-        const t = rv[i]?.thumbnail_url as string | undefined;
-        if (!t || !t.startsWith(PUBLIC_BASE)) { missing = true; break; }
-      }
-      if (missing) candidates.push({ id: r.id, related_videos: rv });
-      if (candidates.length >= MAX_TOPICS) break;
-    }
-
-    let uploaded = 0, failed = 0, updated = 0;
-    const samples: string[] = [];
-
-    for (const c of candidates) {
-      let changed = false;
-      const rv = c.related_videos.slice();
-      for (let i = 0; i < Math.min(REELS_PER_TOPIC, rv.length); i++) {
-        const item = rv[i];
-        const code = extractCode(item?.url || "");
-        if (!code) { failed++; continue; }
-        const reelId = extractReelId(item?.thumbnail_url || "") || code;
-        const storagePath = `instagram/${reelId}.jpg`;
-        const publicUrl = `${PUBLIC_BASE}/${reelId}.jpg`;
-
-        console.log(`processing id=${c.id} thumbnail_url=${item?.thumbnail_url} code=${code} publicUrl=${publicUrl}`);
-
-        if (await headExists(publicUrl)) {
-          if (rv[i].thumbnail_url !== publicUrl) {
-            rv[i] = { ...rv[i], thumbnail_url: publicUrl };
-            changed = true;
-          }
-          continue;
-        }
-
-        const src = `https://www.instagram.com/p/${code}/media/?size=m`;
-        try {
-          const resp = await fetch(src, { redirect: "follow" });
-          if (!resp.ok) {
-            failed++;
-            if (samples.length < 5) samples.push(`HTTP ${resp.status} ${src}`);
-          } else {
-            const buf = new Uint8Array(await resp.arrayBuffer());
-            if (buf.byteLength === 0) {
-              failed++;
-              if (samples.length < 5) samples.push(`EMPTY ${src}`);
-            } else {
-              const { error: upErr } = await supabase.storage
-                .from("thumbnails1")
-                .upload(storagePath, buf, { contentType: "image/jpeg", upsert: true });
-              if (upErr) {
-                failed++;
-                if (samples.length < 5) samples.push(`STORAGE ${upErr.message}`);
-              } else {
-                uploaded++;
-                if (rv[i].thumbnail_url !== publicUrl) {
-                  rv[i] = { ...rv[i], thumbnail_url: publicUrl };
-                  changed = true;
-                }
-              }
-            }
-          }
-        } catch (e) {
-          failed++;
-          if (samples.length < 5) samples.push(`THROW ${(e as Error).message}`);
-        }
-        await sleep(DELAY_MS);
-      }
-      if (changed) {
-        const { error: updErr } = await supabase
-          .from("platform_trends")
-          .update({ related_videos: rv })
-          .eq("id", c.id);
-        if (updErr) {
-          console.error(`update failed for id=${c.id}: ${updErr.message}`);
-        } else {
-          updated++;
-        }
-      }
-    }
-
-    console.log(`thumbs: topics=${candidates.length} uploaded=${uploaded} failed=${failed} updated=${updated}`);
-    for (const s of samples) console.log(`sample: ${s}`);
-
-    return new Response(
-      JSON.stringify({ success: true, topics: candidates.length, uploaded, failed, updated, samples }),
-      { headers: { ...corsHeaders, "Content-Type": "application/json" } },
-    );
+    return await referenced(supabase, body);
   } catch (error) {
     console.error("Error:", error);
-    return new Response(
-      JSON.stringify({ error: error instanceof Error ? error.message : "Unknown error" }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
-    );
+    return json({ error: error instanceof Error ? error.message : "Unknown error" }, 500);
   }
 });

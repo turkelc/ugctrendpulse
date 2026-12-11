@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { requireCronSecret } from "../_shared/cron-auth.ts";
+import { createLimiter, instagramMediaUrl, saveThumbnail } from "../_shared/thumbnails.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 
 const corsHeaders = {
@@ -202,6 +203,11 @@ serve(async (req) => {
     let totalInserted = 0;
     let totalErrors = 0;
     const failures: Record<string, string> = {};
+    // Thumbnails are downloaded while Apify's image links are still fresh, a few
+    // at a time across the whole batch.
+    const thumbLimit = createLimiter(5);
+    const thumbs = { uploaded: 0, existing: 0, failed: 0 };
+    const thumbFailSamples: string[] = [];
 
     // Keywords run a few at a time so a batch finishes well inside the 150s
     // response limit and the caller receives the real status instead of a 504.
@@ -229,7 +235,8 @@ serve(async (req) => {
               hashtags: Array.isArray(hashtagsRaw) ? hashtagsRaw : null,
               caption_text: firstOf(it, ["caption"]) ?? null,
               username: firstOf(it, ["ownerUsername"]) ?? null,
-              thumbnail_url: null,
+              thumbnail_url: null as string | null,
+              _display: firstOf(it, ["displayUrl", "thumbnailUrl"]) as string | null,
               video_url: firstOf(it, ["url"]) ?? null,
               scraped_at: new Date().toISOString(),
             };
@@ -245,6 +252,21 @@ serve(async (req) => {
               : "Apify returned no reels",
           );
         }
+
+        // thumbnail_url is only set once the file is confirmed in storage.
+        await Promise.all(rows.map((r: any) => thumbLimit(async () => {
+          const display = r._display;
+          delete r._display;
+          if (testMode) return;
+          const res = await saveThumbnail(supabase, "instagram", r.reel_id, [display, instagramMediaUrl(r.video_url)]);
+          r.thumbnail_url = res.url;
+          if (res.status === "uploaded") thumbs.uploaded++;
+          else if (res.status === "exists") thumbs.existing++;
+          else {
+            thumbs.failed++;
+            if (thumbFailSamples.length < 5) thumbFailSamples.push(`${r.reel_id}: ${res.reason}`);
+          }
+        })));
 
         if (!testMode) {
           const { error } = await supabase
@@ -271,6 +293,9 @@ serve(async (req) => {
       }),
     );
 
+    console.log(`thumbnails: uploaded=${thumbs.uploaded} existing=${thumbs.existing} failed=${thumbs.failed}`);
+    if (thumbs.failed > 0) console.error(`thumbnail failures (${thumbs.failed}):`, thumbFailSamples.join(" | "));
+
     // Never report success when a keyword failed or nothing was scraped.
     const failed = totalErrors > 0 || totalInserted === 0;
     if (failed) {
@@ -288,6 +313,8 @@ serve(async (req) => {
         failures: failed ? failures : undefined,
         test_mode: testMode,
         total_inserted: totalInserted,
+        thumbnails: thumbs,
+        thumbnail_failure_samples: thumbFailSamples.length ? thumbFailSamples : undefined,
         errors: totalErrors,
         keywords_processed: keywordsToRun.length,
         batch_index: batchIndex,
