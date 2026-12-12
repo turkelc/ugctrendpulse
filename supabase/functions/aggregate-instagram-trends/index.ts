@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { requireCronSecret } from "../_shared/cron-auth.ts";
 import { isStoredThumb } from "../_shared/thumbnails.ts";
 import { inReelWindow } from "../_shared/reel-window.ts";
+import { growthRatio, MIN_GROWTH } from "../_shared/instagram-growth.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 
 const corsHeaders = {
@@ -346,27 +347,35 @@ async function aggregateForPeriod(supabase: any, period: number) {
 
   const rows: any[] = [];
   const counts: Record<string, number> = { US: 0, TR: 0 };
+  // How many hashtags are left after each filter step, per country.
+  const funnel: Record<string, Record<string, number>> = {};
 
   for (const lang of ["US", "TR"] as const) {
     const country = lang;
     const entries: any[] = [];
+    const f = { after_blacklist: byLang[lang].size, after_min_reels: 0, after_unique_authors: 0, after_latin_only: 0, after_growth: 0 };
+    funnel[lang] = f;
     for (const [tag, s] of byLang[lang]) {
       const reelCount = s.reelIds.size;
       const baseMin = country === "US" ? 2 : cfg.minReels;
       const lowered = tag.toLowerCase();
       const minReels = (lowered.startsWith("kedi") || lowered.startsWith("cat")) ? Math.max(5, baseMin) : baseMin;
       if (reelCount < minReels) continue;
+      f.after_min_reels++;
       // Author diversity: require at least 3 distinct usernames per topic.
       if (s.usernames.size < 3) continue;
+      f.after_unique_authors++;
       // US: enforce ASCII-Latin only — drop Cyrillic, Arabic, CJK, etc.
       if (country === "US" && !isAsciiLatin(tag)) continue;
+      f.after_latin_only++;
       const baseScore = Math.log10(reelCount + 1) * Math.log10(s.likes + s.comments + 1);
-      // Growth multiplier: compare current reel count vs last-month baseline.
-      // Clamp to [0.5, 5.0] so evergreen ~1x, new trending up to 5x.
+      // Growth multiplier: current reel count vs the last-month baseline scaled
+      // to this list's window. Clamp to [0.5, 5.0] so evergreen ~1x, new up to 5x.
       const lastCount = lastMonthCounts[country].get(tag) || 0;
-      const growthRaw = reelCount / (lastCount + 1);
+      const growthRaw = growthRatio(reelCount, lastCount, period);
       // Minimum growth multiplier filter applies to both US and TR.
-      if (growthRaw < 1.5) continue;
+      if (growthRaw < MIN_GROWTH) continue;
+      f.after_growth++;
       const growth = Math.max(0.5, Math.min(5.0, growthRaw));
       const score = baseScore * growth;
       const topCat = Object.entries(s.catCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || "Uncategorized";
@@ -447,8 +456,8 @@ async function aggregateForPeriod(supabase: any, period: number) {
     }
   }
 
-  console.log(`[period=${period}] reels=${reels.length} US topics=${counts.US} TR topics=${counts.TR}`);
-  return { period, rows_read: rawReels.length, unique_reels: reels.length, topics_saved: rows.length, reels: reels.length, us_topics: counts.US, tr_topics: counts.TR };
+  console.log(`[period=${period}] reels=${reels.length} US topics=${counts.US} TR topics=${counts.TR} funnel=${JSON.stringify(funnel)}`);
+  return { funnel, period, rows_read: rawReels.length, unique_reels: reels.length, topics_saved: rows.length, reels: reels.length, us_topics: counts.US, tr_topics: counts.TR };
 }
 
 serve(async (req) => {
