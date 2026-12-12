@@ -1,6 +1,6 @@
 # Project rules
 
-- Keep automatic email-signup visibility rules in `src/lib/emailSignupTrigger.ts` and test their thresholds; the page uses zero-based grid indices to avoid off-by-one triggers.
+- Keep automatic email-signup scroll rules in `src/lib/emailSignupTrigger.ts` and test their thresholds; use zero-based grid indices and require downward scroll past the target card plus its buffer, so visibility alone never opens the popup.
 
 - Every edge function must call `requireCronSecret(req, corsHeaders)` from `supabase/functions/_shared/cron-auth.ts` right after the OPTIONS check and return its 401. Why: functions deploy without JWT verification and the repo is public, so the vault-held secret is the only gate.
 - Every pg_cron job that calls an edge function builds its headers with `jsonb_build_object` and reads `x-cron-secret` from `vault.decrypted_secrets` (name `CRON_SECRET`); never paste a key or secret literal into a job or migration. Why: job definitions end up in migrations, which are public.

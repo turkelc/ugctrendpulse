@@ -96,7 +96,7 @@ export default function Index() {
   const [signupOpen, setSignupOpen] = useState(false);
   const [signupShown, setSignupShown] = useState(false);
 
-  // Auto-open only after the twelfth card is viewed, on every screen size.
+  // Wait until the user scrolls beyond the entire twelfth card, on every screen size.
   useEffect(() => {
     if (signupShown) return;
     if (sessionStorage.getItem("email_signup_shown") === "1") {
@@ -105,47 +105,31 @@ export default function Index() {
     }
     if (!hasSearched || trends.length === 0) return;
 
-    // Require actual user scroll before triggering, so the popup never fires on load.
-    let hasScrolled = false;
-    let observer: IntersectionObserver | null = null;
+    let previousScrollY = window.scrollY;
 
     const trigger = () => {
       setSignupOpen(true);
       setSignupShown(true);
       sessionStorage.setItem("email_signup_shown", "1");
-      observer?.disconnect();
       window.removeEventListener("scroll", onScroll);
     };
 
-    const setupObserver = () => {
+    const onScroll = () => {
+      const isScrollingDown = window.scrollY > previousScrollY;
+      previousScrollY = window.scrollY;
+      if (!isScrollingDown) return;
       const container = document.querySelector("[data-trend-grid]");
       if (!container) return;
       const target = container.querySelector(
         `[data-trend-index="${EMAIL_SIGNUP_CARD_INDEX}"]`
       );
       if (!target) return;
-      observer = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            if (shouldTriggerEmailSignup(entry)) trigger();
-          });
-        },
-        { threshold: 0.5 }
-      );
-      observer.observe(target);
-    };
-
-    const onScroll = () => {
-      if (hasScrolled) return;
-      if (window.scrollY < 200) return;
-      hasScrolled = true;
-      setupObserver();
+      if (shouldTriggerEmailSignup(target.getBoundingClientRect().bottom, isScrollingDown)) trigger();
     };
 
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
       window.removeEventListener("scroll", onScroll);
-      observer?.disconnect();
     };
   }, [signupShown, hasSearched, trends]);
 

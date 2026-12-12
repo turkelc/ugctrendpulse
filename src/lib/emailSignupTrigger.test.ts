@@ -6,9 +6,18 @@ describe("email signup after the twelfth card", () => {
     expect(EMAIL_SIGNUP_CARD_INDEX).toBe(12 - 1);
   });
 
-  it("waits until at least half of the card is visible", () => {
-    expect(shouldTriggerEmailSignup({ isIntersecting: true, intersectionRatio: 0.49 })).toBe(false);
-    expect(shouldTriggerEmailSignup({ isIntersecting: true, intersectionRatio: 0.5 })).toBe(true);
-    expect(shouldTriggerEmailSignup({ isIntersecting: false, intersectionRatio: 0 })).toBe(false);
+  it("stays closed while the twelfth card is visible or has just left the screen", () => {
+    expect(shouldTriggerEmailSignup(300, true)).toBe(false);
+    expect(shouldTriggerEmailSignup(0, true)).toBe(false);
+    expect(shouldTriggerEmailSignup(-199, true)).toBe(false);
+  });
+
+  it("opens after scrolling another 200 pixels past the twelfth card", () => {
+    expect(shouldTriggerEmailSignup(-200, true)).toBe(true);
+    expect(shouldTriggerEmailSignup(-400, true)).toBe(true);
+  });
+
+  it("does not open on upward scroll or without scrolling", () => {
+    expect(shouldTriggerEmailSignup(-400, false)).toBe(false);
   });
 });
