@@ -12,4 +12,4 @@
 - [x] Instagram 7/14/30-day lists pick reels by post time (scrape time only when post time is missing)
 - [x] One-time Instagram backfill — Dec 11: all 93 keywords finished at resultsLimit 100, with smaller requests after initial CPU/150s failures. 9,111 upserted reel records, 8,926 unique saved reels, 8,780 saved thumbnails. All 31 smaller requests returned 200; all temporary triggers removed. Sequential aggregate 7/14/30 returned 200: US 13/33/56 and TR 37/60/40 topics (before US 5/5/5, TR 7/7/1). Verified refreshed topics on all six live lists. Daily schedules stay at 20. Apify used $36.65 of its $40 limit; $3.35 remains, below a normal day's Instagram scraping. 146 raw reel thumbnails remain unavailable; not a blocker for the completed backfill.
 - [x] Dec 12 TikTok re-run after the Apify limit stop (403 "Monthly usage hard limit exceeded"): 6 fetches, Popular Videos, list refresh incl. 14-day — all 200
-- [ ] Dec 12 Instagram batches 8 and 9 (13 keywords) were not scraped; waits on the owner's decision to re-run them
+- [x] Dec 12 Instagram batches 8 and 9 re-run (260 reels, 13 keywords), then 7/14/30 refresh — all 200
