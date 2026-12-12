@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import trendzoneLogo from "@/assets/trendzone-logo-final.png";
 import { trackEvent } from "@/lib/analytics";
+import { EMAIL_SIGNUP_CARD_INDEX, shouldTriggerEmailSignup } from "@/lib/emailSignupTrigger";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -95,7 +96,7 @@ export default function Index() {
   const [signupOpen, setSignupOpen] = useState(false);
   const [signupShown, setSignupShown] = useState(false);
 
-  // Auto-open email signup once user has viewed N cards (mobile: 1, desktop: 3)
+  // Auto-open only after the twelfth card is viewed, on every screen size.
   useEffect(() => {
     if (signupShown) return;
     if (sessionStorage.getItem("email_signup_shown") === "1") {
@@ -105,8 +106,6 @@ export default function Index() {
     if (!hasSearched || trends.length === 0) return;
 
     // Require actual user scroll before triggering, so the popup never fires on load.
-    // Threshold: mobile after 1 card viewed, desktop after 3.
-    const cardsViewed = isMobile ? 1 : 3;
     let hasScrolled = false;
     let observer: IntersectionObserver | null = null;
 
@@ -122,17 +121,13 @@ export default function Index() {
       const container = document.querySelector("[data-trend-grid]");
       if (!container) return;
       const target = container.querySelector(
-        `[data-trend-index="${cardsViewed}"]`
+        `[data-trend-index="${EMAIL_SIGNUP_CARD_INDEX}"]`
       );
-      if (!target) {
-        // Fallback: if not enough cards, trigger on any meaningful scroll.
-        trigger();
-        return;
-      }
+      if (!target) return;
       observer = new IntersectionObserver(
         (entries) => {
           entries.forEach((entry) => {
-            if (entry.isIntersecting) trigger();
+            if (shouldTriggerEmailSignup(entry)) trigger();
           });
         },
         { threshold: 0.5 }
@@ -152,7 +147,7 @@ export default function Index() {
       window.removeEventListener("scroll", onScroll);
       observer?.disconnect();
     };
-  }, [signupShown, hasSearched, trends, isMobile]);
+  }, [signupShown, hasSearched, trends]);
 
   // When locale changes, update country accordingly
   useEffect(() => {
