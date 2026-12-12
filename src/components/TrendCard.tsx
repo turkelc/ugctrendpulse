@@ -444,7 +444,6 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
                             <TikTokPlayer
                               videoId={tiktokVideoId}
                               title={video.title || authorName || trend.topic}
-                              sourceUrl={video.url || topicUrl}
                             />
                           ) : thumbUrl ? (
                             <a

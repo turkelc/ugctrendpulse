@@ -1,6 +1,6 @@
 # Project rules
 
-- TikTok embeds use a stable iframe URL and the official postMessage play protocol; accept readiness, state and error messages only from that iframe and TikTok origin. Why: reloading on play breaks startup and optimistic state hides failures.
+- Keep TikTok's restored iframe-first overlay player in `src/components/TikTokPlayer.tsx`, with its existing autoplay URL toggle and no replacement error tiles. Why: the user rejected the changed player appearance and requested the previous behavior.
 - Trend cards must not wrap media controls or external links inside a Link; keep the topic Link and non-interactive card navigation separate. Why: nested anchors and link defaults interfere with video controls.
 
 - Keep automatic email-signup scroll rules in `src/lib/emailSignupTrigger.ts` and test their thresholds; use zero-based grid indices and require downward scroll past the target card plus its buffer, so visibility alone never opens the popup.
