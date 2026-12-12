@@ -1,10 +1,11 @@
-import { useState, useRef } from "react";
-import { Link } from "react-router-dom";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { TikTokPlayer } from "./TikTokPlayer";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
-import { Hash, ExternalLink, Sparkles, Play, Square, Users, Flame, Rocket, Sprout, TriangleAlert, ChevronDown, Heart, MessageCircle, Share2, Music2 } from "lucide-react";
+import { Hash, ExternalLink, Sparkles, Play, Users, Flame, Rocket, Sprout, TriangleAlert, ChevronDown, Heart, MessageCircle, Share2, Music2 } from "lucide-react";
 import { useI18n } from "@/i18n/I18nContext";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { TREND_STATE_CONFIG, type PlatformTrend } from "@/types/trends";
@@ -112,66 +113,8 @@ function SparkLine({ data, inverted = false, width = 140, height = 40, responsiv
   );
 }
 
-function TikTokTogglePlayer({
-  videoId,
-  title,
-}: {
-  videoId: string;
-  title: string;
-}) {
-  const [playing, setPlaying] = useState(false);
-  const iframeRef = useRef<HTMLIFrameElement>(null);
-
-  const togglePlay = () => {
-    if (playing) {
-      // Remove and re-add iframe to stop playback
-      const iframe = iframeRef.current;
-      if (iframe) {
-        const src = iframe.src.replace("&autoplay=1", "");
-        iframe.src = src;
-      }
-    } else {
-      const iframe = iframeRef.current;
-      if (iframe) {
-        const src = iframe.src.replace("&autoplay=1", "");
-        iframe.src = src + "&autoplay=1";
-      }
-    }
-    setPlaying((p) => !p);
-  };
-
-  return (
-    <div className="relative h-full w-full">
-      <iframe
-        ref={iframeRef}
-        src={`https://www.tiktok.com/player/v1/${videoId}?controls=0&description=0&music_info=0&rel=0`}
-        title={title}
-        className="h-full w-full border-0"
-        loading="lazy"
-        allow="autoplay; encrypted-media; picture-in-picture"
-        allowFullScreen
-      />
-      {/* Transparent click overlay for play/pause */}
-      <button
-        type="button"
-        className="absolute inset-0 z-10 flex items-center justify-center"
-        onClick={(e) => { e.stopPropagation(); e.preventDefault(); togglePlay(); }}
-        aria-label={playing ? "Stop video" : "Play video"}
-      >
-        {!playing && (
-          <Play className="h-6 w-6 text-white fill-white drop-shadow-lg" />
-        )}
-        {playing && (
-          <div className="opacity-0 hover:opacity-100 transition-opacity">
-            <Square className="h-5 w-5 text-white fill-white drop-shadow-lg" />
-          </div>
-        )}
-      </button>
-    </div>
-  );
-}
-
 export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProps) {
+  const navigate = useNavigate();
   const { t } = useI18n();
   const isMobile = useIsMobile();
   const [expanded, setExpanded] = useState(false);
@@ -232,7 +175,9 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
   const detailUrl = `/trend/${encodeURIComponent(trend.topic)}?country=${country}&period=${period}`;
 
   return (
-    <Link to={detailUrl} className="block h-full">
+    <div className="block h-full" onClick={(event) => {
+      if (!(event.target as HTMLElement).closest("a, button, iframe")) navigate(detailUrl);
+    }}>
     <Card className="gradient-card shadow-card border-border/50 overflow-hidden transition-all duration-300 hover:shadow-glow gradient-border-hover group min-w-0 h-full flex flex-col cursor-pointer">
       <CardHeader className="pb-2 sm:pb-3 p-3 sm:p-6">
         <div className="flex items-start gap-2 sm:gap-3">
@@ -242,8 +187,10 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <h3 className="font-display text-sm sm:text-lg font-semibold text-foreground group-hover:text-gradient transition-all break-words leading-tight">
+                <Link to={detailUrl}>
                 <Hash className="inline h-3.5 w-3.5 sm:h-4 sm:w-4 mr-0.5 text-accent" />
                 {trend.topic}
+                </Link>
               </h3>
               {isDiziMockup && (
                 <Badge variant="outline" className="text-[10px] capitalize">
@@ -494,9 +441,10 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
                       <div className="rounded-lg overflow-hidden bg-secondary/30 mb-1.5">
                         <AspectRatio ratio={isTikTok ? 9 / 16 : 16 / 9}>
                           {isTikTok && tiktokVideoId ? (
-                            <TikTokTogglePlayer
+                            <TikTokPlayer
                               videoId={tiktokVideoId}
                               title={video.title || authorName || trend.topic}
+                              sourceUrl={video.url || topicUrl}
                             />
                           ) : thumbUrl ? (
                             <a
@@ -674,6 +622,6 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
         )}
       </CardContent>
     </Card>
-    </Link>
+    </div>
   );
 }
