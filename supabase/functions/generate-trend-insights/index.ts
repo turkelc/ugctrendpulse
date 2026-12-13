@@ -288,6 +288,7 @@ Deno.serve(async (req) => {
     const samples: Array<{ topic: string; platform: string; country_code: string; reason_en: string }> = [];
     const attempts: Array<{ topic_key: string; attempted_on: string; outcome: string }> = [];
     let notStarted = 0;
+    let processed = 0;
     let next = 0;
 
     const worker = async () => {
@@ -309,7 +310,12 @@ Deno.serve(async (req) => {
             samples.push({ topic: c.primary.topic, platform: c.primary.platform, country_code: c.primary.country_code, reason_en: parsed.reason_en });
           }
           counts[outcome]++;
-          attempts.push({ topic_key: c.key, attempted_on: today, outcome });
+          processed++;
+          // Only "couldn't explain it" outcomes rest for a week. no_search means the
+          // model skipped the web search this time, so the topic stays eligible.
+          if (outcome === "unknown" || outcome === "parse_fail") {
+            attempts.push({ topic_key: c.key, attempted_on: today, outcome });
+          }
           console.log(`${outcome}: ${c.primary.platform}/${c.primary.country_code} ${c.primary.topic} (captions=${captions.length})`);
         } catch (err) {
           if (err instanceof GeminiApiError) {
@@ -331,9 +337,9 @@ Deno.serve(async (req) => {
 
     const summary = {
       ...counts,
-      attempted: attempts.length,
+      attempted: processed,
       not_started: notStarted,
-      still_waiting: Math.max(0, eligible.length - attempts.length),
+      still_waiting: Math.max(0, eligible.length - counts.written - counts.unknown - counts.parse_fail),
       model: GEMINI_MODEL,
       seconds: Math.round((Date.now() - started) / 1000),
       samples: samples.slice(0, 10),
