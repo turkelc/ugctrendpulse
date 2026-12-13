@@ -394,6 +394,25 @@ export type Database = {
         }
         Relationships: []
       }
+      topic_insight_attempts: {
+        Row: {
+          attempted_on: string
+          outcome: string
+          topic_key: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempted_on?: string
+          outcome: string
+          topic_key: string
+        }
+        Update: {
+          attempted_on?: string
+          outcome?: string
+          topic_key?: string
+        }
+        Relationships: []
+      }
       topic_insights: {
         Row: {
           country_code: string

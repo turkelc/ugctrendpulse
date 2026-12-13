@@ -1,348 +1,349 @@
 // supabase/functions/generate-trend-insights/index.ts
+// Daily writer of the "Why is this trending?" texts in topic_insights.
+// Picks topics on the live lists that have no text (or one older than 14 days),
+// asks Gemini with Google Search grounding, and saves only grounded,
+// confident answers. Any Gemini API error makes the run return 500.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { requireCronSecret } from "../_shared/cron-auth.ts";
+import {
+  decideInsight,
+  needsInsight,
+  parseInsightJson,
+  type InsightOutcome,
+} from "../_shared/insight-decision.ts";
 
-const supabase = createClient(
-  Deno.env.get("SUPABASE_URL")!,
-  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
-);
+const GEMINI_MODEL = "gemini-3.5-flash-lite";
+const MAX_TOPICS_PER_RUN = 40;
+const MAX_AGE_DAYS = 14;
+const RETRY_UNEXPLAINED_AFTER_DAYS = 7; // don't re-ask a topic Gemini couldn't explain every day
+const CONCURRENCY = 5;
+const START_DEADLINE_MS = 105_000; // stop starting new topics; the response limit is 150s
+const MAX_API_ERRORS = 3;
+const PLATFORMS = ["tiktok", "instagram", "youtube"] as const;
+const COUNTRIES = ["US", "TR"] as const;
+const PERIODS = [7, 14, 30] as const;
 
-const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY")!;
+const RESPONSE_SCHEMA = {
+  type: "object",
+  properties: {
+    status: { type: "string", enum: ["explained", "unknown"] },
+    reason_en: { type: "string" },
+    confidence: { type: "string", enum: ["high", "medium", "low"] },
+  },
+  required: ["status", "reason_en", "confidence"],
+};
 
-// Fetch top 30 trending topics per platform.
-// TikTok populates is_new / rank_diff so we can filter for new/rising;
-// Instagram and YouTube do not, so we just take top-ranked topics.
-async function fetchCandidates() {
-  const today = new Date().toISOString().split("T")[0];
+class GeminiApiError extends Error {}
 
-  const platformConfigs: Array<{ platform: string; useStateFilter: boolean }> = [
-    { platform: "tiktok", useStateFilter: true },
-    { platform: "instagram", useStateFilter: false },
-    { platform: "youtube", useStateFilter: false },
-  ];
+interface ListEntry { topic: string; platform: string; country_code: string; period: number; rank: number; fetch_date: string }
+interface Candidate { key: string; primary: ListEntry; triples: Map<string, { topic: string; platform: string; country_code: string }> }
 
-  const results = await Promise.all(
-    platformConfigs.map(async ({ platform, useStateFilter }) => {
-      let query = supabase
-        .from("platform_trends")
-        .select("topic, platform, country_code, category, rank, rank_diff, view_count, is_new, fetch_date")
-        .eq("period", 7)
-        .eq("fetch_date", today)
-        .eq("platform", platform);
-      if (useStateFilter) {
-        query = query.or("is_new.eq.true,rank_diff.lt.-1,rank.lte.5");
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+
+const escapeLike = (s: string) => s.replace(/[\\%_]/g, (m) => `\\${m}`);
+const topicKey = (s: string) => (s || "").toLowerCase().trim();
+
+async function loadLiveLists(supabase: any): Promise<ListEntry[]> {
+  const combos = PLATFORMS.flatMap((platform) =>
+    COUNTRIES.flatMap((country) => PERIODS.map((period) => ({ platform, country, period }))));
+  const lists = await Promise.all(combos.map(async ({ platform, country, period }) => {
+    const { data: latest, error: e1 } = await supabase
+      .from("platform_trends").select("fetch_date")
+      .eq("platform", platform).eq("country_code", country).eq("period", period)
+      .order("fetch_date", { ascending: false }).limit(1).maybeSingle();
+    if (e1) throw new Error(`latest fetch_date ${platform}/${country}/${period}: ${e1.message}`);
+    if (!latest?.fetch_date) return [];
+    const { data, error: e2 } = await supabase
+      .from("platform_trends").select("topic, rank")
+      .eq("platform", platform).eq("country_code", country).eq("period", period)
+      .eq("fetch_date", latest.fetch_date)
+      .order("rank", { ascending: true }).order("id", { ascending: true }).limit(1000);
+    if (e2) throw new Error(`list ${platform}/${country}/${period}: ${e2.message}`);
+    return (data || []).map((r: any): ListEntry => ({
+      topic: r.topic, platform, country_code: country, period,
+      rank: r.rank ?? 9999, fetch_date: latest.fetch_date,
+    }));
+  }));
+  return lists.flat();
+}
+
+async function loadAll(supabase: any, table: string, columns: string): Promise<any[]> {
+  const out: any[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await supabase.from(table).select(columns)
+      .order(table === "topic_insights" ? "id" : "topic_key", { ascending: true })
+      .range(from, from + 999);
+    if (error) throw new Error(`${table}: ${error.message}`);
+    out.push(...(data || []));
+    if (!data || data.length < 1000) break;
+  }
+  return out;
+}
+
+const cleanCaption = (s: unknown) =>
+  [...String(s ?? "").replace(/\s+/g, " ").trim()].slice(0, 300).join("");
+
+async function collectCaptions(supabase: any, e: ListEntry): Promise<string[]> {
+  let raw: unknown[] = [];
+  if (e.platform === "tiktok") {
+    const { data } = await supabase.from("tiktok_trends").select("top_videos")
+      .eq("hashtag", e.topic).eq("country_code", e.country_code)
+      .not("top_videos", "is", null)
+      .order("fetch_date", { ascending: false }).limit(3);
+    raw = (data || []).flatMap((r: any) => (Array.isArray(r.top_videos) ? r.top_videos : []).map((v: any) => v?.desc));
+  } else {
+    const { data: row } = await supabase.from("platform_trends").select("related_videos")
+      .eq("platform", e.platform).eq("country_code", e.country_code).eq("period", e.period)
+      .eq("fetch_date", e.fetch_date).eq("topic", e.topic).limit(1).maybeSingle();
+    const related: any[] = Array.isArray(row?.related_videos) ? row.related_videos : [];
+    if (e.platform === "instagram") {
+      const reelIds = related.map((v) => v?.reel_id).filter(Boolean).slice(0, 10);
+      if (reelIds.length > 0) {
+        const { data } = await supabase.from("instagram_reels_raw").select("caption_text")
+          .in("reel_id", reelIds);
+        raw = (data || []).map((r: any) => r.caption_text);
       }
-      const { data, error } = await query
-        .order("rank", { ascending: true })
-        .limit(30);
-      if (error) throw error;
-      return data || [];
-    })
-  );
-
-  return results.flat();
-}
-
-// Check which topics already have insights for today
-async function filterExisting(candidates: any[]) {
-  const today = new Date().toISOString().split("T")[0];
-
-  const { data } = await supabase
-    .from("topic_insights")
-    .select("topic, platform, country_code")
-    .eq("date", today);
-
-  const existing = new Set(
-    (data || []).map((r: any) => `${r.topic}__${r.platform}__${r.country_code}`)
-  );
-
-  return candidates.filter((c) => !existing.has(`${c.topic}__${c.platform}__${c.country_code}`));
-}
-
-async function callClaude(body: Record<string, unknown>, topic: string): Promise<any | null> {
-  const response = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-api-key": ANTHROPIC_API_KEY,
-      "anthropic-version": "2023-06-01",
-    },
-    body: JSON.stringify(body),
-  });
-  const rawBody = await response.text();
-  if (!response.ok) {
-    console.error(`Claude HTTP ${response.status} for ${topic}: ${rawBody.slice(0, 800)}`);
-    return null;
-  }
-  try {
-    return JSON.parse(rawBody);
-  } catch {
-    console.error(`Claude non-JSON body for ${topic}: ${rawBody.slice(0, 500)}`);
-    return null;
-  }
-}
-
-// Step 1: web search — return Claude's plain-text findings
-async function researchTopic(topic: string, platform: string, category: string): Promise<string | null> {
-  const data = await callClaude({
-    model: "claude-sonnet-4-20250514",
-    max_tokens: 4000,
-    tools: [{ type: "web_search_20250305", name: "web_search" }],
-    messages: [
-      {
-        role: "user",
-        content: `You are a social media trend analyst. The hashtag "#${topic}" is currently trending on ${platform} in the ${category} category.
-
-Search the web to find out WHY this hashtag is trending right now in April 2026. Look for recent news, events, viral moments, or cultural references that explain the trend.
-
-Write a short plain-text summary (2-4 sentences) of your findings. Do NOT output JSON. If you cannot find a specific reason, write exactly: NO_REASON_FOUND`,
-      },
-    ],
-  }, topic);
-  if (!data) return null;
-  if (data.error) {
-    console.error(`Claude research error for ${topic}:`, JSON.stringify(data.error));
-    return null;
-  }
-  // Concatenate all text blocks (web_search may produce multiple)
-  const text = (data.content || [])
-    .filter((b: any) => b.type === "text" && typeof b.text === "string")
-    .map((b: any) => b.text)
-    .join("\n")
-    .trim();
-  if (!text) {
-    console.warn(`No text from research for ${topic}. stop_reason=${data.stop_reason}`);
-    return null;
-  }
-  return text;
-}
-
-// Step 2: convert findings to strict JSON — no tools
-async function findingsToJson(topic: string, platform: string, findings: string): Promise<{ en: string; tr: string } | null> {
-  if (/NO_REASON_FOUND/i.test(findings)) {
-    console.log(`Null reason for ${topic} (research returned NO_REASON_FOUND)`);
-    return null;
-  }
-  const data = await callClaude({
-    model: "claude-sonnet-4-20250514",
-    max_tokens: 500,
-    messages: [
-      {
-        role: "user",
-        content: `Findings about why #${topic} is trending on ${platform}:
-"""
-${findings}
-"""
-
-Output ONLY a JSON object with this exact shape, nothing else (no markdown, no prose, no code fences):
-{"en":"<one sentence in English, max 150 chars>","tr":"<aynı cümle Türkçe, max 150 karakter>"}
-
-If the findings do not explain a clear reason, output exactly: {"en":null,"tr":null}
-
-Start your response with { and end with }.`,
-      },
-    ],
-  }, topic);
-  if (!data) return null;
-  if (data.error) {
-    console.error(`Claude JSON-step error for ${topic}:`, JSON.stringify(data.error));
-    return null;
-  }
-  const textBlock = (data.content || []).find((b: any) => b.type === "text");
-  if (!textBlock?.text) {
-    console.warn(`No text block in JSON step for ${topic}. stop_reason=${data.stop_reason}`);
-    return null;
-  }
-  const clean = textBlock.text.replace(/```json|```/g, "").trim();
-  let parsed: any = null;
-  try {
-    parsed = JSON.parse(clean);
-  } catch {
-    const first = clean.indexOf("{");
-    const last = clean.lastIndexOf("}");
-    if (first !== -1 && last > first) {
-      try { parsed = JSON.parse(clean.slice(first, last + 1)); } catch {}
+      if (raw.filter(Boolean).length === 0) {
+        const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
+        const { data } = await supabase.from("instagram_reels_raw").select("caption_text")
+          .gte("scraped_at", since).eq("query_lang", e.country_code)
+          .contains("hashtags", JSON.stringify([e.topic]))
+          .order("scraped_at", { ascending: false }).limit(5);
+        raw = (data || []).map((r: any) => r.caption_text);
+      }
+    } else {
+      raw = related.map((v) => v?.title);
+      if (raw.filter(Boolean).length === 0) {
+        const since = new Date(Date.now() - 14 * 86_400_000).toISOString().slice(0, 10);
+        const { data } = await supabase.from("youtube_trends_raw").select("title")
+          .eq("country_code", e.country_code).gte("fetch_date", since)
+          .ilike("title", `%${escapeLike(e.topic)}%`)
+          .order("fetch_date", { ascending: false }).limit(20);
+        raw = (data || []).map((r: any) => r.title);
+      }
     }
   }
-  if (!parsed) {
-    console.warn(`Bad JSON for ${topic}: ${clean.slice(0, 200)}`);
-    return null;
-  }
-  if (!parsed.en || !parsed.tr) {
-    console.log(`Null reason for ${topic} (JSON step produced nulls)`);
-    return null;
-  }
-  return { en: String(parsed.en), tr: String(parsed.tr) };
+  return [...new Set(raw.map(cleanCaption).filter(Boolean))].slice(0, 5);
 }
 
-async function generateReason(topic: string, platform: string, category: string): Promise<{ en: string; tr: string } | null> {
-  try {
-    const findings = await researchTopic(topic, platform, category);
-    if (!findings) return null;
-    return await findingsToJson(topic, platform, findings);
-  } catch (e) {
-    console.error(`Failed to generate reason for ${topic}:`, e);
-    return null;
-  }
+function buildPrompt(e: ListEntry, captions: string[], today: string): string {
+  const platformName = { tiktok: "TikTok", instagram: "Instagram", youtube: "YouTube" }[e.platform] ?? e.platform;
+  const countryName = e.country_code === "TR" ? "Turkey" : "the United States";
+  const label = e.platform === "youtube" ? `"${e.topic}"` : `#${e.topic}`;
+  const captionBlock = captions.length
+    ? captions.map((c, i) => `${i + 1}. ${c}`).join("\n")
+    : "(no captions available)";
+  return `Today is ${today}. The topic ${label} is on the trending list of ${platformName} in ${countryName}.
+
+${e.platform === "youtube" ? "Titles" : "Captions"} of popular videos for this topic:
+${captionBlock}
+
+Use Google Search to find out why this topic is trending right now. Explain in 1-2 neutral, factual English sentences why this is trending right now. News and political topics are included; keep a neutral tone and state only what sources support.
+
+If you are not confident about a specific reason, set status to "unknown", reason_en to an empty string and confidence to "low". Do not guess and do not describe the hashtag in general terms.
+
+Answer only with a JSON object: {"status": "explained" | "unknown", "reason_en": string, "confidence": "high" | "medium" | "low"}`;
 }
 
-// Meaningfulness pre-check: ask Claude (no tools, low tokens) whether the topic
-// is a real trend hashtag worth showing to UGC creators, vs a generic word /
-// noun / adjective / suffix-heavy Turkish noise word.
-// Returns "KEEP", "FILTER", or null if the call failed.
-async function classifyTopicMeaningful(topic: string): Promise<"KEEP" | "FILTER" | null> {
-  const data = await callClaude({
-    model: "claude-sonnet-4-20250514",
-    max_tokens: 100,
-    messages: [
-      {
-        role: "user",
-        content: `Is "#${topic}" a meaningful trend hashtag for UGC content creators? Consider these rules:
-- Return FILTER if it's a generic word, common noun, adjective, or suffix-heavy Turkish word
-- Return FILTER if it appears to be related to tragedies, disasters, accidents, violence, or breaking news (e.g. city names trending due to incidents, shooting-related keywords)
-- Return FILTER if it's a location name trending due to a negative event
-- Return KEEP if it's a genuine content trend, pop culture moment, entertainment, sports achievement, or creative theme
-Answer only: KEEP or FILTER`,
-      },
-    ],
-  }, topic);
-  if (!data) return null;
-  if (data.error) {
-    console.error(`Claude classify error for ${topic}:`, JSON.stringify(data.error));
-    return null;
+async function callGemini(apiKey: string, prompt: string): Promise<{ text: string; queries: unknown }> {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
+  const body = JSON.stringify({
+    contents: [{ role: "user", parts: [{ text: prompt }] }],
+    tools: [{ google_search: {} }],
+    generationConfig: { responseMimeType: "application/json", responseJsonSchema: RESPONSE_SCHEMA },
+  });
+  let lastErr = "";
+  for (let attempt = 0; attempt < 2; attempt++) {
+    if (attempt > 0) await new Promise((r) => setTimeout(r, 2000));
+    let resp: Response;
+    try {
+      resp = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+        body,
+        signal: AbortSignal.timeout(40_000),
+      });
+    } catch (err) {
+      lastErr = `request failed: ${(err as Error).message}`;
+      continue;
+    }
+    const raw = await resp.text();
+    if (!resp.ok) {
+      lastErr = `HTTP ${resp.status}: ${raw.slice(0, 500)}`;
+      if (resp.status === 429 || resp.status >= 500) continue; // transient: one more try
+      break;
+    }
+    let data: any;
+    try { data = JSON.parse(raw); } catch { return { text: "", queries: [] }; }
+    const cand = data?.candidates?.[0];
+    const text = (cand?.content?.parts || [])
+      .filter((p: any) => typeof p?.text === "string" && !p.thought)
+      .map((p: any) => p.text).join("").trim();
+    return { text, queries: cand?.groundingMetadata?.webSearchQueries };
   }
-  const textBlock = (data.content || []).find((b: any) => b.type === "text");
-  const text = (textBlock?.text || "").trim().toUpperCase();
-  if (text.includes("FILTER")) return "FILTER";
-  if (text.includes("KEEP")) return "KEEP";
-  console.warn(`Unclear classification for ${topic}: "${text.slice(0, 80)}"`);
-  return null;
+  throw new GeminiApiError(lastErr);
+}
+
+async function writeInsight(supabase: any, c: Candidate, reason: string, today: string): Promise<number> {
+  const now = new Date().toISOString();
+  const { data: existing, error: selErr } = await supabase.from("topic_insights")
+    .select("id, topic, platform, country_code, date")
+    .ilike("topic", escapeLike(c.primary.topic));
+  if (selErr) throw new Error(`read existing ${c.key}: ${selErr.message}`);
+
+  // (topic, platform, country_code, date) is unique, so of several rows for the
+  // same topic/platform/country only the newest can move to today's date.
+  const newest = new Map<string, any>();
+  const haveTriple = new Set<string>();
+  for (const r of existing || []) {
+    haveTriple.add(`${r.platform}__${r.country_code}`);
+    const k = `${r.topic}__${r.platform}__${r.country_code}`;
+    const cur = newest.get(k);
+    if (!cur || r.date > cur.date) newest.set(k, r);
+  }
+  const ids = [...newest.values()].map((r) => r.id);
+  if (ids.length > 0) {
+    const { error } = await supabase.from("topic_insights")
+      .update({ reason_en: reason, reason_tr: null, date: today, generated_at: now })
+      .in("id", ids);
+    if (error) throw new Error(`update ${c.key}: ${error.message}`);
+  }
+
+  const missing = [...c.triples.values()]
+    .filter((t) => !haveTriple.has(`${t.platform}__${t.country_code}`))
+    .map((t) => ({
+      topic: t.topic, platform: t.platform, country_code: t.country_code,
+      date: today, trend_state: "stable", reason_en: reason, reason_tr: null, generated_at: now,
+    }));
+  if (missing.length > 0) {
+    const { error } = await supabase.from("topic_insights")
+      .upsert(missing, { onConflict: "topic,platform,country_code,date", ignoreDuplicates: true });
+    if (error) throw new Error(`insert ${c.key}: ${error.message}`);
+  }
+  return ids.length + missing.length;
 }
 
 Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+
+  const unauthorized = await requireCronSecret(req, corsHeaders);
+  if (unauthorized) return unauthorized;
+
+  const started = Date.now();
+  const counts = { written: 0, unknown: 0, no_search: 0, parse_fail: 0, api_errors: 0, rows_written: 0 };
   try {
-    // The cron job sends a CRON_SECRET stored in vault.secrets. We read it
-    // here via a SECURITY DEFINER RPC so we can validate without exposing vault.
-    const provided = req.headers.get("x-cron-secret") ?? "";
-    const { data: expected, error: vaultErr } = await supabase.rpc("get_cron_secret");
-    if (vaultErr || !expected || provided !== expected) {
-      console.error("Auth failed", { hasExpected: !!expected, vaultErr: vaultErr?.message });
-      return new Response("Unauthorized", { status: 401 });
+    const apiKey = Deno.env.get("GEMINI_API_KEY");
+    if (!apiKey) throw new Error("GEMINI_API_KEY not configured");
+
+    const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const today = new Date().toISOString().slice(0, 10);
+
+    let limit = MAX_TOPICS_PER_RUN;
+    try {
+      const body = await req.json();
+      const n = Number(body?.limit);
+      if (Number.isInteger(n) && n >= 1 && n <= MAX_TOPICS_PER_RUN) limit = n;
+    } catch { /* no body */ }
+
+    const [entries, insightRows, attemptRows] = await Promise.all([
+      loadLiveLists(supabase),
+      loadAll(supabase, "topic_insights", "topic, date"),
+      loadAll(supabase, "topic_insight_attempts", "topic_key, attempted_on, outcome"),
+    ]);
+
+    const latestInsight = new Map<string, string>();
+    for (const r of insightRows) {
+      const k = topicKey(r.topic);
+      const cur = latestInsight.get(k);
+      if (!cur || r.date > cur) latestInsight.set(k, r.date);
+    }
+    const recentlyUnexplained = new Set<string>(
+      attemptRows
+        .filter((a: any) => a.outcome !== "written" &&
+          !needsInsight(a.attempted_on, today, RETRY_UNEXPLAINED_AFTER_DAYS - 1))
+        .map((a: any) => a.topic_key),
+    );
+
+    const byKey = new Map<string, Candidate>();
+    for (const e of entries) {
+      const key = topicKey(e.topic);
+      if (!key) continue;
+      let c = byKey.get(key);
+      if (!c) { c = { key, primary: e, triples: new Map() }; byKey.set(key, c); }
+      if (e.rank < c.primary.rank || (e.rank === c.primary.rank && e.period < c.primary.period)) c.primary = e;
+      const t = `${e.platform}__${e.country_code}`;
+      if (!c.triples.has(t)) c.triples.set(t, { topic: e.topic, platform: e.platform, country_code: e.country_code });
     }
 
-    const today = new Date().toISOString().split("T")[0];
+    const needing = [...byKey.values()].filter((c) => needsInsight(latestInsight.get(c.key), today, MAX_AGE_DAYS));
+    const eligible = needing
+      .filter((c) => !recentlyUnexplained.has(c.key))
+      .sort((a, b) => a.primary.rank - b.primary.rank || a.primary.period - b.primary.period || a.key.localeCompare(b.key));
+    const batch = eligible.slice(0, limit);
+    console.log(`topics on live lists=${byKey.size} needing a text=${needing.length} eligible=${eligible.length} this run=${batch.length}`);
 
-    const candidates = await fetchCandidates();
-    console.log(`Found ${candidates.length} candidates`);
+    const apiErrors: string[] = [];
+    const samples: Array<{ topic: string; platform: string; country_code: string; reason_en: string }> = [];
+    const attempts: Array<{ topic_key: string; attempted_on: string; outcome: string }> = [];
+    let notStarted = 0;
+    let next = 0;
 
-    const toProcess = await filterExisting(candidates);
-    console.log(`Processing ${toProcess.length} new topics`);
-
-    const batch = toProcess.slice(0, 8);
-    let processed = 0;
-    let filtered = 0;
-
-    for (const candidate of batch) {
-      // Step 0: ask Claude whether this topic is meaningful at all.
-      const verdict = await classifyTopicMeaningful(candidate.topic);
-
-      if (verdict === "FILTER") {
-        const row = {
-          topic: candidate.topic,
-          platform: candidate.platform,
-          country_code: candidate.country_code,
-          date: today,
-          trend_state: "filtered",
-          reason_en: null,
-          reason_tr: null,
-        };
-        const { error } = await supabase
-          .from("topic_insights")
-          .upsert(row, { onConflict: "topic,platform,country_code,date" });
-        if (error) {
-          console.error(`Failed to upsert filtered ${candidate.topic}:`, error.message);
-        } else {
-          filtered++;
-          console.log(`Filtered out ${candidate.topic} (${filtered} filtered so far)`);
-        }
-        await new Promise((r) => setTimeout(r, 2000));
-        continue;
-      }
-
-      // If classification failed (null), be conservative and proceed to reason generation.
-      const reason = await generateReason(
-        candidate.topic,
-        candidate.platform,
-        candidate.category || "General"
-      );
-
-      if (reason) {
-        // Find all platform+country combinations where this topic exists today,
-        // so the same reason gets propagated (e.g. tiktok/US + tiktok/TR).
-        const { data: siblings, error: sibErr } = await supabase
-          .from("platform_trends")
-          .select("platform, country_code, is_new")
-          .eq("topic", candidate.topic)
-          .eq("fetch_date", today);
-        if (sibErr) {
-          console.error(`Failed to fetch siblings for ${candidate.topic}:`, sibErr.message);
-        }
-
-        const combos = new Map<string, { platform: string; country_code: string; is_new: boolean }>();
-        // Always include the original candidate combo
-        combos.set(`${candidate.platform}__${candidate.country_code}`, {
-          platform: candidate.platform,
-          country_code: candidate.country_code,
-          is_new: !!candidate.is_new,
-        });
-        for (const s of siblings || []) {
-          const key = `${s.platform}__${s.country_code}`;
-          if (!combos.has(key)) {
-            combos.set(key, {
-              platform: s.platform,
-              country_code: s.country_code,
-              is_new: !!s.is_new,
-            });
+    const worker = async () => {
+      while (next < batch.length) {
+        const c = batch[next++];
+        if (apiErrors.length >= MAX_API_ERRORS || Date.now() - started > START_DEADLINE_MS) { notStarted++; continue; }
+        try {
+          const captions = await collectCaptions(supabase, c.primary);
+          const prompt = buildPrompt(c.primary, captions, today);
+          let res = await callGemini(apiKey, prompt);
+          let parsed = parseInsightJson(res.text);
+          if (!parsed) { // one retry on unparseable output
+            res = await callGemini(apiKey, prompt);
+            parsed = parseInsightJson(res.text);
+          }
+          const outcome: InsightOutcome = decideInsight(parsed, res.queries);
+          if (outcome === "written" && parsed) {
+            counts.rows_written += await writeInsight(supabase, c, parsed.reason_en, today);
+            samples.push({ topic: c.primary.topic, platform: c.primary.platform, country_code: c.primary.country_code, reason_en: parsed.reason_en });
+          }
+          counts[outcome]++;
+          attempts.push({ topic_key: c.key, attempted_on: today, outcome });
+          console.log(`${outcome}: ${c.primary.platform}/${c.primary.country_code} ${c.primary.topic} (captions=${captions.length})`);
+        } catch (err) {
+          if (err instanceof GeminiApiError) {
+            counts.api_errors++;
+            apiErrors.push(`${c.primary.topic}: ${err.message}`);
+            console.error(`Gemini API error for ${c.primary.topic}: ${err.message}`);
+          } else {
+            throw err;
           }
         }
-
-        const rows = Array.from(combos.values()).map((c) => ({
-          topic: candidate.topic,
-          platform: c.platform,
-          country_code: c.country_code,
-          date: today,
-          trend_state: c.is_new ? "new" : "rising",
-          reason_en: reason.en,
-          reason_tr: reason.tr,
-        }));
-
-        const { error } = await supabase
-          .from("topic_insights")
-          .upsert(rows, { onConflict: "topic,platform,country_code,date" });
-        if (error) {
-          console.error(`Failed to upsert ${candidate.topic}:`, error.message);
-        } else {
-          processed++;
-          console.log(`Saved insight for ${candidate.topic} across ${rows.length} combo(s) (${processed}/${batch.length})`);
-        }
       }
+    };
+    await Promise.all(Array.from({ length: CONCURRENCY }, worker));
 
-      await new Promise((r) => setTimeout(r, 2000));
+    if (attempts.length > 0) {
+      const { error } = await supabase.from("topic_insight_attempts").upsert(attempts, { onConflict: "topic_key" });
+      if (error) console.error(`Saving attempts failed: ${error.message}`);
     }
 
-    return new Response(
-      JSON.stringify({
-        processed,
-        filtered,
-        skipped: batch.length - processed,
-        total_candidates: candidates.length,
-      }),
-      { headers: { "Content-Type": "application/json" } }
-    );
+    const summary = {
+      ...counts,
+      attempted: attempts.length,
+      not_started: notStarted,
+      still_waiting: Math.max(0, eligible.length - attempts.length),
+      model: GEMINI_MODEL,
+      seconds: Math.round((Date.now() - started) / 1000),
+      samples: samples.slice(0, 10),
+    };
+    console.log("generate-trend-insights done", JSON.stringify({ ...summary, samples: undefined }));
+
+    if (apiErrors.length > 0) return json({ error: "Gemini API error", api_error_details: apiErrors, ...summary }, 500);
+    return json(summary);
   } catch (e) {
-    console.error(e);
-    return new Response(JSON.stringify({ error: (e as Error).message }), {
-      status: 500,
-      headers: { "Content-Type": "application/json" },
-    });
+    console.error("generate-trend-insights failed:", (e as Error).message, JSON.stringify(counts));
+    return json({ error: (e as Error).message, ...counts }, 500);
   }
 });
