@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { PlatformTrend, TrendFilters, Platform, RelatedCreator } from "@/types/trends";
 import { assignTrendStates } from "@/lib/trendState";
+import { orderTrendsForList } from "@/lib/trendOrder";
 
 const COUNTRY_MAP: Record<string, string> = {
   "United States": "US",
@@ -648,7 +649,7 @@ export function useTrends() {
           deduped.set(key, trend);
         }
       }
-      mapped = Array.from(deduped.values()).sort((a, b) => b.viewCount - a.viewCount || a.rank - b.rank);
+      mapped = orderTrendsForList(Array.from(deduped.values()), filters.platform);
     }
 
     if (filters.onlyNew) {

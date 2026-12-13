@@ -15,3 +15,6 @@
 - [x] Dec 12 Instagram batches 8 and 9 re-run (260 reels, 13 keywords), then 7/14/30 refresh — all 200
 - [x] Daily reason writer: Gemini in two steps (search, then format), sources stored with each text (11:00 UTC, max 40 topics)
 - [x] Dec 13 reason writer tightened: specific trigger required, platform-neutral text, fresh texts never overwritten; today's 40 topics re-checked (27 kept, 13 cleared)
+- [x] Dec 13 reason follow-ups: 8 vague rows cleared (album, nba, beşiktaş x2, lülülü bizde, سوريا, justgolive, day6), 3 new format-step rules deployed, cards without a text checked on the live site
+- [ ] New format-step rules are untested and the daily writer is stopped: Gemini returns 402 "prepayment credits are depleted" (11:00 UTC run wrote nothing). Waits on the user adding credit in Google AI Studio.
+- [x] punchthemonkey missing from the homepage: TikTok lists were re-sorted by views before the top-50 cut; they now follow TikTok's own rank

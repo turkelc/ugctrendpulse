@@ -9,6 +9,9 @@ const supabase = createClient(
   Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
 );
 
+const LISTS = ["tiktok", "instagram", "youtube"].flatMap((platform) =>
+  ["US", "TR"].flatMap((country) => [7, 14, 30].map((period) => ({ platform, country, period }))));
+
 Deno.serve(async (req) => {
   try {
     const provided = req.headers.get("x-cron-secret") ?? "";
@@ -20,14 +23,22 @@ Deno.serve(async (req) => {
 
     // Use the latest fetch_date from platform_trends rather than UTC "today",
     // because daily ingestion may run on a different calendar day than this job.
-    const { data: latestRow, error: latestErr } = await supabase
-      .from("platform_trends")
-      .select("fetch_date")
-      .order("fetch_date", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    if (latestErr) throw latestErr;
-    const today = latestRow?.fetch_date ?? new Date().toISOString().split("T")[0];
+    // Read the newest fetch_date list by list (platform, country, period): these
+    // reads use the list index. One unfiltered read over the whole table hit the
+    // statement timeout and failed the job before it copied anything.
+    const latestDates = await Promise.all(LISTS.map(async (l) => {
+      const { data, error } = await supabase
+        .from("platform_trends")
+        .select("fetch_date")
+        .eq("platform", l.platform)
+        .eq("country_code", l.country)
+        .eq("period", l.period)
+        .order("fetch_date", { ascending: false })
+        .limit(1);
+      if (error) throw new Error(`latest fetch_date ${l.platform}/${l.country}/${l.period}: ${error.message}`);
+      return data?.[0]?.fetch_date as string | undefined;
+    }));
+    const today = latestDates.filter(Boolean).sort().pop() ?? new Date().toISOString().split("T")[0];
     console.log(`Propagating insights for date=${today}`);
 
     // 1. Load today's existing insights that actually have a reason.
@@ -78,12 +89,19 @@ Deno.serve(async (req) => {
 
     for (let i = 0; i < topics.length; i += chunkSize) {
       const chunk = topics.slice(i, i + chunkSize);
-      const { data: combos, error: comboErr } = await supabase
-        .from("platform_trends")
-        .select("topic, platform, country_code, is_new")
-        .in("topic", chunk)
-        .eq("fetch_date", today);
-      if (comboErr) throw comboErr;
+      const perList = await Promise.all(LISTS.map(async (l) => {
+        const { data, error } = await supabase
+          .from("platform_trends")
+          .select("topic, platform, country_code, is_new")
+          .eq("platform", l.platform)
+          .eq("country_code", l.country)
+          .eq("period", l.period)
+          .eq("fetch_date", today)
+          .in("topic", chunk);
+        if (error) throw new Error(`list ${l.platform}/${l.country}/${l.period}: ${error.message}`);
+        return data || [];
+      }));
+      const combos = perList.flat();
 
       for (const c of combos || []) {
         const key = `${c.topic}__${c.platform}__${c.country_code}`;
@@ -115,6 +133,7 @@ Deno.serve(async (req) => {
         .upsert(batch, { onConflict: "topic,platform,country_code,date" });
       if (error) {
         console.error(`Batch upsert failed (i=${i}):`, error.message);
+        throw new Error(`upsert failed: ${error.message}`);
       } else {
         propagated += batch.length;
       }
