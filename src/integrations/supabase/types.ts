@@ -422,6 +422,7 @@ export type Database = {
           platform: string
           reason_en: string | null
           reason_tr: string | null
+          source_urls: string[] | null
           topic: string
           trend_state: string | null
         }
@@ -434,6 +435,7 @@ export type Database = {
           platform: string
           reason_en?: string | null
           reason_tr?: string | null
+          source_urls?: string[] | null
           topic: string
           trend_state?: string | null
         }
@@ -445,6 +447,7 @@ export type Database = {
           platform?: string
           reason_en?: string | null
           reason_tr?: string | null
+          source_urls?: string[] | null
           topic?: string
           trend_state?: string | null
         }

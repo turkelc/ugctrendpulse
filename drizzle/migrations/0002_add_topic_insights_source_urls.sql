@@ -1,0 +1,1 @@
+ALTER TABLE public.topic_insights ADD COLUMN IF NOT EXISTS source_urls text[];

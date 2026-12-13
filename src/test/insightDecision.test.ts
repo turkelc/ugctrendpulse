@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   decideInsight,
+  extractSourceUrls,
   needsInsight,
   parseInsightJson,
 } from "../../supabase/functions/_shared/insight-decision";
@@ -32,11 +33,27 @@ describe("which generated reasons are saved", () => {
   it("does not save an answer made without a web search", () => {
     expect(decideInsight(explained("high"), [])).toBe("no_search");
     expect(decideInsight(explained("high"), undefined)).toBe("no_search");
+    expect(decideInsight(explained("high"), [""])).toBe("no_search");
+    expect(decideInsight(null, [])).toBe("no_search"); // no search: the format step is never asked
   });
 
   it("treats text that is not the expected JSON as a parse failure", () => {
     expect(parseInsightJson("I think it is trending because")).toBeNull();
     expect(parseInsightJson('{"status":"maybe","reason_en":"x","confidence":"high"}')).toBeNull();
     expect(decideInsight(null, ["q"])).toBe("parse_fail");
+  });
+});
+
+describe("which source links are stored", () => {
+  it("keeps unique web links from the search step in order", () => {
+    const chunks = [
+      { web: { uri: "https://a.example/1", title: "a" } },
+      { web: { uri: "https://b.example/2" } },
+      { web: { uri: "https://a.example/1" } },
+      { web: { uri: "javascript:alert(1)" } },
+      { retrievedContext: {} },
+    ];
+    expect(extractSourceUrls(chunks)).toEqual(["https://a.example/1", "https://b.example/2"]);
+    expect(extractSourceUrls(undefined)).toEqual([]);
   });
 });

@@ -1,13 +1,17 @@
 // supabase/functions/generate-trend-insights/index.ts
 // Daily writer of the "Why is this trending?" texts in topic_insights.
-// Picks topics on the live lists that have no text (or one older than 14 days),
-// asks Gemini with Google Search grounding, and saves only grounded,
-// confident answers. Any Gemini API error makes the run return 500.
+// Picks topics on the live lists that have no text (or one older than 14 days)
+// and asks Gemini in two steps: A) a short plain question with Google Search,
+// B) a no-tools call that turns A's answer into the structured text. Only
+// answers whose step A really searched and whose step B is confident are saved.
+// Any Gemini API error makes the run return 500.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { requireCronSecret } from "../_shared/cron-auth.ts";
 import {
   decideInsight,
+  extractSourceUrls,
+  hasWebSearch,
   needsInsight,
   parseInsightJson,
   type InsightOutcome,
@@ -128,32 +132,41 @@ async function collectCaptions(supabase: any, e: ListEntry): Promise<string[]> {
   return [...new Set(raw.map(cleanCaption).filter(Boolean))].slice(0, 5);
 }
 
-function buildPrompt(e: ListEntry, captions: string[], today: string): string {
-  const platformName = { tiktok: "TikTok", instagram: "Instagram", youtube: "YouTube" }[e.platform] ?? e.platform;
-  const countryName = e.country_code === "TR" ? "Turkey" : "the United States";
-  const label = e.platform === "youtube" ? `"${e.topic}"` : `#${e.topic}`;
+const PLATFORM_NAMES: Record<string, string> = { tiktok: "TikTok", instagram: "Instagram", youtube: "YouTube" };
+const platformName = (e: ListEntry) => PLATFORM_NAMES[e.platform] ?? e.platform;
+const countryName = (e: ListEntry) => (e.country_code === "TR" ? "Turkey" : "the United States");
+const topicLabel = (e: ListEntry) => (e.platform === "youtube" ? `"${e.topic}"` : `#${e.topic}`);
+
+/** Step A: short plain question, answered with Google Search. No captions, no JSON. */
+function buildSearchPrompt(e: ListEntry, monthYear: string): string {
+  return `Why is ${topicLabel(e)} trending on ${platformName(e)} in ${countryName(e)} right now (${monthYear})? Answer in 2 sentences.`;
+}
+
+/** Step B: turn step A's answer into the structured text. No tools. */
+function buildFormatPrompt(e: ListEntry, searchAnswer: string, urls: string[], captions: string[]): string {
   const captionBlock = captions.length
     ? captions.map((c, i) => `${i + 1}. ${c}`).join("\n")
     : "(no captions available)";
-  return `Today is ${today}. The topic ${label} is on the trending list of ${platformName} in ${countryName}.
+  return `Topic: ${topicLabel(e)}, on the trending list of ${platformName(e)} in ${countryName(e)}.
+
+Search answer:
+${searchAnswer}
+
+Sources of the search answer:
+${urls.length ? urls.join("\n") : "(none listed)"}
 
 ${e.platform === "youtube" ? "Titles" : "Captions"} of popular videos for this topic:
 ${captionBlock}
 
-Use Google Search to find out why this topic is trending right now. Explain in 1-2 neutral, factual English sentences why this is trending right now. News and political topics are included; keep a neutral tone and state only what sources support.
-
-If you are not confident about a specific reason, set status to "unknown", reason_en to an empty string and confidence to "low". Do not guess and do not describe the hashtag in general terms.
+Write 1-2 neutral, factual English sentences explaining why this topic is trending, using ONLY facts from the search answer. If the search answer is vague or contradicts the captions, set status to "unknown", reason_en to an empty string and confidence to "low".
 
 Answer only with a JSON object: {"status": "explained" | "unknown", "reason_en": string, "confidence": "high" | "medium" | "low"}`;
 }
 
-async function callGemini(apiKey: string, prompt: string): Promise<{ text: string; queries: unknown }> {
+/** One generateContent call; returns the first candidate (or null). Throws GeminiApiError on API failure. */
+async function callGemini(apiKey: string, payload: Record<string, unknown>): Promise<any> {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
-  const body = JSON.stringify({
-    contents: [{ role: "user", parts: [{ text: prompt }] }],
-    tools: [{ google_search: {} }],
-    generationConfig: { responseMimeType: "application/json", responseJsonSchema: RESPONSE_SCHEMA },
-  });
+  const body = JSON.stringify(payload);
   let lastErr = "";
   for (let attempt = 0; attempt < 2; attempt++) {
     if (attempt > 0) await new Promise((r) => setTimeout(r, 2000));
@@ -175,18 +188,38 @@ async function callGemini(apiKey: string, prompt: string): Promise<{ text: strin
       if (resp.status === 429 || resp.status >= 500) continue; // transient: one more try
       break;
     }
-    let data: any;
-    try { data = JSON.parse(raw); } catch { return { text: "", queries: [] }; }
-    const cand = data?.candidates?.[0];
-    const text = (cand?.content?.parts || [])
-      .filter((p: any) => typeof p?.text === "string" && !p.thought)
-      .map((p: any) => p.text).join("").trim();
-    return { text, queries: cand?.groundingMetadata?.webSearchQueries };
+    try { return JSON.parse(raw)?.candidates?.[0] ?? null; } catch { return null; }
   }
   throw new GeminiApiError(lastErr);
 }
 
-async function writeInsight(supabase: any, c: Candidate, reason: string, today: string): Promise<number> {
+const candidateText = (cand: any): string =>
+  (cand?.content?.parts || [])
+    .filter((p: any) => typeof p?.text === "string" && !p.thought)
+    .map((p: any) => p.text).join("").trim();
+
+async function searchStep(apiKey: string, prompt: string): Promise<{ text: string; queries: unknown; urls: string[] }> {
+  const cand = await callGemini(apiKey, {
+    contents: [{ role: "user", parts: [{ text: prompt }] }],
+    tools: [{ google_search: {} }],
+  });
+  return {
+    text: candidateText(cand),
+    queries: cand?.groundingMetadata?.webSearchQueries,
+    urls: extractSourceUrls(cand?.groundingMetadata?.groundingChunks),
+  };
+}
+
+async function formatStep(apiKey: string, prompt: string): Promise<string> {
+  const cand = await callGemini(apiKey, {
+    contents: [{ role: "user", parts: [{ text: prompt }] }],
+    generationConfig: { responseMimeType: "application/json", responseJsonSchema: RESPONSE_SCHEMA },
+  });
+  return candidateText(cand);
+}
+
+async function writeInsight(supabase: any, c: Candidate, reason: string, sourceUrls: string[], today: string): Promise<number> {
+  const source_urls = sourceUrls.length > 0 ? sourceUrls : null;
   const now = new Date().toISOString();
   const { data: existing, error: selErr } = await supabase.from("topic_insights")
     .select("id, topic, platform, country_code, date")
@@ -206,7 +239,7 @@ async function writeInsight(supabase: any, c: Candidate, reason: string, today: 
   const ids = [...newest.values()].map((r) => r.id);
   if (ids.length > 0) {
     const { error } = await supabase.from("topic_insights")
-      .update({ reason_en: reason, reason_tr: null, date: today, generated_at: now })
+      .update({ reason_en: reason, reason_tr: null, source_urls, date: today, generated_at: now })
       .in("id", ids);
     if (error) throw new Error(`update ${c.key}: ${error.message}`);
   }
@@ -215,7 +248,7 @@ async function writeInsight(supabase: any, c: Candidate, reason: string, today: 
     .filter((t) => !haveTriple.has(`${t.platform}__${t.country_code}`))
     .map((t) => ({
       topic: t.topic, platform: t.platform, country_code: t.country_code,
-      date: today, trend_state: "stable", reason_en: reason, reason_tr: null, generated_at: now,
+      date: today, trend_state: "stable", reason_en: reason, reason_tr: null, source_urls, generated_at: now,
     }));
   if (missing.length > 0) {
     const { error } = await supabase.from("topic_insights")
@@ -239,6 +272,7 @@ Deno.serve(async (req) => {
 
     const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     const today = new Date().toISOString().slice(0, 10);
+    const monthYear = new Date().toLocaleString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
 
     let limit = MAX_TOPICS_PER_RUN;
     try {
@@ -285,7 +319,7 @@ Deno.serve(async (req) => {
     console.log(`topics on live lists=${byKey.size} needing a text=${needing.length} eligible=${eligible.length} this run=${batch.length}`);
 
     const apiErrors: string[] = [];
-    const samples: Array<{ topic: string; platform: string; country_code: string; reason_en: string }> = [];
+    const samples: Array<{ topic: string; platform: string; country_code: string; reason_en: string; source_urls: string[] }> = [];
     const attempts: Array<{ topic_key: string; attempted_on: string; outcome: string }> = [];
     let notStarted = 0;
     let processed = 0;
@@ -296,18 +330,26 @@ Deno.serve(async (req) => {
         const c = batch[next++];
         if (apiErrors.length >= MAX_API_ERRORS || Date.now() - started > START_DEADLINE_MS) { notStarted++; continue; }
         try {
-          const captions = await collectCaptions(supabase, c.primary);
-          const prompt = buildPrompt(c.primary, captions, today);
-          let res = await callGemini(apiKey, prompt);
-          let parsed = parseInsightJson(res.text);
-          if (!parsed) { // one retry on unparseable output
-            res = await callGemini(apiKey, prompt);
-            parsed = parseInsightJson(res.text);
+          // Step A: search. Without a reported web search nothing else is asked.
+          const search = await searchStep(apiKey, buildSearchPrompt(c.primary, monthYear));
+          let parsed = null as ReturnType<typeof parseInsightJson>;
+          let captionCount = 0;
+          if (hasWebSearch(search.queries)) {
+            if (!search.text) {
+              parsed = { status: "unknown", reason_en: "", confidence: "low" };
+            } else {
+              // Step B: format, using only step A's answer plus captions as a cross-check.
+              const captions = await collectCaptions(supabase, c.primary);
+              captionCount = captions.length;
+              const prompt = buildFormatPrompt(c.primary, search.text, search.urls, captions);
+              parsed = parseInsightJson(await formatStep(apiKey, prompt));
+              if (!parsed) parsed = parseInsightJson(await formatStep(apiKey, prompt)); // one retry on unparseable output
+            }
           }
-          const outcome: InsightOutcome = decideInsight(parsed, res.queries);
+          const outcome: InsightOutcome = decideInsight(parsed, search.queries);
           if (outcome === "written" && parsed) {
-            counts.rows_written += await writeInsight(supabase, c, parsed.reason_en, today);
-            samples.push({ topic: c.primary.topic, platform: c.primary.platform, country_code: c.primary.country_code, reason_en: parsed.reason_en });
+            counts.rows_written += await writeInsight(supabase, c, parsed.reason_en, search.urls, today);
+            samples.push({ topic: c.primary.topic, platform: c.primary.platform, country_code: c.primary.country_code, reason_en: parsed.reason_en, source_urls: search.urls });
           }
           counts[outcome]++;
           processed++;
@@ -316,7 +358,7 @@ Deno.serve(async (req) => {
           if (outcome === "unknown" || outcome === "parse_fail") {
             attempts.push({ topic_key: c.key, attempted_on: today, outcome });
           }
-          console.log(`${outcome}: ${c.primary.platform}/${c.primary.country_code} ${c.primary.topic} (captions=${captions.length})`);
+          console.log(`${outcome}: ${c.primary.platform}/${c.primary.country_code} ${c.primary.topic} (captions=${captionCount} sources=${search.urls.length})`);
         } catch (err) {
           if (err instanceof GeminiApiError) {
             counts.api_errors++;

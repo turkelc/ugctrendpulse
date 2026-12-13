@@ -15,6 +15,13 @@
       "when": 1797154389668,
       "tag": "0001_create_topic_insight_attempts",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797156963545,
+      "tag": "0002_add_topic_insights_source_urls",
+      "breakpoints": true
     }
   ]
 }

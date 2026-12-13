@@ -43,15 +43,35 @@ export function parseInsightJson(text: string | null | undefined): ParsedInsight
 }
 
 /**
- * A text is written only when the answer parsed, says "explained" with high or
- * medium confidence, and the model really searched the web for it.
+ * A text is written only when the search step really searched the web, and the
+ * format step's answer parsed and says "explained" with high or medium confidence.
+ * The search check comes first: without a search the format step is not run at all.
  */
 export function decideInsight(
   parsed: ParsedInsight | null,
   webSearchQueries: unknown,
 ): InsightOutcome {
+  if (!hasWebSearch(webSearchQueries)) return "no_search";
   if (!parsed) return "parse_fail";
   if (parsed.status !== "explained" || parsed.confidence === "low" || !parsed.reason_en) return "unknown";
-  if (!Array.isArray(webSearchQueries) || webSearchQueries.length === 0) return "no_search";
   return "written";
+}
+
+/** True when the search step reports at least one non-empty web search query. */
+export function hasWebSearch(webSearchQueries: unknown): boolean {
+  return Array.isArray(webSearchQueries) &&
+    webSearchQueries.some((q) => typeof q === "string" && q.trim() !== "");
+}
+
+/** Unique http(s) source links from the search step's groundingChunks, in order. */
+export function extractSourceUrls(groundingChunks: unknown, max = 10): string[] {
+  if (!Array.isArray(groundingChunks)) return [];
+  const urls: string[] = [];
+  for (const chunk of groundingChunks) {
+    const uri = (chunk as { web?: { uri?: unknown } } | null)?.web?.uri;
+    if (typeof uri !== "string" || !/^https?:\/\//i.test(uri) || urls.includes(uri)) continue;
+    urls.push(uri);
+    if (urls.length >= max) break;
+  }
+  return urls;
 }
