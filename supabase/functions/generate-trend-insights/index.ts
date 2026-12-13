@@ -3,7 +3,8 @@
 // Picks topics on the live lists that have no text (or one older than 14 days)
 // and asks Gemini in two steps: A) a short plain question with Google Search,
 // B) a no-tools call that turns A's answer into the structured text. Only
-// answers whose step A really searched and whose step B is confident are saved.
+// answers whose step A really searched and whose step B is confident and names
+// a specific trigger are saved; texts newer than 14 days are never overwritten.
 // Any Gemini API error makes the run return 500.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
@@ -12,10 +13,12 @@ import {
   decideInsight,
   extractSourceUrls,
   hasWebSearch,
+  mayOverwriteInsight,
   needsInsight,
   parseInsightJson,
   type InsightOutcome,
 } from "../_shared/insight-decision.ts";
+import { buildFormatPrompt, buildSearchPrompt, RESPONSE_SCHEMA } from "./prompts.ts";
 
 const GEMINI_MODEL = "gemini-3.5-flash-lite";
 const MAX_TOPICS_PER_RUN = 40;
@@ -27,16 +30,6 @@ const MAX_API_ERRORS = 3;
 const PLATFORMS = ["tiktok", "instagram", "youtube"] as const;
 const COUNTRIES = ["US", "TR"] as const;
 const PERIODS = [7, 14, 30] as const;
-
-const RESPONSE_SCHEMA = {
-  type: "object",
-  properties: {
-    status: { type: "string", enum: ["explained", "unknown"] },
-    reason_en: { type: "string" },
-    confidence: { type: "string", enum: ["high", "medium", "low"] },
-  },
-  required: ["status", "reason_en", "confidence"],
-};
 
 class GeminiApiError extends Error {}
 
@@ -132,37 +125,6 @@ async function collectCaptions(supabase: any, e: ListEntry): Promise<string[]> {
   return [...new Set(raw.map(cleanCaption).filter(Boolean))].slice(0, 5);
 }
 
-const PLATFORM_NAMES: Record<string, string> = { tiktok: "TikTok", instagram: "Instagram", youtube: "YouTube" };
-const platformName = (e: ListEntry) => PLATFORM_NAMES[e.platform] ?? e.platform;
-const countryName = (e: ListEntry) => (e.country_code === "TR" ? "Turkey" : "the United States");
-const topicLabel = (e: ListEntry) => (e.platform === "youtube" ? `"${e.topic}"` : `#${e.topic}`);
-
-/** Step A: short plain question, answered with Google Search. No captions, no JSON. */
-function buildSearchPrompt(e: ListEntry, monthYear: string): string {
-  return `Why is ${topicLabel(e)} trending on ${platformName(e)} in ${countryName(e)} right now (${monthYear})? Answer in 2 sentences.`;
-}
-
-/** Step B: turn step A's answer into the structured text. No tools. */
-function buildFormatPrompt(e: ListEntry, searchAnswer: string, urls: string[], captions: string[]): string {
-  const captionBlock = captions.length
-    ? captions.map((c, i) => `${i + 1}. ${c}`).join("\n")
-    : "(no captions available)";
-  return `Topic: ${topicLabel(e)}, on the trending list of ${platformName(e)} in ${countryName(e)}.
-
-Search answer:
-${searchAnswer}
-
-Sources of the search answer:
-${urls.length ? urls.join("\n") : "(none listed)"}
-
-${e.platform === "youtube" ? "Titles" : "Captions"} of popular videos for this topic:
-${captionBlock}
-
-Write 1-2 neutral, factual English sentences explaining why this topic is trending, using ONLY facts from the search answer. If the search answer is vague or contradicts the captions, set status to "unknown", reason_en to an empty string and confidence to "low".
-
-Answer only with a JSON object: {"status": "explained" | "unknown", "reason_en": string, "confidence": "high" | "medium" | "low"}`;
-}
-
 /** One generateContent call; returns the first candidate (or null). Throws GeminiApiError on API failure. */
 async function callGemini(apiKey: string, payload: Record<string, unknown>): Promise<any> {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
@@ -222,12 +184,13 @@ async function writeInsight(supabase: any, c: Candidate, reason: string, sourceU
   const source_urls = sourceUrls.length > 0 ? sourceUrls : null;
   const now = new Date().toISOString();
   const { data: existing, error: selErr } = await supabase.from("topic_insights")
-    .select("id, topic, platform, country_code, date")
+    .select("id, topic, platform, country_code, date, reason_en")
     .ilike("topic", escapeLike(c.primary.topic));
   if (selErr) throw new Error(`read existing ${c.key}: ${selErr.message}`);
 
   // (topic, platform, country_code, date) is unique, so of several rows for the
   // same topic/platform/country only the newest can move to today's date.
+  // A newest row dated within the last MAX_AGE_DAYS keeps its text.
   const newest = new Map<string, any>();
   const haveTriple = new Set<string>();
   for (const r of existing || []) {
@@ -236,7 +199,9 @@ async function writeInsight(supabase: any, c: Candidate, reason: string, sourceU
     const cur = newest.get(k);
     if (!cur || r.date > cur.date) newest.set(k, r);
   }
-  const ids = [...newest.values()].map((r) => r.id);
+  const ids = [...newest.values()]
+    .filter((r) => mayOverwriteInsight(r, today, MAX_AGE_DAYS))
+    .map((r) => r.id);
   if (ids.length > 0) {
     const { error } = await supabase.from("topic_insights")
       .update({ reason_en: reason, reason_tr: null, source_urls, date: today, generated_at: now })
@@ -283,12 +248,13 @@ Deno.serve(async (req) => {
 
     const [entries, insightRows, attemptRows] = await Promise.all([
       loadLiveLists(supabase),
-      loadAll(supabase, "topic_insights", "topic, date"),
+      loadAll(supabase, "topic_insights", "topic, date, reason_en"),
       loadAll(supabase, "topic_insight_attempts", "topic_key, attempted_on, outcome"),
     ]);
 
     const latestInsight = new Map<string, string>();
     for (const r of insightRows) {
+      if (!r.reason_en || !String(r.reason_en).trim()) continue; // a row with no text does not count as a text
       const k = topicKey(r.topic);
       const cur = latestInsight.get(k);
       if (!cur || r.date > cur) latestInsight.set(k, r.date);
@@ -336,7 +302,7 @@ Deno.serve(async (req) => {
           let captionCount = 0;
           if (hasWebSearch(search.queries)) {
             if (!search.text) {
-              parsed = { status: "unknown", reason_en: "", confidence: "low" };
+              parsed = { status: "unknown", trigger: "", reason_en: "", confidence: "low" };
             } else {
               // Step B: format, using only step A's answer plus captions as a cross-check.
               const captions = await collectCaptions(supabase, c.primary);

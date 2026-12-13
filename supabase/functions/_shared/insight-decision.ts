@@ -5,6 +5,8 @@ export type InsightOutcome = "written" | "unknown" | "no_search" | "parse_fail";
 
 export interface ParsedInsight {
   status: "explained" | "unknown";
+  /** The specific recent event behind the trend; empty when the answer names none. */
+  trigger: string;
   reason_en: string;
   confidence: "high" | "medium" | "low";
 }
@@ -15,6 +17,16 @@ export function needsInsight(latestDate: string | null | undefined, today: strin
   const ageMs = Date.parse(`${today}T00:00:00Z`) - Date.parse(`${latestDate.slice(0, 10)}T00:00:00Z`);
   if (Number.isNaN(ageMs)) return true;
   return ageMs > maxAgeDays * 86_400_000;
+}
+
+/** The write step may fill a row with no text, or replace a text older than maxAgeDays; fresh texts stay. */
+export function mayOverwriteInsight(
+  existing: { date: string | null | undefined; reason_en: string | null | undefined },
+  today: string,
+  maxAgeDays = 14,
+): boolean {
+  if (!existing.reason_en || !existing.reason_en.trim()) return true;
+  return needsInsight(existing.date, today, maxAgeDays);
 }
 
 /** Returns the model's answer when it is valid JSON of the expected shape, otherwise null. */
@@ -39,12 +51,14 @@ export function parseInsightJson(text: string | null | undefined): ParsedInsight
   if (o.status !== "explained" && o.status !== "unknown") return null;
   if (o.confidence !== "high" && o.confidence !== "medium" && o.confidence !== "low") return null;
   if (typeof o.reason_en !== "string") return null;
-  return { status: o.status, reason_en: o.reason_en.trim(), confidence: o.confidence };
+  const trigger = typeof o.trigger === "string" ? o.trigger.trim() : "";
+  return { status: o.status, trigger, reason_en: o.reason_en.trim(), confidence: o.confidence };
 }
 
 /**
  * A text is written only when the search step really searched the web, and the
- * format step's answer parsed and says "explained" with high or medium confidence.
+ * format step's answer parsed, says "explained" with high or medium confidence
+ * and names a specific trigger (a general description of the topic is not saved).
  * The search check comes first: without a search the format step is not run at all.
  */
 export function decideInsight(
@@ -53,7 +67,7 @@ export function decideInsight(
 ): InsightOutcome {
   if (!hasWebSearch(webSearchQueries)) return "no_search";
   if (!parsed) return "parse_fail";
-  if (parsed.status !== "explained" || parsed.confidence === "low" || !parsed.reason_en) return "unknown";
+  if (parsed.status !== "explained" || parsed.confidence === "low" || !parsed.reason_en || !parsed.trigger) return "unknown";
   return "written";
 }
 

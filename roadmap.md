@@ -14,3 +14,4 @@
 - [x] Dec 12 TikTok re-run after the Apify limit stop (403 "Monthly usage hard limit exceeded"): 6 fetches, Popular Videos, list refresh incl. 14-day — all 200
 - [x] Dec 12 Instagram batches 8 and 9 re-run (260 reels, 13 keywords), then 7/14/30 refresh — all 200
 - [x] Daily reason writer: Gemini in two steps (search, then format), sources stored with each text (11:00 UTC, max 40 topics)
+- [x] Dec 13 reason writer tightened: specific trigger required, platform-neutral text, fresh texts never overwritten; today's 40 topics re-checked (27 kept, 13 cleared)
