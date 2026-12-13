@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { PlatformTrend, TrendFilters, Platform, RelatedCreator } from "@/types/trends";
 import { assignTrendStates } from "@/lib/trendState";
 import { orderTrendsForList } from "@/lib/trendOrder";
+import { isHiddenTopic } from "@/lib/hiddenTopics";
 
 const COUNTRY_MAP: Record<string, string> = {
   "United States": "US",
@@ -619,6 +620,7 @@ export function useTrends() {
       if (filters.platform !== "all" && row.platform !== filters.platform) return false;
       if (row.platform === "tiktok" && !isTopicAllowedForCountry(row.topic, row.country_code ?? countryCode))
         return false;
+      if (isHiddenTopic(row.platform, row.topic)) return false;
       // Frontend blacklist
       if (isBlacklistedKeyword(row.topic, dynamicBlacklistRef.current)) return false;
       // Filter keywords shorter than 3 characters

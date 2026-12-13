@@ -18,3 +18,4 @@
 - [x] Dec 13 reason follow-ups: 8 vague rows cleared (album, nba, beşiktaş x2, lülülü bizde, سوريا, justgolive, day6), 3 new format-step rules deployed, cards without a text checked on the live site
 - [ ] New format-step rules are untested and the daily writer is stopped: Gemini returns 402 "prepayment credits are depleted" (11:00 UTC run wrote nothing). Waits on the user adding credit in Google AI Studio.
 - [x] punchthemonkey missing from the homepage: TikTok lists were re-sorted by views before the top-50 cut; they now follow TikTok's own rank
+- [x] Dec 13: justgolive, sidehustlelive, shopwithconfidence, highhopes hidden from lists; TikTok lists mix TikTok rank with most-viewed so lunchinmycity, spiderverse, desperatehousewives, clashingthroughthesnow show again
