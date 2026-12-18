@@ -19,7 +19,7 @@ its bot). I designed the data pipeline, the scheduling and the AI analysis, and 
                                          aggregate-* / *-to-platform-trends
                                                             │
                                                             ▼
-                                     platform_trends, topic_insights  ◀──  Claude (Anthropic API)
+                                     platform_trends, topic_insights  ◀──  Gemini (Google AI API)
                                                             │
                                                             ▼
                                                React front end (trendzone.me)
@@ -28,8 +28,10 @@ its bot). I designed the data pipeline, the scheduling and the AI analysis, and 
 1. **Collect.** Scheduled jobs (`pg_cron`) call Supabase Edge Functions that pull trending hashtags and
    videos from TikTok and Instagram (via Apify) and from the YouTube Data API, for 7, 30 and 90-day windows.
 2. **Clean and combine.** Aggregation functions merge the raw rows, remove duplicates and map each
-   platform's trends to a shared topic list (`platform_trends`, `topic_categories`).
-3. **Explain.** `generate-trend-insights` sends each topic to Claude and stores a short explanation of why
+   platform's trends to a shared topic list (`platform_trends`). Topics that arrive with only a default
+   category are sorted into one of the shared categories by Gemini, many topics per request
+   (`topic_categories`).
+3. **Explain.** `generate-trend-insights` asks Gemini (with web search) about each topic and stores a short explanation of why
    it is trending and how to use it (`topic_insights`). `propagate-trend-insights` copies those insights
    to the related platform rows.
 4. **Show.** The React app reads the tables through the Supabase client: trend lists by platform and
@@ -40,7 +42,7 @@ its bot). I designed the data pipeline, the scheduling and the AI analysis, and 
 - **Front end:** React, TypeScript, Vite, Tailwind CSS, shadcn/ui
 - **Back end:** Supabase (Postgres, Edge Functions on Deno, `pg_cron`, Vault for secrets)
 - **Data sources:** Apify actors for TikTok and Instagram, YouTube Data API
-- **AI:** Anthropic Claude for topic insights
+- **AI:** Google Gemini for topic categories and topic insights
 
 ## Repository layout
 
@@ -59,5 +61,5 @@ npm run dev
 ```
 
 The `.env` file holds only the Supabase project URL and the public (anon) key, which every browser that
-opens the site already receives. API keys for Apify, YouTube and Anthropic are stored as Supabase secrets
+opens the site already receives. API keys for Apify, YouTube and Gemini are stored as Supabase secrets
 and are not in this repository.

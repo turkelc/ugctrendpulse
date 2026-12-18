@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { requireCronSecret } from "../_shared/cron-auth.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
+import { needsAiCategory, newCategoryState, resolveTopicCategories } from "../_shared/category-classifier.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -57,83 +58,7 @@ const IG_KEYWORD_BLACKLIST = new Set([
 
 const MAX_REELS_PER_KEYWORD = 6;
 
-const ALLOWED_CATEGORIES = [
-  "Gaming", "Food & Beverage", "Beauty & Personal Care", "Entertainment",
-  "News & Politics", "Music", "Pets & Animals", "Travel & Events", "Sports",
-  "Autos & Vehicles", "Comedy", "Education", "How-to & Style", "People & Blogs",
-  "Science & Technology", "Apparel & Accessories",
-];
-
-const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY");
-
-async function classifyCategoryWithClaude(topic: string): Promise<string | null> {
-  if (!ANTHROPIC_API_KEY) return null;
-  try {
-    const resp = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-api-key": ANTHROPIC_API_KEY,
-        "anthropic-version": "2023-06-01",
-      },
-      body: JSON.stringify({
-        model: "claude-sonnet-4-20250514",
-        max_tokens: 150,
-        messages: [{
-          role: "user",
-          content: `What is the most appropriate category for the trending hashtag "#${topic}"? Choose exactly one from this list: Gaming, Food & Beverage, Beauty & Personal Care, Entertainment, News & Politics, Music, Pets & Animals, Travel & Events, Sports, Autos & Vehicles, Comedy, Education, How-to & Style, People & Blogs, Science & Technology, Apparel & Accessories\n\nConsider: if the topic relates to a news event, disaster, accident, city name trending due to an incident, or breaking news — always return 'News & Politics'.\n\nAnswer with only the category name, nothing else.`,
-        }],
-      }),
-    });
-    if (!resp.ok) {
-      console.error(`Claude category classify ${topic}: ${resp.status}`);
-      return null;
-    }
-    const data = await resp.json();
-    const block = (data.content || []).find((b: any) => b.type === "text");
-    const raw = (block?.text || "").trim();
-    const match = ALLOWED_CATEGORIES.find((c) => raw.toLowerCase().includes(c.toLowerCase()));
-    return match || null;
-  } catch (e) {
-    console.error(`Claude category classify error ${topic}:`, e);
-    return null;
-  }
-}
-
-async function resolveCategory(
-  supabase: any,
-  topic: string,
-  defaultCategory: string | null,
-  cache: Map<string, string>,
-): Promise<string | null> {
-  if (defaultCategory && defaultCategory !== "Entertainment" && defaultCategory !== "General") {
-    return defaultCategory;
-  }
-  const key = (topic || "").toLowerCase();
-  if (!key) return defaultCategory;
-  if (cache.has(key)) return cache.get(key)!;
-
-  const { data: cached } = await supabase
-    .from("topic_categories")
-    .select("category")
-    .eq("topic", key)
-    .maybeSingle();
-  if (cached?.category) {
-    cache.set(key, cached.category);
-    return cached.category;
-  }
-
-  const aiCat = await classifyCategoryWithClaude(topic);
-  if (!aiCat) {
-    if (defaultCategory) cache.set(key, defaultCategory);
-    return defaultCategory;
-  }
-  cache.set(key, aiCat);
-  await supabase
-    .from("topic_categories")
-    .upsert({ topic: key, category: aiCat, source: "claude" }, { onConflict: "topic" });
-  return aiCat;
-}
+const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY");
 
 /**
  * Build a lookup: normalized_keyword+country → top reels (sorted by view_count desc).
@@ -361,11 +286,14 @@ serve(async (req) => {
       });
     }
 
-    // Step 5b: Override default categories using Claude for topics that landed in Entertainment/General
-    const categoryCache = new Map<string, string>();
-    for (const row of platformRows) {
-      row.category = await resolveCategory(supabase, row.topic, row.category, categoryCache);
+    // Step 5b: Override default categories using Gemini for topics that landed in Entertainment/General
+    const categoryState = newCategoryState();
+    const defaults = platformRows.filter((r) => needsAiCategory(r.category));
+    await resolveTopicCategories(supabase, GEMINI_API_KEY, defaults.map((r) => r.topic), categoryState);
+    for (const row of defaults) {
+      row.category = categoryState.cache.get(String(row.topic || "").toLowerCase()) ?? row.category;
     }
+    console.log("instagram-to-platform-trends categories", JSON.stringify(categoryState.stats));
 
     // Step 6: Delete existing instagram rows for this date and period
     const { error: delError } = await supabase
@@ -391,7 +319,7 @@ serve(async (req) => {
     console.log(`Upserted ${upserted} platform_trends rows for instagram ${targetDate} period=${period}`);
 
     return new Response(
-      JSON.stringify({ success: true, date: targetDate, period, upserted }),
+      JSON.stringify({ success: true, date: targetDate, period, upserted, categories: categoryState.stats }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   } catch (error) {
