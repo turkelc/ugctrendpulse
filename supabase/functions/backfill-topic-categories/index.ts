@@ -11,8 +11,8 @@ import { newCategoryState, resolveTopicCategories } from "../_shared/category-cl
 
 const BodySchema = z.object({
   platform: z.enum(["tiktok", "instagram", "youtube"]),
-  country_code: z.enum(["US", "TR"]),
-  period: z.union([z.literal(7), z.literal(14), z.literal(30)]),
+  country_code: z.string().regex(/^[A-Z]{2}$/),
+  period: z.number().int().min(1).max(365),
   limit: z.number().int().min(1).max(1500).default(1000),
 });
 
