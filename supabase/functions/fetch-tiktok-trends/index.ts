@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { requireCronSecret } from "../_shared/cron-auth.ts";
 import { apifyRunUrl, logApifyItemCapHit } from "../_shared/apify-cap.ts";
+import { cleanTopicName } from "../_shared/topic-name.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
@@ -71,7 +72,7 @@ serve(async (req) => {
             continue;
           }
 
-          const rawData = await response.json();
+          let rawData = await response.json();
           if (Array.isArray(rawData)) logApifyItemCapHit(key, rawData.length, APIFY_SAFETY_CAP.maxItems);
           if (!Array.isArray(rawData) || rawData.length === 0) {
             console.error(`[${key}] Apify returned an empty dataset (run failed or produced no items)`);
@@ -81,9 +82,14 @@ serve(async (req) => {
           }
 
           console.log(`${key}: got ${rawData.length} items`);
+          // Names are stored without stray punctuation; an item left without a name is dropped.
+          // Variants that become the same name are merged below: the list is in rank order and the first one stays.
+          const nameOf = (item: Record<string, unknown>) =>
+            cleanTopicName((item["Hashtag"] as string) || (item.hashtag as string) || "unknown");
+          rawData = rawData.filter((item: Record<string, unknown>) => nameOf(item));
 
           const rows = rawData.map((item: Record<string, unknown>, idx: number) => ({
-            hashtag: (((item["Hashtag"] as string) || (item.hashtag as string) || "unknown")).replace(/^#/, ""),
+            hashtag: nameOf(item),
             country_code: country,
             industry_name: (Array.isArray(item["Industries"]) ? (item["Industries"] as string[])[0] : null) || null,
             rank: (item["Rank"] as number) || idx + 1,
@@ -157,7 +163,7 @@ serve(async (req) => {
           return {
             platform: "tiktok",
             country_code: country,
-            topic: (((item["Hashtag"] as string) || (item.hashtag as string) || "unknown")).replace(/^#/, ""),
+            topic: nameOf(item),
             category,
             rank: (item["Rank"] as number) || idx + 1,
             rank_diff: null,

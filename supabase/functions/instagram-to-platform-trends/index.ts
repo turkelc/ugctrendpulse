@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { requireCronSecret } from "../_shared/cron-auth.ts";
+import { cleanTopicName } from "../_shared/topic-name.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { needsAiCategory, newCategoryState, resolveTopicCategories } from "../_shared/category-classifier.ts";
 
@@ -13,11 +14,7 @@ const stripTurkish = (s: string) => s.replace(/[öüşğıçİ]/g, (ch) => TR_CH
 
 const normalizeKeyword = (value: string) =>
   stripTurkish(
-    value
-      .toLocaleLowerCase("tr-TR")
-      .trim()
-      .replace(/^#/, "")
-      .replace(/\s+/g, " "),
+    cleanTopicName(value.toLocaleLowerCase("tr-TR")).replace(/\s+/g, " "),
   );
 
 const IG_KEYWORD_BLACKLIST = new Set([

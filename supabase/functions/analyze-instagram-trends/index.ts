@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { requireCronSecret } from "../_shared/cron-auth.ts";
+import { cleanTopicName } from "../_shared/topic-name.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 
 const corsHeaders = {
@@ -9,7 +10,7 @@ const corsHeaders = {
 
 const TR_CHAR_MAP: Record<string, string> = { ö: "o", ü: "u", ş: "s", ğ: "g", ı: "i", ç: "c", İ: "i" };
 const stripTurkish = (s: string) => s.replace(/[öüşğıçİ]/g, (ch) => TR_CHAR_MAP[ch] ?? ch);
-const normalizeTr = (s: string) => stripTurkish(s.replace(/^#/, "").toLowerCase().trim());
+const normalizeTr = (s: string) => stripTurkish(cleanTopicName(s.toLowerCase()));
 
 // Only allow Latin + Turkish characters (no Cyrillic, Arabic, etc.)
 const LATIN_TURKISH_ONLY = /^[a-zA-ZğüşıöçĞÜŞİÖÇ0-9\s\-_]+$/;

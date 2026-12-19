@@ -8,6 +8,7 @@ import {
   resolveTopicCategories,
 } from "../_shared/category-classifier.ts";
 import { computeRelatedTags, extractHashtags } from "../_shared/related-tags.ts";
+import { mergeTopicRows } from "../_shared/topic-name.ts";
 import { createLimiter, isStoredThumb, saveThumbnail } from "../_shared/thumbnails.ts";
 
 const corsHeaders = {
@@ -164,7 +165,8 @@ serve(async (req) => {
         if (data.length < PAGE) break;
         from += PAGE;
       }
-      return all;
+      // Clean names; variants of one hashtag on the same list and day become one row.
+      return mergeTopicRows(all, "hashtag", (r) => `${r.hashtag}|${r.country_code}|${r.period}|${r.fetch_date}`);
     }
 
     async function getDistinctFetchDates(period: number): Promise<string[]> {

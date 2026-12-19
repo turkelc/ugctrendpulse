@@ -1,5 +1,6 @@
 // Related hashtags of a topic: co-occurrence over the topic's own stored videos.
 // Pure functions, tested in src/test/relatedTags.test.ts.
+import { cleanTopicName } from "./topic-name.ts";
 
 /** Tags that say nothing about a topic. Compared after diacritic folding. */
 const GENERIC_TAGS = new Set([
@@ -32,8 +33,9 @@ export function tagKey(s: string): string {
 
 /** A hashtag as shown: lowercase, no "#", letters/digits/underscore only. */
 export function normalizeHashtag(raw: unknown): string | null {
-  const s = String(raw ?? "").trim().replace(/^#+/, "").replace(/İ/g, "i").toLowerCase()
-    .replace(/[^\p{L}\p{N}_]+/gu, "");
+  const s = cleanTopicName(
+    String(raw ?? "").trim().replace(/^#+/, "").replace(/İ/g, "i").toLowerCase().replace(/[^\p{L}\p{N}_]+/gu, ""),
+  );
   return s.length >= 2 && s.length <= 40 ? s : null;
 }
 

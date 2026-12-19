@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { requireCronSecret } from "../_shared/cron-auth.ts";
+import { cleanTopicName } from "../_shared/topic-name.ts";
 import { isStoredThumb } from "../_shared/thumbnails.ts";
 import { inReelWindow } from "../_shared/reel-window.ts";
 import { growthRatio, MIN_GROWTH } from "../_shared/instagram-growth.ts";
@@ -140,7 +141,7 @@ function normalizeTag(raw: any): string | null {
   if (s.startsWith("#")) s = s.slice(1);
   // Strip emojis & non letter/number/underscore symbols, then lowercase.
   // Keeps Latin/Turkish/other unicode letters and digits.
-  s = s.replace(/[^\p{L}\p{N}_]+/gu, "").trim().toLowerCase();
+  s = cleanTopicName(s.replace(/[^\p{L}\p{N}_]+/gu, "")).toLowerCase();
   if (!s || BLACKLIST.has(s)) return null;
   // Minimum length filter — drop very short topics (i, ev, cat, etc.)
   if (s.length < 4) return null;

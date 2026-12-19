@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { requireCronSecret } from "../_shared/cron-auth.ts";
+import { cleanTopicName } from "../_shared/topic-name.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
@@ -163,7 +164,7 @@ function parseViewCountFromCaption(caption: string): number {
 function extractHashtags(text: string): string[] {
   if (!text) return [];
   const matches = text.match(/#[\w\u00C0-\u024F\u0400-\u04FF]+/g);
-  return matches ? [...new Set(matches.map((h) => h.slice(1).toLowerCase()))] : [];
+  return matches ? [...new Set(matches.map((h) => cleanTopicName(h.toLowerCase())).filter(Boolean))] : [];
 }
 
 function cleanCaption(text: string): string {
@@ -182,7 +183,7 @@ function extractHashtagTopic(inputUrl: string): string | null {
   if (!inputUrl) return null;
   const segments = inputUrl.replace(/\/+$/, "").split("/");
   const last = segments[segments.length - 1];
-  return last ? last.toLowerCase() : null;
+  return cleanTopicName(last.toLowerCase()) || null;
 }
 
 function normalizePostUrl(url: string | null): string | null {
@@ -254,7 +255,7 @@ serve(async (req) => {
     for (const group of hashtagGroups) {
       const posts = group.posts || [];
       const hashtagTopic = extractHashtagTopic(group.input?.url || "") ||
-                           (group.hashtag ? group.hashtag.toLowerCase() : null);
+                           (group.hashtag ? cleanTopicName(group.hashtag.toLowerCase()) || null : null);
       const category = mapCategory(hashtagTopic);
       const country = mapCountry(hashtagTopic);
 

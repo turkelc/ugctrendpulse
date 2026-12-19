@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { requireCronSecret } from "../_shared/cron-auth.ts";
 import { apifyRunUrl, logApifyItemCapHit } from "../_shared/apify-cap.ts";
+import { cleanTopicName } from "../_shared/topic-name.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -103,7 +104,7 @@ serve(async (req) => {
     const trends = Array.isArray(rawData)
       ? rawData.map((item: Record<string, unknown>, idx: number) => ({
           rank: idx + 1,
-          hashtag: (item.hashtag as string) || (item.name as string) || "Unknown",
+          hashtag: cleanTopicName((item.hashtag as string) || (item.name as string)) || "Unknown",
           industryName: (item.industryName as string) || industry || "General",
           videoCount: (item.videoCount as number) || 0,
           viewCount: (item.viewCount as number) || 0,

@@ -7,6 +7,7 @@ import { requireCronSecret } from "../_shared/cron-auth.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { createLimiter, isStoredThumb, saveThumbnail } from "../_shared/thumbnails.ts";
 import { extractHashtags, normalizeHashtag } from "../_shared/related-tags.ts";
+import { cleanTopicName } from "../_shared/topic-name.ts";
 import { logApifyItemCapHit } from "../_shared/apify-cap.ts";
 
 const corsHeaders = {
@@ -201,7 +202,7 @@ serve(async (req) => {
     const idsByTag = new Map<string, string[]>();
     const originals = new Map<string, Set<string>>();
     for (const r of rows) {
-      const key = r.hashtag.toLowerCase();
+      const key = cleanTopicName(r.hashtag.toLowerCase());
       if (!idsByTag.has(key)) { idsByTag.set(key, []); originals.set(key, new Set()); }
       idsByTag.get(key)!.push(r.id);
       originals.get(key)!.add(r.hashtag);
@@ -225,7 +226,7 @@ serve(async (req) => {
         .limit(1000);
       if (error) throw new Error(`DB error (history): ${error.message}`);
       for (const p of data ?? []) {
-        const key = p.hashtag.toLowerCase();
+        const key = cleanTopicName(p.hashtag.toLowerCase());
         if (!reused.has(key) && Array.isArray(p.top_videos) && p.top_videos.length > 0) reused.set(key, p.top_videos);
       }
     }
@@ -290,11 +291,11 @@ serve(async (req) => {
       if (Array.isArray(video.hashtags)) {
         for (const h of video.hashtags) {
           const name = typeof h === "string" ? h : h?.name || h?.title || "";
-          if (name) found.add(name.toLowerCase().replace(/^#/, ""));
+          if (name) found.add(cleanTopicName(name.toLowerCase()));
         }
       }
-      for (const m of String(video.text || video.desc || "").match(/#([\p{L}\p{N}_]+)/gu) ?? []) found.add(m.slice(1).toLowerCase());
-      if (video.searchHashtag?.name) found.add(String(video.searchHashtag.name).toLowerCase());
+      for (const m of String(video.text || video.desc || "").match(/#([\p{L}\p{N}_]+)/gu) ?? []) found.add(cleanTopicName(m.toLowerCase()));
+      if (video.searchHashtag?.name) found.add(cleanTopicName(String(video.searchHashtag.name).toLowerCase()));
 
       for (const tag of found) {
         if (!wanted.has(tag)) continue;
