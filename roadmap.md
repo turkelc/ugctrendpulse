@@ -26,3 +26,6 @@
 - [x] Dec 19: emoji stripped from the ends of topic names too (owner chose "Strip emoji too"); 86 stored topics cleaned, 648 duplicate list rows merged
 - [x] Dec 19: daily insights and AI category classification skip TR-only topics; insight limit raised to 150 US-eligible topics
 - [x] Dec 19: ran generate-trend-insights for US TikTok topics milwaukee, justintimberlake and g20; all 3 reasons written from video context, no grounded search
+
+- [x] Fix OR within status/category groups and AND across groups; test four requested combinations
+- [ ] Publish verified filter fix

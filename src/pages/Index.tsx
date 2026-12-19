@@ -9,6 +9,7 @@ import { useTrends } from "@/hooks/useTrends";
 import { useI18n } from "@/i18n/I18nContext";
 import { useIsMobile } from "@/hooks/use-mobile";
 import type { TrendFilters as TrendFiltersType } from "@/types/trends";
+import { selectedCategories, selectedStatuses } from "@/lib/trendFilters";
 import { Sparkles, Instagram, Menu, Mail } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
@@ -60,8 +61,12 @@ export default function Index() {
         : (locale === "tr" ? "Turkey" : "United States"),
       period: period || defaultFilters.period,
       platform: platform || defaultFilters.platform,
+      categoryFilters: searchParams.getAll("category"),
+      stateFilters: searchParams.getAll("status").filter((s): s is NonNullable<TrendFiltersType["stateFilters"]>[number] =>
+        ["new", "rising", "early", "stable", "saturated"].includes(s)),
     };
   });
+  const [appliedFilters, setAppliedFilters] = useState<TrendFiltersType>(filters);
   const [filtersExpanded, setFiltersExpanded] = useState(false);
   const isMobile = useIsMobile();
   const [hasSearched, setHasSearched] = useState(true);
@@ -149,8 +154,12 @@ export default function Index() {
     params.set("platform", filters.platform);
     params.set("country", COUNTRY_MAP[filters.country] || "US");
     params.set("period", filters.period);
+    params.delete("category");
+    selectedCategories(filters).forEach((category) => params.append("category", category));
+    params.delete("status");
+    selectedStatuses(filters).forEach((status) => params.append("status", status));
     setSearchParams(params, { replace: true });
-  }, [filters.platform, filters.country, filters.period]);
+  }, [filters]);
 
   // Fetch categories when platform or country changes
   useEffect(() => {
@@ -162,7 +171,7 @@ export default function Index() {
   useEffect(() => {
     if (!initialLoaded) {
       setInitialLoaded(true);
-      analyzeTrends(filters);
+      analyzeTrends(filters).then(() => setAppliedFilters(filters));
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -170,6 +179,7 @@ export default function Index() {
     trackEvent('analyze_button_click');
     setHasSearched(true);
     await analyzeTrends(filters);
+    setAppliedFilters(filters);
   };
 
   // IntersectionObserver for card visibility tracking
@@ -316,8 +326,8 @@ export default function Index() {
             isLoading={isLoading}
             error={error}
             hasSearched={hasSearched}
-            country={COUNTRY_MAP[filters.country] || "US"}
-            period={filters.period}
+            country={COUNTRY_MAP[appliedFilters.country] || "US"}
+            period={appliedFilters.period}
             lastUpdated={lastUpdated}
           />
         </section>

@@ -1,5 +1,7 @@
 import { useState, useEffect } from "react";
 import { TrendFilters } from "@/components/TrendFilters";
+import { filterClassifiedTrends } from "@/lib/trendFilters";
+import { assignTrendStates } from "@/lib/trendState";
 import { TrendGrid } from "@/components/TrendGrid";
 import { EmailSignupDialog } from "@/components/EmailSignupDialog";
 import { useI18n } from "@/i18n/I18nContext";
@@ -200,7 +202,7 @@ export default function MuzikTrendleri() {
 
         <section className="mt-16 sm:mt-20">
           <TrendGrid
-            trends={trends}
+            trends={filterClassifiedTrends(assignTrendStates(trends), filters)}
             isLoading={isLoading}
             error={null}
             hasSearched={true}

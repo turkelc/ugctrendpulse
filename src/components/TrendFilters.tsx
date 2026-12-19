@@ -1,7 +1,9 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PERIODS, PERIODS_TR, TREND_STATE_CONFIG, type TrendFilters as TrendFiltersType, type Platform, type TrendState } from "@/types/trends";
 import { useI18n } from "@/i18n/I18nContext";
-import { Flame, Rocket, Sprout, Sparkles, TriangleAlert, SlidersHorizontal, X } from "lucide-react";
+import { Flame, Rocket, Sprout, Sparkles, TriangleAlert, SlidersHorizontal, X, ChevronDown } from "lucide-react";
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuCheckboxItem } from "@/components/ui/dropdown-menu";
+import { selectedCategories, selectedStatuses } from "@/lib/trendFilters";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { trackEvent } from "@/lib/analytics";
 
@@ -81,20 +83,27 @@ export function TrendFilters({
   ];
 
   const toggleState = (state: TrendState) => {
-    const current = filters.stateFilters || [];
+    const current = selectedStatuses(filters);
     const next = current.includes(state)
       ? current.filter((s) => s !== state)
       : [...current, state];
-    const onlyNew = next.includes("new");
-    onFiltersChange({ ...filters, stateFilters: next, onlyNew });
+    onFiltersChange({ ...filters, stateFilters: next, onlyNew: false });
   };
 
-  const activeStates = filters.stateFilters || [];
+  const activeStates = selectedStatuses(filters);
+  const activeCategories = selectedCategories(filters);
+  const toggleCategory = (category: string) => {
+    const next = category === "All Categories" ? [] : activeCategories.includes(category)
+      ? activeCategories.filter((c) => c !== category) : [...activeCategories, category];
+    trackEvent("category_filter_change", { category: next.join(",") });
+    onFiltersChange({ ...filters, industry: next[0] || "All Categories", categoryFilters: next });
+  };
 
   const platformLabel = PLATFORMS.find(p => p.value === filters.platform)?.label || filters.platform;
   const periodLabel = periods.find(p => p.value === filters.period)?.label || filters.period;
   const countryLabel = locale === "tr" ? turkishCountries.find(c => c.value === filters.country)?.label : undefined;
-  const categoryLabel = fixedCategoryLabel ?? (categoryOptions.find(c => c.value === filters.industry)?.label || filters.industry);
+  const categoryLabel = fixedCategoryLabel ?? (activeCategories.length === 0 ? allLabel
+    : activeCategories.map(c => categoryOptions.find(option => option.value === c)?.label || c).join(", "));
 
   // Mobile compact view: show active filter chips + toggle button
   if (isMobile && !isExpanded) {
@@ -134,7 +143,7 @@ export function TrendFilters({
           <label className="text-xs sm:text-sm font-medium text-muted-foreground">{t("filters.platform")}</label>
           <Select
             value={filters.platform}
-            onValueChange={(value) => { trackEvent('platform_filter_change', { platform: value }); onFiltersChange({ ...filters, platform: value as Platform, industry: "All Categories" }); }}
+            onValueChange={(value) => { trackEvent('platform_filter_change', { platform: value }); onFiltersChange({ ...filters, platform: value as Platform, industry: "All Categories", categoryFilters: [] }); }}
           >
             <SelectTrigger className="h-9 sm:h-10 text-xs sm:text-sm bg-secondary border-border" onClick={(e) => e.stopPropagation()}>
               <SelectValue />
@@ -171,7 +180,7 @@ export function TrendFilters({
           <label className="text-xs sm:text-sm font-medium text-muted-foreground">{t("filters.period")}</label>
           <Select
             value={filters.period}
-            onValueChange={(value) => { trackEvent('period_filter_change', { period: value }); onFiltersChange({ ...filters, period: value, industry: "All Categories" }); }}
+            onValueChange={(value) => { trackEvent('period_filter_change', { period: value }); onFiltersChange({ ...filters, period: value, industry: "All Categories", categoryFilters: [] }); }}
           >
             <SelectTrigger className="h-9 sm:h-10 text-xs sm:text-sm bg-secondary border-border" onClick={(e) => e.stopPropagation()}>
               <SelectValue placeholder={t("filters.selectPeriod")} />
@@ -191,25 +200,28 @@ export function TrendFilters({
               {fixedCategoryLabel}
             </div>
           ) : (
-          <Select
-            value={filters.industry}
-            onValueChange={(value) => { trackEvent('category_filter_change', { category: value }); onFiltersChange({ ...filters, industry: value }); }}
-          >
-            <SelectTrigger className="h-9 sm:h-10 text-xs sm:text-sm bg-secondary border-border" onClick={(e) => e.stopPropagation()}>
-              <SelectValue placeholder={t("filters.selectCategory")} />
-            </SelectTrigger>
-            <SelectContent>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button type="button" aria-label={t("filters.category")} onClick={(e) => e.stopPropagation()}
+                className="flex h-9 sm:h-10 w-full items-center justify-between gap-2 rounded-md border border-border px-3 text-xs sm:text-sm bg-secondary">
+                <span className="truncate">{categoryLabel}</span><ChevronDown className="h-4 w-4 shrink-0 opacity-50" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="max-h-80 overflow-y-auto" align="start">
               {categoryOptions.map((cat) => (
-                <SelectItem key={cat.value} value={cat.value} className="text-xs sm:text-sm">{cat.label}</SelectItem>
+                <DropdownMenuCheckboxItem key={cat.value}
+                  checked={cat.value === "All Categories" ? activeCategories.length === 0 : activeCategories.includes(cat.value)}
+                  onSelect={(event) => event.preventDefault()} onCheckedChange={() => toggleCategory(cat.value)}
+                  className="text-xs sm:text-sm">{cat.label}</DropdownMenuCheckboxItem>
               ))}
-            </SelectContent>
-          </Select>
+            </DropdownMenuContent>
+          </DropdownMenu>
           )}
         </div>
       </div>
 
       {/* Trend State Toggles */}
-      <div className="flex flex-wrap gap-2 pt-2 border-t border-border/30 justify-center">
+      <div role="group" aria-label={locale === "tr" ? "Trend durumu" : "Trend status"} className="flex flex-wrap gap-2 pt-2 border-t border-border/30 justify-center">
         {ALL_STATES.map((state) => {
           const cfg = TREND_STATE_CONFIG[state];
           const isActive = activeStates.includes(state);
@@ -220,6 +232,7 @@ export function TrendFilters({
             <button
               key={state}
               type="button"
+              aria-pressed={isActive}
               onClick={(e) => { e.stopPropagation(); trackEvent('badge_filter_toggle', { state }); toggleState(state); }}
               className="flex items-center gap-1.5 h-8 px-3 rounded-full text-xs font-semibold transition-all border"
               style={{

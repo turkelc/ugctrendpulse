@@ -4,6 +4,7 @@ import type { PlatformTrend, TrendFilters, Platform, RelatedCreator } from "@/ty
 import { assignTrendStates } from "@/lib/trendState";
 import { orderTrendsForList } from "@/lib/trendOrder";
 import { isHiddenTopic } from "@/lib/hiddenTopics";
+import { categoryQueryValues, filterClassifiedTrends, selectedCategories } from "@/lib/trendFilters";
 
 const COUNTRY_MAP: Record<string, string> = {
   "United States": "US",
@@ -429,7 +430,7 @@ export function useTrends() {
     countryCode: string,
     days: number,
     fetchDate: string,
-    industry?: string,
+    categories: string[] = [],
   ) => {
     let q = supabase
       .from("platform_trends")
@@ -440,13 +441,7 @@ export function useTrends() {
       .eq("fetch_date", fetchDate)
       .order("rank", { ascending: true })
       .limit(200);
-    if (industry && industry !== "All Industries" && industry !== "All Categories") {
-      // Also match merged categories (e.g. "Travel & Events" should also get "Travel")
-      const mergedFrom = Object.entries(CATEGORY_MERGE)
-        .filter(([, v]) => v === industry)
-        .map(([k]) => k);
-      q = q.in("category", [industry, ...mergedFrom]);
-    }
+    if (categories.length > 0) q = q.in("category", categoryQueryValues(categories));
     return q;
   };
 
@@ -455,20 +450,12 @@ export function useTrends() {
     countryCode: string,
     period: number,
     platform?: string,
-    industry?: string,
+    categories: string[] = [],
   ): Promise<Map<string, { date: string; rank: number }[]>> => {
     const result = new Map<string, { date: string; rank: number }[]>();
     if (topics.length === 0) return result;
 
-    const isAllCategories = !industry || industry === "All Industries" || industry === "All Categories";
-    const categoryFilter: string[] | null = isAllCategories
-      ? null
-      : (() => {
-          const mergedFrom = Object.entries(CATEGORY_MERGE)
-            .filter(([, v]) => v === industry)
-            .map(([k]) => k);
-          return [industry!, ...mergedFrom];
-        })();
+    const categoryFilter = categories.length > 0 ? categoryQueryValues(categories) : null;
 
     let offset = 0;
     const allRows: any[] = [];
@@ -534,15 +521,15 @@ export function useTrends() {
         ]);
 
         const ytPromise = ytFetchDate
-          ? buildLatestPlatformQuery("youtube", countryCode, days, ytFetchDate, filters.industry)
+          ? buildLatestPlatformQuery("youtube", countryCode, days, ytFetchDate, selectedCategories(filters))
           : Promise.resolve({ data: [] as any[], error: null });
 
         const ttPromise = ttFetchDate
-          ? buildLatestPlatformQuery("tiktok", countryCode, days, ttFetchDate, filters.industry)
+          ? buildLatestPlatformQuery("tiktok", countryCode, days, ttFetchDate, selectedCategories(filters))
           : Promise.resolve({ data: [] as any[], error: null });
 
         const igPromise = igFetchDate
-          ? buildLatestPlatformQuery("instagram", countryCode, days, igFetchDate, filters.industry)
+          ? buildLatestPlatformQuery("instagram", countryCode, days, igFetchDate, selectedCategories(filters))
           : Promise.resolve({ data: [] as any[], error: null });
 
         const [ytRes, ttRes, igRes] = await Promise.all([ytPromise, ttPromise, igPromise]);
@@ -572,7 +559,7 @@ export function useTrends() {
           countryCode,
           days,
           latestFetchDate,
-          filters.industry,
+          selectedCategories(filters),
         );
         if (dbError) throw new Error(dbError.message);
         await processRows(data, filters, countryCode);
@@ -588,12 +575,8 @@ export function useTrends() {
         .order("rank", { ascending: true })
         .limit(200);
 
-      if (filters.industry && filters.industry !== "All Industries" && filters.industry !== "All Categories") {
-        const mergedFrom = Object.entries(CATEGORY_MERGE)
-          .filter(([, v]) => v === filters.industry)
-          .map(([k]) => k);
-        query = query.in("category", [filters.industry, ...mergedFrom]);
-      }
+      const categories = selectedCategories(filters);
+      if (categories.length > 0) query = query.in("category", categoryQueryValues(categories));
 
       const { data, error: dbError } = await query;
       if (dbError) throw new Error(dbError.message);
@@ -635,10 +618,9 @@ export function useTrends() {
     }
 
     let mapped = rows.map(mapRow);
-    const isAllCategories =
-      !filters.industry || filters.industry === "All Industries" || filters.industry === "All Categories";
+    const isAllCategories = selectedCategories(filters).length === 0;
 
-    if (isAllCategories) {
+    {
       const deduped = new Map<string, PlatformTrend>();
       for (const trend of mapped) {
         const key = `${trend.platform}::${trend.topic.toLocaleLowerCase("tr-TR").trim()}`;
@@ -651,21 +633,18 @@ export function useTrends() {
           deduped.set(key, trend);
         }
       }
-      mapped = orderTrendsForList(Array.from(deduped.values()), filters.platform);
-    }
-
-    if (filters.onlyNew) {
-      mapped = mapped.filter((t) => t.isNew);
+      mapped = isAllCategories
+        ? orderTrendsForList(Array.from(deduped.values()), filters.platform)
+        : Array.from(deduped.values());
     }
 
     mapped = mapped.map((t, i) => ({ ...t, rank: i + 1 }));
-    mapped = mapped.slice(0, 50);
 
     // Fetch rank history for all topics (for trend state calculation)
     const days = parseInt(filters.period, 10);
     const allTopics = mapped.map((t) => t.topic);
     if (allTopics.length > 0) {
-      const historyMap = await fetchRankHistory(allTopics, countryCode, days, undefined, filters.industry);
+      const historyMap = await fetchRankHistory(allTopics, countryCode, days, undefined, selectedCategories(filters));
       mapped = mapped.map((t) => {
         const key = `${t.platform}::${t.topic}`;
         if (historyMap.has(key)) {
@@ -678,11 +657,8 @@ export function useTrends() {
     // Assign trend states
     mapped = assignTrendStates(mapped);
 
-    // Apply state filters
-    const stateFilters = filters.stateFilters || [];
-    if (stateFilters.length > 0) {
-      mapped = mapped.filter((t) => t.trendState && stateFilters.includes(t.trendState));
-    }
+    // OR within groups, AND across groups; cap only the matching results.
+    mapped = filterClassifiedTrends(mapped, filters);
 
     // Merge today's topic_insights (reason_en / reason_tr) into the visible trends
     if (mapped.length > 0) {

@@ -60,6 +60,7 @@ export interface TrendFilters {
   country: string;
   period: string;
   industry: string;
+  categoryFilters?: string[];
   platform: Platform;
   onlyNew?: boolean;
   stateFilters?: TrendState[];
