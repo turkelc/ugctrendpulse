@@ -1,10 +1,11 @@
 // How a topic / hashtag name is stored. Pure functions, tested in src/test/topicName.test.ts.
 
-// Punctuation, brackets, spaces and ASCII symbols at either end are stray; emoji are left alone.
-const EDGE = "[\\p{P}\\s$+<=>^`|~]+";
+// Stray at either end: punctuation, brackets, spaces, symbols and emoji (with their
+// joiners and variation marks). Letters, digits and the accents attached to them stay.
+const EDGE = "[\\p{P}\\p{S}\\p{Z}\\p{C}\\s\\uFE0E\\uFE0F\\u20E3]+";
 const EDGE_RE = new RegExp(`^${EDGE}|${EDGE}$`, "gu");
 
-/** A topic name without "#", brackets or other punctuation at its start or end ("türkdizisi]" -> "türkdizisi"). */
+/** A topic name without "#", brackets, other punctuation or emoji at its start or end ("türkdizisi]" -> "türkdizisi"). */
 export function cleanTopicName(raw: unknown): string {
   return String(raw ?? "").replace(EDGE_RE, "");
 }

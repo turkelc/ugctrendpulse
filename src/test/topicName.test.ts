@@ -12,10 +12,20 @@ describe("stored topic names", () => {
     expect(cleanTopicName("??")).toBe("");
   });
 
-  it("leaves punctuation inside the name and emoji alone", () => {
+  it("strips emoji from both ends", () => {
+    expect(cleanTopicName("galatasaray💛❤")).toBe("galatasaray");
+    expect(cleanTopicName("amedspor💚❤️")).toBe("amedspor");
+    expect(cleanTopicName("filistin🇰🇼")).toBe("filistin");
+    expect(cleanTopicName("pridemonth🏳️‍🌈")).toBe("pridemonth");
+    expect(cleanTopicName("💛❤️")).toBe("");
+  });
+
+  it("leaves the inside of the name and letters with accents alone", () => {
     expect(cleanTopicName("passion__for__craft__")).toBe("passion__for__craft");
     expect(cleanTopicName("gta 6")).toBe("gta 6");
-    expect(cleanTopicName("yılbaşı🎄🎉")).toBe("yılbaşı🎄🎉");
+    expect(cleanTopicName("เทรนด์วันนี้")).toBe("เทรนด์วันนี้");
+    expect(cleanTopicName("fypシ゚")).toBe("fypシ゚");
+    expect(cleanTopicName("سوريا🇸🇾")).toBe("سوريا");
   });
 
   it("cleans hashtags read from captions the same way", () => {

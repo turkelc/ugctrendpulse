@@ -23,4 +23,4 @@
 - [x] Review today's 88 video-based reasons; remove restatements and enforce the rule in the prompt
 - [x] Measure 14-day Apify peaks and add 1.5x safety caps with clear cap-hit logging to every scraper
 - [x] Dec 19: topic names stored without stray punctuation at the ends (shared rule in every data job); 8 stored topics cleaned, duplicates merged
-- [ ] Emoji at the ends of TikTok topics (about 85 topics): waiting for the owner's answer on whether to strip and merge them
+- [x] Dec 19: emoji stripped from the ends of topic names too (owner chose "Strip emoji too"); 86 stored topics cleaned, 648 duplicate list rows merged
