@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { VideoCoverTile } from "./VideoCoverTile";
-import { getEmbedUrl, getWatchUrl } from "@/lib/videoEmbed";
+import { TikTokPlayer } from "./TikTokPlayer";
+import { ThumbImage } from "./ThumbImage";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
-import { Hash, ExternalLink, Sparkles, Play, Users, Flame, Rocket, Sprout, TriangleAlert, ChevronDown } from "lucide-react";
+import { Hash, ExternalLink, Sparkles, Play, Users, Flame, Rocket, Sprout, TriangleAlert, ChevronDown, Heart, MessageCircle, Share2, Music2 } from "lucide-react";
 import { useI18n } from "@/i18n/I18nContext";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { TREND_STATE_CONFIG, type PlatformTrend } from "@/types/trends";
@@ -116,8 +116,7 @@ function SparkLine({ data, inverted = false, width = 140, height = 40, responsiv
 
 export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProps) {
   const navigate = useNavigate();
-  const { t, locale } = useI18n();
-  const isTr = locale === "tr";
+  const { t } = useI18n();
   const isMobile = useIsMobile();
   const [expanded, setExpanded] = useState(false);
   const displayPlatform = ((trend as any).displayPlatform ?? trend.platform) as string;
@@ -129,7 +128,7 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
   const isInstagram = trend.platform === "instagram";
   // Mockup layout: underlying Instagram data rendered as TikTok cards
   // (used on /dizi-trendleri). Shows sparkline + 3 thumbnails on the same row
-  // with compact lazy video tiles. Does not affect real TikTok/Instagram cards.
+  // with mini TikTok-style overlays. Does not affect real TikTok/Instagram cards.
   const isDiziMockup = displayPlatform === "tiktok" && isInstagram;
 
   // On mobile, hide media-heavy sections unless expanded
@@ -139,6 +138,9 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
     const seen = new Set<string>();
     return trend.relatedVideos
       .filter((video) => {
+        const thumb = video.thumbnail_url || video.avatar || "";
+        // Instagram tiles are only an image, so one without a thumbnail is dropped.
+        if (isInstagram && !thumb) return false;
         // TikTok: accept real video URLs, or creator-fallback entries that at least have a thumbnail/avatar
         if (!(isTikTok
           ? video.url.includes("/video/") || Boolean(video.thumbnail_url || video.avatar)
@@ -167,18 +169,6 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
   const viewUrl = viewUrlOverride || topicUrl;
 
   const detailUrl = `/trend/${encodeURIComponent(trend.topic)}?country=${country}&period=${period}`;
-  const videoPlatform = isTikTok ? "tiktok" : isInstagram ? "instagram" : "youtube";
-  const videoPlatformLabel = isTikTok ? "TikTok" : isInstagram ? "Instagram" : "YouTube";
-  const videoFallback = (video: { url?: string; video_id?: string }) => {
-    const href = getWatchUrl(videoPlatform, video) || topicUrl;
-    return (
-      <a href={href} target="_blank" rel="noopener noreferrer" onClick={stop}
-        className="mt-1 flex items-center gap-0.5 text-[9px] font-medium text-primary hover:underline">
-        {isTr ? `${videoPlatformLabel}'da aç` : `Open on ${videoPlatformLabel}`}
-        <ExternalLink className="h-2.5 w-2.5 flex-shrink-0" />
-      </a>
-    );
-  };
 
   return (
     <div className="block h-full" onClick={(event) => {
@@ -328,20 +318,50 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
                 {/* 3 mini TikTok-style thumbnails */}
                 <div className="flex-1 grid grid-cols-3 gap-1.5 min-w-0">
                   {previewVideos.map((video, idx) => {
+                    const thumbUrl = video.thumbnail_url || video.avatar || "";
                     const author = video.nickName || "";
+                    const initial = (author || trend.topic).charAt(0).toUpperCase();
                     return (
-                      <div key={idx} className="block min-w-0">
+                      <a
+                        key={idx}
+                        href={video.url}
+                        target="_blank"
+                        onClick={stop}
+                        rel="noopener noreferrer"
+                        className="group/tt block min-w-0"
+                      >
                         <div className="relative rounded-md overflow-hidden bg-secondary/40">
                           <AspectRatio ratio={9 / 16}>
-                            <VideoCoverTile href={getWatchUrl(videoPlatform, video) || topicUrl}
-                              embedUrl={getEmbedUrl(videoPlatform, video)} cover={video.thumbnail_url || ""}
-                              alt={video.title || trend.topic} iconClassName="h-4 w-4"
-                              playLabel={isTr ? `Videoyu oynat: ${video.title || trend.topic}` : `Play video: ${video.title || trend.topic}`} />
+                            {thumbUrl ? (
+                              <ThumbImage src={thumbUrl} alt={video.title || trend.topic} />
+                            ) : (
+                              <div className="flex h-full w-full items-center justify-center bg-secondary/40">
+                                <span className="text-xs font-semibold text-primary">{initial}</span>
+                              </div>
+                            )}
+                            {/* Top row: mini avatar + tiktok note icon */}
+                            <div className="absolute top-1 left-1 right-1 flex items-center justify-between pointer-events-none">
+                              <div className="h-4 w-4 rounded-full bg-black/60 border border-white/40 flex items-center justify-center overflow-hidden">
+                                <span className="text-[7px] font-bold text-white">{initial}</span>
+                              </div>
+                              <Music2 className="h-2.5 w-2.5 text-white drop-shadow" />
+                            </div>
+                            {/* Center play */}
+                            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                              <Play className="h-4 w-4 text-white fill-white drop-shadow" />
+                            </div>
+                            {/* Right side action stack */}
+                            <div className="absolute right-1 bottom-1 flex flex-col items-center gap-0.5 pointer-events-none">
+                              <Heart className="h-2.5 w-2.5 text-white fill-white drop-shadow" />
+                              <MessageCircle className="h-2.5 w-2.5 text-white fill-white drop-shadow" />
+                              <Share2 className="h-2.5 w-2.5 text-white drop-shadow" />
+                            </div>
                           </AspectRatio>
                         </div>
-                        {videoFallback(video)}
-                        <p className="text-[9px] text-muted-foreground mt-0.5 truncate">@{author || trend.topic}</p>
-                      </div>
+                        <p className="text-[9px] text-muted-foreground mt-0.5 truncate">
+                          @{author || trend.topic}
+                        </p>
+                      </a>
                     );
                   })}
                 </div>
@@ -349,17 +369,41 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
             ) : isInstagram ? (
               <div className="grid grid-cols-3 gap-1.5">
                 {previewVideos.map((video, idx) => {
+                  const thumbUrl = video.thumbnail_url || video.avatar || "";
                   return (
-                    <div key={idx} className="min-w-0">
-                      <div className="rounded-md overflow-hidden bg-secondary/30">
-                        <AspectRatio ratio={displayPlatform === "tiktok" ? 9 / 16 : 1}>
-                          <VideoCoverTile href={getWatchUrl(videoPlatform, video) || topicUrl}
-                            embedUrl={getEmbedUrl(videoPlatform, video)} cover={video.thumbnail_url || ""} alt={video.title || trend.topic}
-                            playLabel={isTr ? `Videoyu oynat: ${video.title || trend.topic}` : `Play video: ${video.title || trend.topic}`} />
-                        </AspectRatio>
-                      </div>
-                      {videoFallback(video)}
-                    </div>
+                    <a
+                      key={idx}
+                      href={video.url}
+                      target="_blank" onClick={stop}
+                      rel="noopener noreferrer"
+                      className="group/ig relative rounded-md overflow-hidden bg-secondary/30"
+                    >
+                      <AspectRatio ratio={displayPlatform === "tiktok" ? 9 / 16 : 1}>
+                        {thumbUrl ? (
+                          <>
+                            <ThumbImage src={thumbUrl} alt={video.title || trend.topic} />
+                            <div
+                              className="w-full h-full items-center justify-center bg-secondary/40"
+                              style={{ display: "none" }}
+                            >
+                              <span className="text-sm font-semibold text-primary">
+                                {getInitials(trend.topic)}
+                              </span>
+                            </div>
+                          </>
+                        ) : (
+                          <div className="flex h-full w-full items-center justify-center bg-secondary/40">
+                            <span className="text-sm font-semibold text-primary">
+                              {getInitials(trend.topic)}
+                            </span>
+                          </div>
+                        )}
+                        {/* Hover overlay with play icon */}
+                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover/ig:opacity-100 transition-opacity flex items-center justify-center">
+                          <Play className="h-6 w-6 text-white fill-white" />
+                        </div>
+                      </AspectRatio>
+                    </a>
                   );
                 })}
               </div>
@@ -369,6 +413,9 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
                 {previewVideos.map((video, idx) => {
                   const thumbUrl = video.thumbnail_url || video.avatar || "";
                   const authorName = video.nickName || video.channel_title || "";
+                  const tiktokVideoId = isTikTok
+                    ? video.video_id || video.url.match(/\/video\/(\d+)/)?.[1] || ""
+                    : "";
 
                   return (
                     <div
@@ -377,17 +424,37 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
                     >
                       <div className="rounded-lg overflow-hidden bg-secondary/30 mb-1.5">
                         <AspectRatio ratio={isTikTok ? 9 / 16 : 16 / 9}>
-                          <VideoCoverTile
-                            href={getWatchUrl(videoPlatform, video) || topicUrl}
-                            embedUrl={getEmbedUrl(videoPlatform, video)}
-                            playLabel={isTr ? `Videoyu oynat: ${video.title || trend.topic}` : `Play video: ${video.title || trend.topic}`}
-                            cover={isTikTok ? video.thumbnail_url : thumbUrl}
-                            alt={video.title || authorName || trend.topic}
-                            iconClassName={isTikTok ? "h-5 w-5" : "h-6 w-6"}
-                          />
+                          {isTikTok && tiktokVideoId ? (
+                            <TikTokPlayer
+                              videoId={tiktokVideoId}
+                              title={video.title || authorName || trend.topic}
+                            />
+                          ) : thumbUrl ? (
+                            <a
+                              href={video.url || topicUrl}
+                              target="_blank" onClick={stop}
+                              rel="noopener noreferrer"
+                              className="block h-full w-full"
+                            >
+                              <ThumbImage src={thumbUrl} alt={video.title || authorName} />
+                              <div
+                                className="w-full h-full items-center justify-center bg-secondary/40"
+                                style={{ display: "none" }}
+                              >
+                                <span className="text-xs font-semibold text-primary">
+                                  {getInitials(authorName || trend.topic)}
+                                </span>
+                              </div>
+                            </a>
+                          ) : (
+                            <div className="flex h-full w-full items-center justify-center bg-secondary/40">
+                              <span className="text-xs font-semibold text-primary">
+                                {getInitials(authorName || trend.topic)}
+                              </span>
+                            </div>
+                          )}
                         </AspectRatio>
                       </div>
-                      {videoFallback(video)}
                       <a
                         href={video.url || topicUrl}
                         target="_blank" onClick={stop}

@@ -5,10 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowLeft, Hash, ExternalLink, Eye, Video, TrendingUp, Sparkles, Play } from "lucide-react";
-import { AspectRatio } from "@/components/ui/aspect-ratio";
-import { ClickToPlayVideo } from "@/components/ClickToPlayVideo";
-import { getEmbedUrl, getWatchUrl } from "@/lib/videoEmbed";
+import { ArrowLeft, Hash, ExternalLink, Eye, Video, TrendingUp, Sparkles } from "lucide-react";
 import { useI18n } from "@/i18n/I18nContext";
 import { useIsMobile } from "@/hooks/use-mobile";
 import {
@@ -50,7 +47,6 @@ interface PlatformRow {
   video_count: number | null;
   engagement_count: number | null;
   related_tags: any;
-  related_videos?: any;
   
   source_url: string | null;
   fetch_date: string;
@@ -96,7 +92,7 @@ export default function TrendDetail() {
           PLATFORMS.map((p) =>
             supabase
               .from("platform_trends")
-              .select("platform, rank, category, view_count, video_count, engagement_count, source_url, fetch_date, topic, related_tags, related_videos, country_code")
+              .select("platform, rank, category, view_count, video_count, engagement_count, source_url, fetch_date, topic, related_tags, country_code")
               .eq("country_code", countryCode)
               .eq("period", period)
               .eq("topic", topic.toLowerCase())
@@ -216,34 +212,6 @@ export default function TrendDetail() {
     return Array.from(set).slice(0, 30);
   }, [latest, topic]);
 
-
-  const popularVideos = useMemo(() => {
-    const seen = new Set<string>();
-    const out: { platform: string; embedUrl: string | null; watchUrl: string; cover: string; title: string; author: string }[] = [];
-    for (const r of latest) {
-      const entries = Array.isArray(r.related_videos) ? (r.related_videos as any[]) : [];
-      let taken = 0;
-      for (const v of entries) {
-        if (taken >= 4) break;
-        const ref = { video_id: String(v?.video_id ?? v?.id ?? ""), url: String(v?.url ?? "") };
-        const embedUrl = getEmbedUrl(r.platform, ref);
-        const watchUrl = getWatchUrl(r.platform, ref);
-        // Only real videos are tiles; creator-only entries have nothing to play.
-        if (!embedUrl || seen.has(embedUrl)) continue;
-        seen.add(embedUrl);
-        taken++;
-        out.push({
-          platform: r.platform,
-          embedUrl,
-          watchUrl,
-          cover: String(v?.thumbnail_url || v?.cover || ""),
-          title: String(v?.title || v?.desc || ""),
-          author: String(v?.nickName || v?.channel_title || v?.author || ""),
-        });
-      }
-    }
-    return out;
-  }, [latest]);
 
   const isTr = t("locale") === "tr";
 
@@ -460,58 +428,6 @@ export default function TrendDetail() {
           </Card>
         )}
       </div>
-
-      {popularVideos.length > 0 && (
-        <Card className="border-border/50">
-          <CardHeader className="p-3 pb-1">
-            <CardTitle className="text-xs font-medium flex items-center gap-1">
-              <Play className="h-3.5 w-3.5 text-primary" />
-              {t("card.popularVideos")}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-3 pt-1">
-            <div className="flex gap-3 overflow-x-auto pb-1 scrollbar-thin">
-              {popularVideos.map((video) => {
-                const label = PLATFORM_LABEL[video.platform] || video.platform;
-                const name = video.title || video.author || topic;
-                return (
-                  <div
-                    key={video.embedUrl}
-                    data-testid="detail-video-tile"
-                    className={`flex-shrink-0 ${video.platform === "youtube" ? "w-[260px]" : "w-[150px]"}`}
-                  >
-                    <div className="rounded-lg overflow-hidden bg-secondary/30">
-                      <AspectRatio ratio={video.platform === "youtube" ? 16 / 9 : 9 / 16}>
-                        <ClickToPlayVideo
-                          embedUrl={video.embedUrl}
-                          watchUrl={video.watchUrl}
-                          cover={video.cover}
-                          title={name}
-                          playLabel={isTr ? `Videoyu oynat: ${name}` : `Play video: ${name}`}
-                        />
-                      </AspectRatio>
-                    </div>
-                    {video.author && (
-                      <p className="text-[10px] text-muted-foreground mt-1 truncate">{video.author}</p>
-                    )}
-                    {video.watchUrl && (
-                      <a
-                        href={video.watchUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="mt-0.5 inline-flex items-center gap-1 text-[10px] font-medium text-primary hover:underline"
-                      >
-                        {isTr ? `${label}'da aç` : `Open on ${label}`}
-                        <ExternalLink className="h-2.5 w-2.5" />
-                      </a>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </CardContent>
-        </Card>
-      )}
 
       {/* Google Trends embed - full width under the two-column grid */}
       {(() => {
