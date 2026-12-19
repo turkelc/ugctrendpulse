@@ -71,6 +71,31 @@ export function decideInsight(
   return "written";
 }
 
+/**
+ * The first step explains a topic from its own videos, with no web search. Its
+ * text is written when the answer parsed, says "explained" with high or medium
+ * confidence and names what the videos are about; anything else goes on to the
+ * search step.
+ */
+export function decideContextInsight(parsed: ParsedInsight | null): "written" | "unknown" | "parse_fail" {
+  if (!parsed) return "parse_fail";
+  if (parsed.status !== "explained" || parsed.confidence === "low" || !parsed.reason_en || !parsed.trigger) return "unknown";
+  return "written";
+}
+
+/** How many times one Gemini request is sent before it counts as failed. */
+export const GEMINI_ATTEMPTS = 3;
+
+/** A connection error (no status), a rate limit or a 5xx is worth another try; other 4xx are not. */
+export function isRetryableGeminiFailure(status: number | null): boolean {
+  return status === null || status === 429 || status >= 500;
+}
+
+/** Wait before attempt number `attempt` (2 or 3): 1.5s, then 4.5s. */
+export function geminiRetryDelayMs(attempt: number): number {
+  return attempt <= 1 ? 0 : 1500 * 3 ** (attempt - 2);
+}
+
 /** True when the search step reports at least one non-empty web search query. */
 export function hasWebSearch(webSearchQueries: unknown): boolean {
   return Array.isArray(webSearchQueries) &&

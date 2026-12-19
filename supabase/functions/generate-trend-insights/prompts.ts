@@ -1,4 +1,5 @@
-// Prompts and answer schema of the two Gemini steps in generate-trend-insights.
+// Prompts and answer schema of the Gemini steps in generate-trend-insights:
+// the video-context step, then for topics it cannot explain the search step and its formatting step.
 
 export interface PromptTopic { topic: string; platform: string; country_code: string }
 
@@ -18,12 +19,35 @@ const platformName = (e: PromptTopic) => PLATFORM_NAMES[e.platform] ?? e.platfor
 const countryName = (e: PromptTopic) => (e.country_code === "TR" ? "Turkey" : "the United States");
 const topicLabel = (e: PromptTopic) => (e.platform === "youtube" ? `"${e.topic}"` : `#${e.topic}`);
 
-/** Step A: short plain question, answered with Google Search. No captions, no JSON. */
+/** Context step: explain the topic from its own stored videos. No tools, structured answer. */
+export function buildContextPrompt(e: PromptTopic, context: string[], monthYear: string): string {
+  return `Topic: ${topicLabel(e)} (context only: seen on the trending list of ${platformName(e)} in ${countryName(e)}, ${monthYear}).
+
+${e.platform === "youtube" ? "Titles and descriptions" : "Captions"} of ${context.length} popular videos for this topic:
+${context.map((c, i) => `${i + 1}. ${c}`).join("\n")}
+
+Explain why this topic is trending, from this context.
+
+Rules:
+- status=explained when the videos show what the topic is about: a named event, release, person, show, game, product, song, challenge or meme, or one clear subject most of the videos share.
+- status=unknown ONLY if the context really does not explain the topic: the videos are unrelated to each other, or they carry only hashtags and filler with no recognisable subject.
+- Use ONLY what the context says. Do not add dates, events or facts that are not in it, and do not guess from the topic name alone.
+- trigger: what the videos are about, in a few words, or an empty string when status=unknown.
+- reason_en: 1-2 neutral, factual English sentences. Say what the videos are actually about; never write filler such as "users share content about it" or "creators use the hashtag". The same text is shown on every platform and in every country, so do NOT mention a platform or a country unless that is the subject itself.
+- The sentence must start with the topic name, written as a plain name without "#" or quotation marks (e.g. "Don Toliver is trending because..."). Never write "The topic" or "The hashtag".
+- Keep proper names from the context (programs, products, events) exactly as written.
+- confidence: high when most videos agree on the subject, medium when some do, low when you are guessing.
+- When status=unknown, set trigger and reason_en to empty strings and confidence to "low".
+
+Answer only with a JSON object: {"status": "explained" | "unknown", "trigger": string, "reason_en": string, "confidence": "high" | "medium" | "low"}`;
+}
+
+/** Search step A: short plain question, answered with Google Search. No captions, no JSON. */
 export function buildSearchPrompt(e: PromptTopic, monthYear: string): string {
   return `Why is ${topicLabel(e)} trending on ${platformName(e)} in ${countryName(e)} right now (${monthYear})? Answer in 2 sentences.`;
 }
 
-/** Step B: turn step A's answer into the structured text. No tools. */
+/** Search step B: turn step A's answer into the structured text. No tools. */
 export function buildFormatPrompt(e: PromptTopic, searchAnswer: string, urls: string[], captions: string[]): string {
   const captionBlock = captions.length
     ? captions.map((c, i) => `${i + 1}. ${c}`).join("\n")

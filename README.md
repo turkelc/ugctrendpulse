@@ -30,9 +30,12 @@ its bot). I designed the data pipeline, the scheduling and the AI analysis, and 
 2. **Clean and combine.** Aggregation functions merge the raw rows, remove duplicates and map each
    platform's trends to a shared topic list (`platform_trends`). Topics that arrive with only a default
    category are sorted into one of the shared categories by Gemini, many topics per request
-   (`topic_categories`).
-3. **Explain.** `generate-trend-insights` asks Gemini (with web search) about each topic and stores a short explanation of why
-   it is trending and how to use it (`topic_insights`). `propagate-trend-insights` copies those insights
+   (`topic_categories`). Each topic also gets its related hashtags: the tags that appear in at least
+   two of its own stored videos (`platform_trends.related_tags`). Video covers and creator pictures are
+   copied to storage, because the platforms' own image links expire.
+3. **Explain.** `generate-trend-insights` first asks Gemini to explain each topic from the captions, titles and
+   descriptions of its stored videos; topics the videos cannot explain get a second request with web search
+   (at most 30 per run). It stores a short explanation of why the topic is trending (`topic_insights`). `propagate-trend-insights` copies those insights
    to the related platform rows.
 4. **Show.** The React app reads the tables through the Supabase client: trend lists by platform and
    country, topic detail pages, TV-series and music trend pages, and a blog.

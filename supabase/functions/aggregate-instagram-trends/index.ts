@@ -3,6 +3,7 @@ import { requireCronSecret } from "../_shared/cron-auth.ts";
 import { isStoredThumb } from "../_shared/thumbnails.ts";
 import { inReelWindow } from "../_shared/reel-window.ts";
 import { growthRatio, MIN_GROWTH } from "../_shared/instagram-growth.ts";
+import { computeRelatedTags } from "../_shared/related-tags.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 
 const corsHeaders = {
@@ -274,7 +275,7 @@ async function aggregateForPeriod(supabase: any, period: number) {
     likes: number;
     comments: number;
     catCounts: Record<string, number>;
-    reels: Map<string, { reel_id: string; video_url: string | null; username: string | null; engagement: number; thumb: string }>;
+    reels: Map<string, { reel_id: string; video_url: string | null; username: string | null; engagement: number; thumb: string; tags: string[] }>;
     usernames: Set<string>;
   };
   const byLang: Record<string, Map<string, Stat>> = { US: new Map(), TR: new Map() };
@@ -313,6 +314,7 @@ async function aggregateForPeriod(supabase: any, period: number) {
         engagement: likes + comments,
         // Only thumbnails already saved in our storage count (set at scrape time).
         thumb: isStoredThumb(r.thumbnail_url) ? r.thumbnail_url : "",
+        tags,
       });
     }
   }
@@ -409,7 +411,9 @@ async function aggregateForPeriod(supabase: any, period: number) {
         });
       }
       const sourceUrl = relatedVideos[0]?.url ?? null;
-      entries.push({ tag, reelCount, likes: s.likes, comments: s.comments, score, category: topCat, relatedVideos, sourceUrl });
+      // Related hashtags: tags that share at least 2 of this topic's own reels.
+      const relatedTags = computeRelatedTags(tag, [...s.reels.values()].map((rl) => ({ id: rl.reel_id, tags: rl.tags })));
+      entries.push({ tag, reelCount, likes: s.likes, comments: s.comments, score, category: topCat, relatedVideos, relatedTags, sourceUrl });
     }
     entries.sort((a, b) => b.score - a.score);
     entries.forEach((e, idx) => {
@@ -426,6 +430,7 @@ async function aggregateForPeriod(supabase: any, period: number) {
         engagement_count: e.comments,
         is_new: !hasPrev[country] || !prevTopics[country].has(e.tag),
         related_videos: e.relatedVideos,
+        related_tags: e.relatedTags.length > 0 ? e.relatedTags : null,
         source_url: e.sourceUrl,
       });
     });

@@ -5,7 +5,8 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { requireCronSecret } from "../_shared/cron-auth.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { createLimiter, saveThumbnail } from "../_shared/thumbnails.ts";
+import { createLimiter, isStoredThumb, saveThumbnail } from "../_shared/thumbnails.ts";
+import { extractHashtags, normalizeHashtag } from "../_shared/related-tags.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -22,6 +23,29 @@ const MAX_CHUNK = 25; // 25 hashtags x 3 results = 75 results, about $0.23
 const RUN_BUDGET_MS = 110_000;
 const PERIODS = [7, 14, 30, 90, 120];
 
+const DESC_CHARS = 300;
+const MAX_TAGS_PER_VIDEO = 30;
+
+// Cut by whole characters: cutting an emoji in half makes the row unsaveable.
+const videoText = (video: any) => [...String(video?.text || video?.desc || "")].slice(0, DESC_CHARS).join("");
+
+/** Hashtags of one scraped video: the actor's own list plus the ones written in the caption. */
+function videoHashtags(video: any): string[] {
+  const out = new Set<string>();
+  if (Array.isArray(video?.hashtags)) {
+    for (const h of video.hashtags) {
+      const t = normalizeHashtag(typeof h === "string" ? h : h?.name || h?.title || "");
+      if (t) out.add(t);
+    }
+  }
+  for (const t of extractHashtags(video?.text || video?.desc || "")) out.add(t);
+  return [...out].slice(0, MAX_TAGS_PER_VIDEO);
+}
+
+const videoCoverUrl = (video: any): string =>
+  video?.videoMeta?.coverUrl || video?.videoMeta?.originalCoverUrl || video?.covers?.default ||
+  video?.covers?.origin || video?.cover || video?.video?.cover || video?.dynamicCover || video?.thumbnail || "";
+
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
@@ -34,6 +58,93 @@ async function apify(path: string, token: string, init?: RequestInit): Promise<a
     throw new Error(`Apify error ${res.status}: ${text.slice(0, 300)}`);
   }
   return res.json();
+}
+
+/**
+ * Fills in what older saved videos lack (full caption, hashtags, a missing
+ * cover) from the datasets of earlier Apify runs. Starts no Apify run, so it
+ * costs nothing; videos whose dataset is gone stay as they are.
+ */
+async function rehydrate(supabase: any, token: string, fetchDate: string, maxRuns: number) {
+  const started = Date.now();
+  const runs = (await apify(`acts/${ACTOR}/runs?desc=1&limit=${Math.min(200, Math.max(1, maxRuns))}`, token)).data?.items ?? [];
+  const byId = new Map<string, { desc: string; hashtags: string[]; cover: string }>();
+  let datasetsRead = 0, datasetsFailed = 0;
+  const limitRuns = createLimiter(6);
+  await Promise.all(runs.map((r: any) => limitRuns(async () => {
+    if (!r?.defaultDatasetId || Date.now() - started > 60_000) return;
+    try {
+      const items = await apify(`datasets/${r.defaultDatasetId}/items?clean=1&fields=id,text,hashtags,videoMeta,webVideoUrl`, token);
+      datasetsRead++;
+      for (const it of Array.isArray(items) ? items : []) {
+        const id = String(it?.id || (it?.webVideoUrl || "").split("/").pop() || "");
+        if (!id || byId.has(id)) continue; // runs are newest first
+        byId.set(id, { desc: videoText(it), hashtags: videoHashtags(it), cover: videoCoverUrl(it) });
+      }
+    } catch {
+      datasetsFailed++;
+    }
+  })));
+
+  const rows: { id: string; top_videos: any[] }[] = [];
+  for (const period of PERIODS) {
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await supabase
+        .from("tiktok_trends").select("id, top_videos")
+        .eq("period", period).eq("fetch_date", fetchDate).not("top_videos", "is", null)
+        .order("id", { ascending: true }).range(from, from + 999);
+      if (error) throw new Error(`DB error (rehydrate rows p${period}): ${error.message}`);
+      rows.push(...(data ?? []));
+      if (!data || data.length < 1000) break;
+    }
+  }
+
+  const stats = { videos: 0, matched: 0, hashtags_added: 0, covers_missing: 0, covers_saved: 0, covers_failed: 0, rows_updated: 0, update_errors: 0 };
+  const coverCache = new Map<string, Promise<string>>();
+  const saveCover = (id: string, src: string) => {
+    if (!coverCache.has(id)) {
+      coverCache.set(id, saveThumbnail(supabase, "tiktok", id, src).then((res) => {
+        if (res.url) stats.covers_saved++; else stats.covers_failed++;
+        return res.url ?? "";
+      }));
+    }
+    return coverCache.get(id)!;
+  };
+  const limit = createLimiter(8);
+  await Promise.all(rows.map((row) => limit(async () => {
+    if (!Array.isArray(row.top_videos) || row.top_videos.length === 0 || Date.now() - started > 125_000) return;
+    let changed = false;
+    const next: any[] = [];
+    for (const v of row.top_videos) {
+      stats.videos++;
+      const id = String(v?.id || "");
+      const src = byId.get(id);
+      const out = { ...v };
+      if (src) {
+        stats.matched++;
+        if (!Array.isArray(v.hashtags)) { out.hashtags = src.hashtags; stats.hashtags_added++; changed = true; }
+        if (src.desc.length > String(v.desc ?? "").length) { out.desc = src.desc; changed = true; }
+      } else if (!Array.isArray(v.hashtags)) {
+        // No dataset left: keep what the saved (shortened) caption still shows.
+        out.hashtags = extractHashtags(v.desc);
+        changed = true;
+      }
+      if (!isStoredThumb(v.cover)) {
+        stats.covers_missing++;
+        const url = /^\d+$/.test(id) ? await saveCover(id, src?.cover ?? "") : "";
+        if (url) { out.cover = url; changed = true; }
+      }
+      next.push(out);
+    }
+    if (!changed) return;
+    const { error } = await supabase.from("tiktok_trends").update({ top_videos: next }).eq("id", row.id);
+    if (error) { stats.update_errors++; console.error(`rehydrate update failed for ${row.id}: ${error.message}`); }
+    else stats.rows_updated++;
+  })));
+
+  const summary = { success: true, mode: "rehydrate", fetch_date: fetchDate, runs: runs.length, datasets_read: datasetsRead, datasets_failed: datasetsFailed, dataset_videos: byId.size, rows: rows.length, ...stats, seconds: Math.round((Date.now() - started) / 1000) };
+  console.log("rehydrate done", JSON.stringify(summary));
+  return summary;
 }
 
 serve(async (req) => {
@@ -62,6 +173,8 @@ serve(async (req) => {
       fetchDate = latest?.[0]?.fetch_date;
     }
     if (!fetchDate) return json({ success: true, message: "no tiktok rows", remaining: 0 });
+
+    if (body.rehydrate === true) return json(await rehydrate(supabase, APIFY_TOKEN, fetchDate, Number(body.runs) || 60));
 
     // Every row of that date (both countries, all periods) still without videos.
     const rows: { id: string; hashtag: string; rank: number | null }[] = [];
@@ -189,12 +302,10 @@ serve(async (req) => {
         list.push({
           id,
           url: video.webVideoUrl || video.url || "",
-          // Cut by whole characters: cutting an emoji in half makes the row unsaveable.
-          desc: [...String(video.text || video.desc || "")].slice(0, 100).join(""),
+          desc: videoText(video),
+          hashtags: videoHashtags(video),
           cover: "",
-          _cover:
-            video.videoMeta?.coverUrl || video.videoMeta?.originalCoverUrl || video.covers?.default ||
-            video.covers?.origin || video.cover || video.video?.cover || video.dynamicCover || video.thumbnail || "",
+          _cover: videoCoverUrl(video),
           author: video.authorMeta?.name || video.author?.uniqueId || video.authorName || "",
           plays: video.playCount || video.plays || 0,
           likes: video.diggCount || video.likes || 0,

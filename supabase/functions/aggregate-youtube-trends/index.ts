@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { requireCronSecret } from "../_shared/cron-auth.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { computeRelatedTags, extractHashtags, normalizePhraseTag, tagKey } from "../_shared/related-tags.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -248,6 +249,26 @@ function hasTurkishChars(text: string): boolean {
   return TR_SPECIFIC_CHARS.test(text);
 }
 
+/**
+ * What a video is tagged with, for related hashtags: its own tags plus the
+ * hashtags written in its title and description, never the channel's name.
+ */
+function videoRelatedTags(v: any): string[] {
+  const channel = tagKey(v.channel_title || "");
+  const out = new Map<string, string>();
+  const add = (t: string | null) => {
+    if (!t) return;
+    const k = tagKey(t);
+    if (!k || out.has(k)) return;
+    // The channel's own name, also as part of a longer tag ("alisha marie" on "Alisha Marie Vlogs").
+    if (k === channel || (channel.length >= 5 && k.length >= 5 && (k.startsWith(channel) || channel.startsWith(k)))) return;
+    out.set(k, t);
+  };
+  if (Array.isArray(v.tags)) for (const t of v.tags) add(normalizePhraseTag(t));
+  for (const t of extractHashtags(`${v.title || ""} ${v.description || ""}`)) add(t);
+  return [...out.values()].slice(0, 40);
+}
+
 function extractNgramsFromVideo(item: any, includeDescription = false, countryCode?: string): string[] {
   const hasTags = item.tags && Array.isArray(item.tags) && item.tags.length > 0;
 
@@ -308,7 +329,7 @@ serve(async (req) => {
 
     console.log(`=== AGGREGATE YOUTUBE TRENDS for ${targetDate} period=${period} countries=${targetCountries.join(',')} ===`);
 
-    const LITE_COLS = "video_id, title, tags, view_count, like_count, comment_count, thumbnail_url, channel_title, channel_id, category_id, published_at, fetch_date";
+    const LITE_COLS = "video_id, title, description, tags, view_count, like_count, comment_count, thumbnail_url, channel_title, channel_id, category_id, published_at, fetch_date";
 
     const sinceDate = new Date(targetDate);
     sinceDate.setDate(sinceDate.getDate() - period);
@@ -394,6 +415,21 @@ serve(async (req) => {
         const kwChannels: Map<string, Set<string>> = new Map();
         const kwVideos: Map<string, {id:string,title:string,thumb:string,ch:string,chId:string,cat:string,pub:string|null,vc:number}[]> = new Map();
         // Track how often each unigram appears capitalized (proper noun detection)
+        // Every video of a keyword (ids only) and each video's tags, for related hashtags.
+        const kwVideoIds: Map<string, string[]> = new Map();
+        const vidTags: Map<string, string[]> = new Map();
+        const videoById = new Map<string, any>(videos.map((v: any) => [v.video_id, v]));
+        // Tags are worked out only for videos of the topics that make the list (CPU time is limited).
+        const tagsOf = (id: string): string[] => {
+          let t = vidTags.get(id);
+          if (!t) {
+            const v = videoById.get(id);
+            t = v ? videoRelatedTags(v) : [];
+            vidTags.set(id, t);
+          }
+          return t;
+        };
+        const RELATED_TAG_VIDEOS = 60; // most-viewed videos of a topic used for its related hashtags
         const kwCapCount: Map<string, number> = new Map();
         const kwTotalCount: Map<string, number> = new Map();
 
@@ -415,6 +451,8 @@ serve(async (req) => {
             if (!kwChannels.has(kw)) kwChannels.set(kw, new Set());
             const channelKey = chId || ch.toLowerCase();
             if (channelKey) kwChannels.get(kw)!.add(channelKey);
+            if (!kwVideoIds.has(kw)) kwVideoIds.set(kw, []);
+            kwVideoIds.get(kw)!.push(v.video_id);
             if (!kwVideos.has(kw)) kwVideos.set(kw, []);
             const arr = kwVideos.get(kw)!;
             if (arr.length < 10) arr.push(lite);
@@ -641,32 +679,13 @@ serve(async (req) => {
         const topicsToInsert = deduplicatedKws.slice(0, 200);
         topicSummary[country] = topicsToInsert.length;
 
-        // Compute co-occurrence related_tags for YouTube keywords
-        // kwVideos has keyword → video list; build video_id → keyword set
-        const vidToKws = new Map<string, Set<string>>();
-        const topicSet = new Set(topicsToInsert.map(([kw]) => kw));
-        for (const [kw] of topicsToInsert) {
-          const vids = kwVideos.get(kw) || [];
-          for (const v of vids) {
-            if (!vidToKws.has(v.id)) vidToKws.set(v.id, new Set());
-            vidToKws.get(v.id)!.add(kw);
-          }
-        }
+        // Related hashtags: tags and title/description hashtags shared by at
+        // least 2 of the topic's own videos.
         function getYtRelatedTags(keyword: string): string[] {
-          const vids = kwVideos.get(keyword) || [];
-          const coCount = new Map<string, number>();
-          for (const v of vids) {
-            const kws = vidToKws.get(v.id);
-            if (!kws) continue;
-            for (const other of kws) {
-              if (other === keyword) continue;
-              coCount.set(other, (coCount.get(other) || 0) + 1);
-            }
-          }
-          return [...coCount.entries()]
-            .sort((a, b) => b[1] - a[1])
-            .slice(0, 10)
-            .map(([tag]) => tag);
+          const ids = [...(kwVideoIds.get(keyword) || [])]
+            .sort((a, b) => (videoById.get(b)?.view_count || 0) - (videoById.get(a)?.view_count || 0))
+            .slice(0, RELATED_TAG_VIDEOS);
+          return computeRelatedTags(keyword, ids.map((id) => ({ id, tags: tagsOf(id) })));
         }
 
         const rows = topicsToInsert.map(([kw, count], idx) => {

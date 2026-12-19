@@ -1,16 +1,22 @@
 // supabase/functions/generate-trend-insights/index.ts
 // Daily writer of the "Why is this trending?" texts in topic_insights.
-// Picks topics on the live lists that have no text (or one older than 14 days)
-// and asks Gemini in two steps: A) a short plain question with Google Search,
-// B) a no-tools call that turns A's answer into the structured text. Only
-// answers whose step A really searched and whose step B is confident and names
-// a specific trigger are saved; texts newer than 14 days are never overwritten.
-// Any Gemini API error makes the run return 500.
+// Picks topics on the live lists that have no text (or one older than 14 days).
+// 1) Context step: Gemini explains the topic from the captions, titles and
+//    descriptions of up to 10 of its stored videos (no tools).
+// 2) Search step, only for topics step 1 could not explain and at most
+//    MAX_GROUNDED_PER_RUN times per run: A) a short plain question with Google
+//    Search, B) a no-tools call that turns A's answer into the structured text.
+// Texts newer than 14 days are never overwritten. A failed Gemini request is
+// retried (3 attempts); an error that survives makes the run return 500.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { requireCronSecret } from "../_shared/cron-auth.ts";
 import {
+  decideContextInsight,
   decideInsight,
+  GEMINI_ATTEMPTS,
+  geminiRetryDelayMs,
+  isRetryableGeminiFailure,
   extractSourceUrls,
   hasWebSearch,
   mayOverwriteInsight,
@@ -18,13 +24,15 @@ import {
   parseInsightJson,
   type InsightOutcome,
 } from "../_shared/insight-decision.ts";
-import { buildFormatPrompt, buildSearchPrompt, RESPONSE_SCHEMA } from "./prompts.ts";
+import { buildContextPrompt, buildFormatPrompt, buildSearchPrompt, RESPONSE_SCHEMA } from "./prompts.ts";
 
 const GEMINI_MODEL = "gemini-3.5-flash-lite";
 const MAX_TOPICS_PER_RUN = 40;
 const MAX_AGE_DAYS = 14;
 const RETRY_UNEXPLAINED_AFTER_DAYS = 7; // don't re-ask a topic Gemini couldn't explain every day
-const CONCURRENCY = 5;
+const MAX_GROUNDED_PER_RUN = 30; // Google Search calls per run
+const MAX_CONTEXT_VIDEOS = 10;
+const CONCURRENCY = 6;
 const START_DEADLINE_MS = 105_000; // stop starting new topics; the response limit is 150s
 const MAX_API_ERRORS = 3;
 const PLATFORMS = ["tiktok", "instagram", "youtube"] as const;
@@ -79,75 +87,106 @@ async function loadAll(supabase: any, table: string, columns: string): Promise<a
   return out;
 }
 
-const cleanCaption = (s: unknown) =>
-  [...String(s ?? "").replace(/\s+/g, " ").trim()].slice(0, 300).join("");
+const cleanText = (s: unknown, max = 400) =>
+  [...String(s ?? "").replace(/\s+/g, " ").trim()].slice(0, max).join("");
 
-async function collectCaptions(supabase: any, e: ListEntry): Promise<string[]> {
-  let raw: unknown[] = [];
+/** Captions, titles and descriptions of up to MAX_CONTEXT_VIDEOS stored videos of the topic. */
+async function collectContext(supabase: any, e: ListEntry): Promise<string[]> {
+  const raw: unknown[] = [];
   if (e.platform === "tiktok") {
     const { data } = await supabase.from("tiktok_trends").select("top_videos")
-      .eq("hashtag", e.topic).eq("country_code", e.country_code)
-      .not("top_videos", "is", null)
-      .order("fetch_date", { ascending: false }).limit(3);
-    raw = (data || []).flatMap((r: any) => (Array.isArray(r.top_videos) ? r.top_videos : []).map((v: any) => v?.desc));
+      .eq("hashtag", e.topic).not("top_videos", "is", null)
+      .order("fetch_date", { ascending: false }).limit(6);
+    const seen = new Set<string>();
+    for (const r of data || []) {
+      for (const v of Array.isArray(r.top_videos) ? r.top_videos : []) {
+        const id = String(v?.id || v?.url || "");
+        if (!id || seen.has(id)) continue;
+        seen.add(id);
+        const desc = String(v?.desc ?? "");
+        const lower = desc.toLowerCase();
+        const extraTags = (Array.isArray(v?.hashtags) ? v.hashtags : [])
+          .filter((h: unknown) => typeof h === "string" && !lower.includes(`#${h}`))
+          .map((h: string) => `#${h}`).join(" ");
+        raw.push(`${desc} ${extraTags}`);
+      }
+    }
   } else {
     const { data: row } = await supabase.from("platform_trends").select("related_videos")
       .eq("platform", e.platform).eq("country_code", e.country_code).eq("period", e.period)
       .eq("fetch_date", e.fetch_date).eq("topic", e.topic).limit(1).maybeSingle();
     const related: any[] = Array.isArray(row?.related_videos) ? row.related_videos : [];
     if (e.platform === "instagram") {
-      const reelIds = related.map((v) => v?.reel_id).filter(Boolean).slice(0, 10);
+      const reelIds = related.map((v) => v?.reel_id).filter(Boolean).slice(0, MAX_CONTEXT_VIDEOS);
       if (reelIds.length > 0) {
         const { data } = await supabase.from("instagram_reels_raw").select("caption_text")
           .in("reel_id", reelIds);
-        raw = (data || []).map((r: any) => r.caption_text);
+        raw.push(...(data || []).map((r: any) => r.caption_text));
       }
-      if (raw.filter(Boolean).length === 0) {
-        const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
+      if (raw.filter(Boolean).length < 3) {
+        const since = new Date(Date.now() - 14 * 86_400_000).toISOString();
         const { data } = await supabase.from("instagram_reels_raw").select("caption_text")
           .gte("scraped_at", since).eq("query_lang", e.country_code)
           .contains("hashtags", JSON.stringify([e.topic]))
-          .order("scraped_at", { ascending: false }).limit(5);
-        raw = (data || []).map((r: any) => r.caption_text);
+          .order("scraped_at", { ascending: false }).limit(MAX_CONTEXT_VIDEOS);
+        raw.push(...(data || []).map((r: any) => r.caption_text));
       }
     } else {
-      raw = related.map((v) => v?.title);
-      if (raw.filter(Boolean).length === 0) {
+      const ids = related.map((v) => v?.video_id).filter(Boolean).slice(0, MAX_CONTEXT_VIDEOS);
+      const byId = new Map<string, string>();
+      if (ids.length > 0) {
+        const { data } = await supabase.from("youtube_trends_raw").select("video_id, title, description")
+          .in("video_id", ids).order("fetch_date", { ascending: false }).limit(60);
+        for (const r of data || []) {
+          if (!byId.has(r.video_id)) byId.set(r.video_id, `${r.title ?? ""} — ${cleanText(r.description, 250)}`);
+        }
+      }
+      for (const v of related) raw.push(byId.get(v?.video_id) ?? v?.title);
+      if (raw.filter(Boolean).length < MAX_CONTEXT_VIDEOS) {
         const since = new Date(Date.now() - 14 * 86_400_000).toISOString().slice(0, 10);
-        const { data } = await supabase.from("youtube_trends_raw").select("title")
+        const { data } = await supabase.from("youtube_trends_raw").select("title, description")
           .eq("country_code", e.country_code).gte("fetch_date", since)
           .ilike("title", `%${escapeLike(e.topic)}%`)
           .order("fetch_date", { ascending: false }).limit(20);
-        raw = (data || []).map((r: any) => r.title);
+        raw.push(...(data || []).map((r: any) => `${r.title ?? ""} — ${cleanText(r.description, 250)}`));
       }
     }
   }
-  return [...new Set(raw.map(cleanCaption).filter(Boolean))].slice(0, 5);
+  return [...new Set(raw.map((t) => cleanText(t)).filter((t) => t.replace(/[—\s]/g, "").length > 0))]
+    .slice(0, MAX_CONTEXT_VIDEOS);
 }
 
-/** One generateContent call; returns the first candidate (or null). Throws GeminiApiError on API failure. */
-async function callGemini(apiKey: string, payload: Record<string, unknown>): Promise<any> {
+/**
+ * One generateContent call; returns the first candidate (or null). Connection
+ * errors, rate limits and 5xx are retried with a growing wait; throws
+ * GeminiApiError when every attempt failed or the API rejects the request.
+ */
+async function callGemini(apiKey: string, payload: Record<string, unknown>, giveUpAt: number): Promise<any> {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
   const body = JSON.stringify(payload);
   let lastErr = "";
-  for (let attempt = 0; attempt < 2; attempt++) {
-    if (attempt > 0) await new Promise((r) => setTimeout(r, 2000));
+  for (let attempt = 1; attempt <= GEMINI_ATTEMPTS; attempt++) {
+    if (attempt > 1) {
+      if (Date.now() > giveUpAt) { lastErr += " (no time left for another try)"; break; }
+      console.warn(`Gemini retry ${attempt}/${GEMINI_ATTEMPTS} after: ${lastErr.slice(0, 200)}`);
+      await new Promise((r) => setTimeout(r, geminiRetryDelayMs(attempt)));
+    }
     let resp: Response;
     try {
       resp = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
         body,
-        signal: AbortSignal.timeout(40_000),
+        signal: AbortSignal.timeout(30_000),
       });
     } catch (err) {
       lastErr = `request failed: ${(err as Error).message}`;
-      continue;
+      continue; // connection error or timeout: retryable
     }
     const raw = await resp.text();
     if (!resp.ok) {
       lastErr = `HTTP ${resp.status}: ${raw.slice(0, 500)}`;
-      if (resp.status === 429 || resp.status >= 500) continue; // transient: one more try
+      if (isRetryableGeminiFailure(resp.status)) continue;
       break;
     }
     try { return JSON.parse(raw)?.candidates?.[0] ?? null; } catch { return null; }
@@ -160,11 +199,11 @@ const candidateText = (cand: any): string =>
     .filter((p: any) => typeof p?.text === "string" && !p.thought)
     .map((p: any) => p.text).join("").trim();
 
-async function searchStep(apiKey: string, prompt: string): Promise<{ text: string; queries: unknown; urls: string[] }> {
+async function searchStep(apiKey: string, prompt: string, giveUpAt: number): Promise<{ text: string; queries: unknown; urls: string[] }> {
   const cand = await callGemini(apiKey, {
     contents: [{ role: "user", parts: [{ text: prompt }] }],
     tools: [{ google_search: {} }],
-  });
+  }, giveUpAt);
   return {
     text: candidateText(cand),
     queries: cand?.groundingMetadata?.webSearchQueries,
@@ -172,11 +211,11 @@ async function searchStep(apiKey: string, prompt: string): Promise<{ text: strin
   };
 }
 
-async function formatStep(apiKey: string, prompt: string): Promise<string> {
+async function formatStep(apiKey: string, prompt: string, giveUpAt: number): Promise<string> {
   const cand = await callGemini(apiKey, {
     contents: [{ role: "user", parts: [{ text: prompt }] }],
     generationConfig: { responseMimeType: "application/json", responseJsonSchema: RESPONSE_SCHEMA },
-  });
+  }, giveUpAt);
   return candidateText(cand);
 }
 
@@ -230,7 +269,12 @@ Deno.serve(async (req) => {
   if (unauthorized) return unauthorized;
 
   const started = Date.now();
-  const counts = { written: 0, unknown: 0, no_search: 0, parse_fail: 0, api_errors: 0, rows_written: 0 };
+  const giveUpAt = started + START_DEADLINE_MS + 20_000; // no Gemini retry starts after this
+  const counts = {
+    written: 0, written_from_videos: 0, written_from_search: 0,
+    unknown: 0, no_search: 0, parse_fail: 0, search_cap_reached: 0,
+    grounded_calls: 0, api_errors: 0, rows_written: 0,
+  };
   try {
     const apiKey = Deno.env.get("GEMINI_API_KEY");
     if (!apiKey) throw new Error("GEMINI_API_KEY not configured");
@@ -240,10 +284,14 @@ Deno.serve(async (req) => {
     const monthYear = new Date().toLocaleString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
 
     let limit = MAX_TOPICS_PER_RUN;
+    let retryUnknown = false; // a hand run may re-ask topics marked "unknown" within the last week
+    let onlyUnknown = false; // ...or re-ask only those
     try {
       const body = await req.json();
       const n = Number(body?.limit);
       if (Number.isInteger(n) && n >= 1 && n <= MAX_TOPICS_PER_RUN) limit = n;
+      onlyUnknown = body?.only_unknown === true;
+      retryUnknown = onlyUnknown || body?.retry_unknown === true;
     } catch { /* no body */ }
 
     const [entries, insightRows, attemptRows] = await Promise.all([
@@ -260,7 +308,7 @@ Deno.serve(async (req) => {
       if (!cur || r.date > cur) latestInsight.set(k, r.date);
     }
     const recentlyUnexplained = new Set<string>(
-      attemptRows
+      (retryUnknown ? [] : attemptRows)
         .filter((a: any) => a.outcome !== "written" &&
           !needsInsight(a.attempted_on, today, RETRY_UNEXPLAINED_AFTER_DAYS - 1))
         .map((a: any) => a.topic_key),
@@ -278,15 +326,19 @@ Deno.serve(async (req) => {
     }
 
     const needing = [...byKey.values()].filter((c) => needsInsight(latestInsight.get(c.key), today, MAX_AGE_DAYS));
+    const markedUnknown = new Set<string>(
+      attemptRows.filter((a: any) => a.outcome !== "written").map((a: any) => a.topic_key),
+    );
     const eligible = needing
-      .filter((c) => !recentlyUnexplained.has(c.key))
+      .filter((c) => (onlyUnknown ? markedUnknown.has(c.key) : !recentlyUnexplained.has(c.key)))
       .sort((a, b) => a.primary.rank - b.primary.rank || a.primary.period - b.primary.period || a.key.localeCompare(b.key));
     const batch = eligible.slice(0, limit);
     console.log(`topics on live lists=${byKey.size} needing a text=${needing.length} eligible=${eligible.length} this run=${batch.length}`);
 
     const apiErrors: string[] = [];
-    const samples: Array<{ topic: string; platform: string; country_code: string; reason_en: string; source_urls: string[] }> = [];
+    const samples: Array<{ topic: string; platform: string; country_code: string; from: string; reason_en: string; source_urls: string[] }> = [];
     const attempts: Array<{ topic_key: string; attempted_on: string; outcome: string }> = [];
+    const writtenKeys: string[] = [];
     let notStarted = 0;
     let processed = 0;
     let next = 0;
@@ -296,35 +348,58 @@ Deno.serve(async (req) => {
         const c = batch[next++];
         if (apiErrors.length >= MAX_API_ERRORS || Date.now() - started > START_DEADLINE_MS) { notStarted++; continue; }
         try {
-          // Step A: search. Without a reported web search nothing else is asked.
-          const search = await searchStep(apiKey, buildSearchPrompt(c.primary, monthYear));
+          type Outcome = InsightOutcome | "search_cap_reached";
+          let outcome: Outcome = "unknown";
           let parsed = null as ReturnType<typeof parseInsightJson>;
-          let captionCount = 0;
-          if (hasWebSearch(search.queries)) {
-            if (!search.text) {
-              parsed = { status: "unknown", trigger: "", reason_en: "", confidence: "low" };
+          let urls: string[] = [];
+          let from: "videos" | "search" = "videos";
+
+          // Step 1: explain the topic from its own stored videos.
+          const context = await collectContext(supabase, c.primary);
+          if (context.length > 0) {
+            const prompt = buildContextPrompt(c.primary, context, monthYear);
+            parsed = parseInsightJson(await formatStep(apiKey, prompt, giveUpAt));
+            if (!parsed) parsed = parseInsightJson(await formatStep(apiKey, prompt, giveUpAt)); // one retry on unparseable output
+            outcome = decideContextInsight(parsed);
+          }
+
+          // Step 2: only what the videos could not explain is searched on the web.
+          if (outcome !== "written") {
+            if (counts.grounded_calls >= MAX_GROUNDED_PER_RUN) {
+              outcome = "search_cap_reached";
             } else {
-              // Step B: format, using only step A's answer plus captions as a cross-check.
-              const captions = await collectCaptions(supabase, c.primary);
-              captionCount = captions.length;
-              const prompt = buildFormatPrompt(c.primary, search.text, search.urls, captions);
-              parsed = parseInsightJson(await formatStep(apiKey, prompt));
-              if (!parsed) parsed = parseInsightJson(await formatStep(apiKey, prompt)); // one retry on unparseable output
+              counts.grounded_calls++;
+              from = "search";
+              parsed = null;
+              const search = await searchStep(apiKey, buildSearchPrompt(c.primary, monthYear), giveUpAt);
+              urls = search.urls;
+              if (hasWebSearch(search.queries)) {
+                if (!search.text) {
+                  parsed = { status: "unknown", trigger: "", reason_en: "", confidence: "low" };
+                } else {
+                  const prompt = buildFormatPrompt(c.primary, search.text, search.urls, context.slice(0, 5));
+                  parsed = parseInsightJson(await formatStep(apiKey, prompt, giveUpAt));
+                  if (!parsed) parsed = parseInsightJson(await formatStep(apiKey, prompt, giveUpAt));
+                }
+              }
+              outcome = decideInsight(parsed, search.queries);
             }
           }
-          const outcome: InsightOutcome = decideInsight(parsed, search.queries);
+
           if (outcome === "written" && parsed) {
-            counts.rows_written += await writeInsight(supabase, c, parsed.reason_en, search.urls, today);
-            samples.push({ topic: c.primary.topic, platform: c.primary.platform, country_code: c.primary.country_code, reason_en: parsed.reason_en, source_urls: search.urls });
+            counts.rows_written += await writeInsight(supabase, c, parsed.reason_en, urls, today);
+            counts[from === "videos" ? "written_from_videos" : "written_from_search"]++;
+            writtenKeys.push(c.key);
+            samples.push({ topic: c.primary.topic, platform: c.primary.platform, country_code: c.primary.country_code, from, reason_en: parsed.reason_en, source_urls: urls });
           }
           counts[outcome]++;
           processed++;
-          // Only "couldn't explain it" outcomes rest for a week. no_search means the
-          // model skipped the web search this time, so the topic stays eligible.
+          // Only "couldn't explain it" outcomes rest for a week. no_search (the model
+          // skipped the web search) and search_cap_reached keep the topic eligible.
           if (outcome === "unknown" || outcome === "parse_fail") {
             attempts.push({ topic_key: c.key, attempted_on: today, outcome });
           }
-          console.log(`${outcome}: ${c.primary.platform}/${c.primary.country_code} ${c.primary.topic} (captions=${captionCount} sources=${search.urls.length})`);
+          console.log(`${outcome}${outcome === "written" ? ` (${from})` : ""}: ${c.primary.platform}/${c.primary.country_code} ${c.primary.topic} (videos=${context.length} sources=${urls.length})`);
         } catch (err) {
           if (err instanceof GeminiApiError) {
             counts.api_errors++;
@@ -343,6 +418,12 @@ Deno.serve(async (req) => {
       if (error) console.error(`Saving attempts failed: ${error.message}`);
     }
 
+    // A topic that now has a text is no longer "unknown".
+    if (writtenKeys.length > 0) {
+      const { error } = await supabase.from("topic_insight_attempts").delete().in("topic_key", writtenKeys);
+      if (error) console.error(`Clearing old attempts failed: ${error.message}`);
+    }
+
     const summary = {
       ...counts,
       attempted: processed,
@@ -350,7 +431,7 @@ Deno.serve(async (req) => {
       still_waiting: Math.max(0, eligible.length - counts.written - counts.unknown - counts.parse_fail),
       model: GEMINI_MODEL,
       seconds: Math.round((Date.now() - started) / 1000),
-      samples: samples.slice(0, 10),
+      samples: samples.slice(0, 40),
     };
     console.log("generate-trend-insights done", JSON.stringify({ ...summary, samples: undefined }));
 

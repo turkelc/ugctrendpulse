@@ -7,6 +7,8 @@ import {
   newCategoryState,
   resolveTopicCategories,
 } from "../_shared/category-classifier.ts";
+import { computeRelatedTags, extractHashtags } from "../_shared/related-tags.ts";
+import { createLimiter, isStoredThumb, saveThumbnail } from "../_shared/thumbnails.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -45,6 +47,55 @@ async function applyAiCategories(
   }
 }
 
+/** Related hashtags: tags that appear in at least 2 of the hashtag's own saved videos. */
+function buildRelatedTags(row: any): string[] | null {
+  const vids = Array.isArray(row.top_videos) ? row.top_videos : [];
+  const tags = computeRelatedTags(
+    row.hashtag,
+    vids.map((v: any, i: number) => ({
+      id: String(v?.id || v?.url || i),
+      tags: [...(Array.isArray(v?.hashtags) ? v.hashtags : []), ...extractHashtags(v?.desc)],
+    })),
+  );
+  return tags.length > 0 ? tags : null;
+}
+
+/**
+ * Creator pictures (shown when a hashtag has no videos) are signed TikTok links
+ * that expire, so they are copied to storage; a picture that cannot be saved is
+ * left empty and the card shows its placeholder.
+ */
+async function storeCreatorPictures(supabase: any, rows: any[], cache: Map<string, Promise<string>>, stats: Record<string, number>) {
+  const limit = createLimiter(8);
+  const jobs: Promise<void>[] = [];
+  for (const row of rows) {
+    for (const v of Array.isArray(row.related_videos) ? row.related_videos : []) {
+      if (v.video_id) continue; // a real video: its cover was saved at scrape time
+      const src = v.avatar || v.thumbnail_url || "";
+      if (!src || isStoredThumb(src)) continue;
+      const handle = String(v.profileUrl || v.url || "").match(/@([^\/?#]+)/)?.[1] || v.nickName || "";
+      const id = handle.toLowerCase().replace(/[^a-z0-9_-]/g, "_").slice(0, 60);
+      jobs.push((async () => {
+        let url = "";
+        if (id.replace(/_/g, "")) {
+          if (!cache.has(id)) {
+            cache.set(id, limit(async () => {
+              const res = await saveThumbnail(supabase, "tiktok-creators", id, src);
+              stats[res.status] = (stats[res.status] || 0) + 1;
+              if (!res.url && (stats.failed || 0) <= 5) console.error(`creator picture not saved (@${id}): ${res.reason}`);
+              return res.url ?? "";
+            }));
+          }
+          url = await cache.get(id)!;
+        }
+        v.avatar = url;
+        v.thumbnail_url = url;
+      })());
+    }
+  }
+  await Promise.all(jobs);
+}
+
 function buildRelatedVideos(row: any): any[] | null {
   const topVideos = row.top_videos;
   if (Array.isArray(topVideos) && topVideos.length > 0) {
@@ -67,12 +118,12 @@ function buildRelatedVideos(row: any): any[] | null {
       video_id: "",
       title: "",
       thumbnail_url: c.avatar || c.cover || "",
-      url: c.profileUrl || "",
+      url: c.profileUrl || c.tiktokUrl || "",
       channel_title: c.nickName || c.nickname || "",
-      channel_url: c.profileUrl || "",
+      channel_url: c.profileUrl || c.tiktokUrl || "",
       avatar: c.avatar || c.cover || "",
       nickName: c.nickName || c.nickname || "",
-      profileUrl: c.profileUrl || "",
+      profileUrl: c.profileUrl || c.tiktokUrl || "",
     }));
   }
 
@@ -94,6 +145,8 @@ serve(async (req) => {
 
     const results: Record<string, any> = {};
     const categoryState = newCategoryState();
+    const pictureCache = new Map<string, Promise<string>>();
+    const pictureStats: Record<string, number> = {};
 
     async function fetchTikTokRows(filters: Record<string, any>): Promise<any[]> {
       let all: any[] = [];
@@ -140,6 +193,7 @@ serve(async (req) => {
         period,
         trending_histogram: row.trending_histogram || null,
         related_videos: buildRelatedVideos(row),
+        related_tags: buildRelatedTags(row),
         source_url: row.tiktok_url || null,
         fetch_date: fetchDate,
       }));
@@ -153,6 +207,7 @@ serve(async (req) => {
         const platformRows = toPlatformRows(rows, 7, maxDate);
 
         await applyAiCategories(supabase, platformRows, categoryState);
+        await storeCreatorPictures(supabase, platformRows, pictureCache, pictureStats);
 
         await supabase.from("platform_trends").delete()
           .eq("platform", "tiktok").eq("period", 7).eq("fetch_date", maxDate);
@@ -177,6 +232,7 @@ serve(async (req) => {
         const platformRows = toPlatformRows(rows, 30, maxDate);
 
         await applyAiCategories(supabase, platformRows, categoryState);
+        await storeCreatorPictures(supabase, platformRows, pictureCache, pictureStats);
 
         await supabase.from("platform_trends").delete()
           .eq("platform", "tiktok").eq("period", 30).eq("fetch_date", maxDate);
@@ -271,6 +327,7 @@ serve(async (req) => {
               period: 14,
               trending_histogram: entry.trending_histogram || null,
               related_videos: buildRelatedVideos(entry),
+              related_tags: buildRelatedTags(entry),
               source_url: entry.tiktok_url || null,
               fetch_date: fetchDate,
             });
@@ -281,6 +338,7 @@ serve(async (req) => {
           .eq("platform", "tiktok").eq("period", 14).eq("fetch_date", fetchDate);
 
         await applyAiCategories(supabase, platformRows, categoryState);
+        await storeCreatorPictures(supabase, platformRows, pictureCache, pictureStats);
 
         let upserted = 0;
         for (let i = 0; i < platformRows.length; i += 50) {
@@ -294,8 +352,8 @@ serve(async (req) => {
       }
     }
 
-    console.log("tiktok-to-platform-trends categories", JSON.stringify(categoryState.stats));
-    return new Response(JSON.stringify({ success: true, results, categories: categoryState.stats }), {
+    console.log("tiktok-to-platform-trends categories", JSON.stringify(categoryState.stats), "creator pictures", JSON.stringify(pictureStats));
+    return new Response(JSON.stringify({ success: true, results, categories: categoryState.stats, creator_pictures: pictureStats }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (error) {

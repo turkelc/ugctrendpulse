@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  decideContextInsight,
   decideInsight,
   extractSourceUrls,
+  GEMINI_ATTEMPTS,
+  geminiRetryDelayMs,
+  isRetryableGeminiFailure,
   mayOverwriteInsight,
   needsInsight,
   parseInsightJson,
@@ -75,5 +79,38 @@ describe("which source links are stored", () => {
     ];
     expect(extractSourceUrls(chunks)).toEqual(["https://a.example/1", "https://b.example/2"]);
     expect(extractSourceUrls(undefined)).toEqual([]);
+  });
+});
+
+describe("reasons written from the topic's own videos", () => {
+  it("saves a confident explanation without a web search", () => {
+    expect(decideContextInsight(explained("high"))).toBe("written");
+    expect(decideContextInsight(explained("medium"))).toBe("written");
+  });
+
+  it("sends unknown, low-confidence and subject-less answers on to the search step", () => {
+    expect(decideContextInsight(explained("low"))).toBe("unknown");
+    expect(decideContextInsight(parseInsightJson('{"status":"unknown","trigger":"","reason_en":"","confidence":"low"}'))).toBe("unknown");
+    expect(decideContextInsight(parseInsightJson('{"status":"explained","trigger":"","reason_en":"People post about it.","confidence":"high"}'))).toBe("unknown");
+    expect(decideContextInsight(null)).toBe("parse_fail");
+  });
+});
+
+describe("retrying a failed Gemini request", () => {
+  it("retries connection errors, rate limits and 5xx, up to 3 attempts with growing waits", () => {
+    expect(GEMINI_ATTEMPTS).toBe(3);
+    expect(isRetryableGeminiFailure(null)).toBe(true); // connection error
+    expect(isRetryableGeminiFailure(500)).toBe(true);
+    expect(isRetryableGeminiFailure(503)).toBe(true);
+    expect(isRetryableGeminiFailure(429)).toBe(true);
+    expect(geminiRetryDelayMs(1)).toBe(0);
+    expect(geminiRetryDelayMs(2)).toBe(1500);
+    expect(geminiRetryDelayMs(3)).toBe(4500);
+  });
+
+  it("does not retry a request the API rejects", () => {
+    expect(isRetryableGeminiFailure(400)).toBe(false);
+    expect(isRetryableGeminiFailure(402)).toBe(false);
+    expect(isRetryableGeminiFailure(404)).toBe(false);
   });
 });

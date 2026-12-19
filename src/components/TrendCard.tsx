@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { TikTokPlayer } from "./TikTokPlayer";
+import { ThumbImage } from "./ThumbImage";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -118,10 +119,6 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
   const { t } = useI18n();
   const isMobile = useIsMobile();
   const [expanded, setExpanded] = useState(false);
-  // Thumbnails that failed to load; their tiles are removed instead of showing an empty box.
-  const [failedThumbs, setFailedThumbs] = useState<Set<string>>(new Set());
-  const markThumbFailed = (url: string) =>
-    setFailedThumbs((prev) => (prev.has(url) ? prev : new Set(prev).add(url)));
   const displayPlatform = ((trend as any).displayPlatform ?? trend.platform) as string;
   const viewPlatform = ((trend as any).viewPlatform ?? displayPlatform).toLowerCase();
   const viewUrlOverride = (trend as any).viewUrl as string | undefined;
@@ -142,7 +139,6 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
     return trend.relatedVideos
       .filter((video) => {
         const thumb = video.thumbnail_url || video.avatar || "";
-        if (thumb && failedThumbs.has(thumb)) return false;
         // Instagram tiles are only an image, so one without a thumbnail is dropped.
         if (isInstagram && !thumb) return false;
         // TikTok: accept real video URLs, or creator-fallback entries that at least have a thumbnail/avatar
@@ -337,13 +333,7 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
                         <div className="relative rounded-md overflow-hidden bg-secondary/40">
                           <AspectRatio ratio={9 / 16}>
                             {thumbUrl ? (
-                              <img
-                                src={thumbUrl}
-                                alt={video.title || trend.topic}
-                                className="w-full h-full object-cover"
-                                loading="lazy"
-                                onError={() => markThumbFailed(thumbUrl)}
-                              />
+                              <ThumbImage src={thumbUrl} alt={video.title || trend.topic} />
                             ) : (
                               <div className="flex h-full w-full items-center justify-center bg-secondary/40">
                                 <span className="text-xs font-semibold text-primary">{initial}</span>
@@ -391,13 +381,7 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
                       <AspectRatio ratio={displayPlatform === "tiktok" ? 9 / 16 : 1}>
                         {thumbUrl ? (
                           <>
-                            <img
-                              src={thumbUrl}
-                              alt={video.title || trend.topic}
-                              className="w-full h-full object-cover"
-                              loading="lazy"
-                              onError={() => markThumbFailed(thumbUrl)}
-                            />
+                            <ThumbImage src={thumbUrl} alt={video.title || trend.topic} />
                             <div
                               className="w-full h-full items-center justify-center bg-secondary/40"
                               style={{ display: "none" }}
@@ -452,13 +436,7 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
                               rel="noopener noreferrer"
                               className="block h-full w-full"
                             >
-                              <img
-                                src={thumbUrl}
-                                alt={video.title || authorName}
-                                className="w-full h-full object-cover"
-                                loading="lazy"
-                                onError={() => markThumbFailed(thumbUrl)}
-                              />
+                              <ThumbImage src={thumbUrl} alt={video.title || authorName} />
                               <div
                                 className="w-full h-full items-center justify-center bg-secondary/40"
                                 style={{ display: "none" }}
