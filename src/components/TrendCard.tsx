@@ -1,3 +1,4 @@
+import { cleanVideoPlatformUrl } from "@/lib/outboundVideoLinks";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { TikTokPlayer } from "./TikTokPlayer";
@@ -60,9 +61,9 @@ function getInitials(value: string): string {
 }
 
 function getTikTokCreatorUrl(profileUrl: string, nickName: string): string | null {
-  if (profileUrl) return profileUrl;
+  if (profileUrl) return cleanVideoPlatformUrl(profileUrl) ?? null;
   if (!nickName) return null;
-  const sanitized = nickName.replace(/[^a-zA-Z0-9]/g, "");
+  const sanitized = nickName.replace(/[^a-zA-Z0-9._]/g, "");
   return sanitized ? `https://www.tiktok.com/@${sanitized}` : null;
 }
 
@@ -324,10 +325,10 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
                     return (
                       <a
                         key={idx}
-                        href={video.url}
+                        href={cleanVideoPlatformUrl(video.url)}
                         target="_blank"
                         onClick={stop}
-                        rel="noopener noreferrer"
+                        rel="noopener noreferrer" referrerPolicy="no-referrer"
                         className="group/tt block min-w-0"
                       >
                         <div className="relative rounded-md overflow-hidden bg-secondary/40">
@@ -373,9 +374,9 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
                   return (
                     <a
                       key={idx}
-                      href={video.url}
+                      href={cleanVideoPlatformUrl(video.url)}
                       target="_blank" onClick={stop}
-                      rel="noopener noreferrer"
+                      rel="noopener noreferrer" referrerPolicy="no-referrer"
                       className="group/ig relative rounded-md overflow-hidden bg-secondary/30"
                     >
                       <AspectRatio ratio={displayPlatform === "tiktok" ? 9 / 16 : 1}>
@@ -431,9 +432,9 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
                             />
                           ) : thumbUrl ? (
                             <a
-                              href={video.url || topicUrl}
+                              href={cleanVideoPlatformUrl(video.url) || cleanVideoPlatformUrl(topicUrl)}
                               target="_blank" onClick={stop}
-                              rel="noopener noreferrer"
+                              rel="noopener noreferrer" referrerPolicy="no-referrer"
                               className="block h-full w-full"
                             >
                               <ThumbImage src={thumbUrl} alt={video.title || authorName} />
@@ -456,9 +457,9 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
                         </AspectRatio>
                       </div>
                       <a
-                        href={video.url || topicUrl}
+                        href={cleanVideoPlatformUrl(video.url) || cleanVideoPlatformUrl(topicUrl)}
                         target="_blank" onClick={stop}
-                        rel="noopener noreferrer"
+                        rel="noopener noreferrer" referrerPolicy="no-referrer"
                         className="block"
                       >
                         <p className="text-[10px] text-foreground leading-tight line-clamp-2 group-hover/vid:text-primary transition-colors">
@@ -489,9 +490,9 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
               {topChannels.map((video, idx) => (
                   <a
                     key={idx}
-                    href={video.channel_url || "#"}
+                    href={cleanVideoPlatformUrl(video.channel_url)}
                     target="_blank" onClick={stop}
-                    rel="noopener noreferrer"
+                    rel="noopener noreferrer" referrerPolicy="no-referrer"
                     className="flex items-center gap-1.5 rounded-full bg-secondary/50 px-2 py-1 hover:bg-secondary transition-colors"
                   >
                     <Avatar className="h-5 w-5">
@@ -519,7 +520,7 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
               {trend.relatedCreators.slice(0, 4).map((creator, idx) => {
                 const creatorUrl = isTikTok
                   ? getTikTokCreatorUrl(creator.profileUrl, creator.nickName)
-                  : creator.profileUrl;
+                  : cleanVideoPlatformUrl(creator.profileUrl);
                 const baseClasses = "flex items-center gap-1.5 rounded-full bg-secondary/50 px-2 py-1";
                 const children = (
                   <>
@@ -539,7 +540,7 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
                     key={idx}
                     href={creatorUrl}
                     target="_blank" onClick={stop}
-                    rel="noopener noreferrer"
+                    rel="noopener noreferrer" referrerPolicy="no-referrer"
                     className={`${baseClasses} hover:bg-secondary transition-colors`}
                   >
                     {children}
@@ -572,7 +573,7 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
                       : `https://www.youtube.com/results?search_query=${encodeURIComponent(tag)}`
                   }
                   target="_blank" onClick={stop}
-                  rel="noopener noreferrer"
+                  rel="noopener noreferrer" referrerPolicy="no-referrer"
                   className="inline-flex items-center gap-0.5 rounded-full bg-accent/10 px-2.5 py-1 text-[11px] font-medium text-accent hover:bg-accent/20 transition-colors cursor-pointer"
                 >
                   <Hash className="h-2.5 w-2.5" />
@@ -586,9 +587,9 @@ export function TrendCard({ trend, country = "US", period = "7" }: TrendCardProp
         {/* View link */}
         {showExtras && !isDiziMockup && (
         <a
-          href={viewUrl}
+          href={cleanVideoPlatformUrl(viewUrl)}
           target="_blank" onClick={stop}
-          rel="noopener noreferrer"
+          rel="noopener noreferrer" referrerPolicy="no-referrer"
           className="flex items-center gap-1.5 text-xs font-medium transition-colors pt-2 border-t border-border/50 mt-auto"
           style={{ color: "hsl(280 100% 70%)" }}
         >

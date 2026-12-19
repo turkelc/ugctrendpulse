@@ -84,7 +84,7 @@ export default function BlogPost() {
             <a
               href="https://www.instagram.com/trendzone_me/"
               target="_blank"
-              rel="noopener noreferrer"
+              rel="noopener noreferrer" referrerPolicy="no-referrer"
               className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
             >
               <Instagram className="h-4 w-4" />

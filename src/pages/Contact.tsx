@@ -43,7 +43,7 @@ export default function Contact() {
             <Instagram className="h-5 w-5 text-primary" />
             <div>
               <div className="text-xs uppercase text-muted-foreground tracking-wide">{t("contact.followLabel")}</div>
-              <a href="https://www.instagram.com/trendzone_me/" target="_blank" rel="noopener noreferrer" className="text-foreground hover:text-primary transition-colors font-medium">@trendzone_me</a>
+              <a href="https://www.instagram.com/trendzone_me/" target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className="text-foreground hover:text-primary transition-colors font-medium">@trendzone_me</a>
             </div>
           </div>
         </div>

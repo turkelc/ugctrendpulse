@@ -238,7 +238,7 @@ export default function Index() {
             <a
               href="https://www.instagram.com/trendzone_me/"
               target="_blank"
-              rel="noopener noreferrer"
+              rel="noopener noreferrer" referrerPolicy="no-referrer"
               className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
             >
               <Instagram className="h-4 w-4" />
@@ -357,7 +357,7 @@ export default function Index() {
             {locale === "tr" ? "Gizlilik Politikası" : "Privacy Policy"}
           </Link>
           <span>•</span>
-          <a href="https://www.instagram.com/trendzone_me/" target="_blank" rel="noopener noreferrer" className="hover:text-foreground transition-colors">
+          <a href="https://www.instagram.com/trendzone_me/" target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className="hover:text-foreground transition-colors">
             <Instagram className="h-5 w-5" />
           </a>
         </div>

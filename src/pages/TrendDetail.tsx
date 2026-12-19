@@ -1,3 +1,4 @@
+import { cleanVideoPlatformUrl } from "@/lib/outboundVideoLinks";
 import { useEffect, useState, useMemo } from "react";
 import { useParams, Link, useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -340,9 +341,9 @@ export default function TrendDetail() {
               </div>
               {r.source_url && (
                 <a
-                  href={r.source_url}
+                  href={cleanVideoPlatformUrl(r.source_url)}
                   target="_blank"
-                  rel="noopener noreferrer"
+                  rel="noopener noreferrer" referrerPolicy="no-referrer"
                   className="ms-auto inline-flex items-center gap-1 text-[10px] text-primary hover:underline"
                 >
                   <ExternalLink className="h-3 w-3" /> {isTr ? "Kaynak" : "Source"}
