@@ -28,4 +28,4 @@
 - [x] Dec 19: ran generate-trend-insights for US TikTok topics milwaukee, justintimberlake and g20; all 3 reasons written from video context, no grounded search
 
 - [x] Fix OR within status/category groups and AND across groups; test four requested combinations
-- [ ] Publish verified filter fix
+- [x] Request publication of verified filter fix
