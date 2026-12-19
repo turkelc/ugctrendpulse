@@ -1,6 +1,6 @@
 # Project rules
 
-- Keep TikTok's restored iframe-first overlay player in `src/components/TikTokPlayer.tsx`, with its existing autoplay URL toggle and no replacement error tiles. Why: the user rejected the changed player appearance and requested the previous behavior.
+- Trend cards never load a video player: tiles use `VideoCoverTile` (saved cover, new-tab link). Only the topic page loads one, via `ClickToPlayVideo` after a click (`src/lib/videoEmbed.ts`). Why: the in-card TikTok player showed "Access Denied".
 - Trend cards must not wrap media controls or external links inside a Link; keep the topic Link and non-interactive card navigation separate. Why: nested anchors and link defaults interfere with video controls.
 
 - Keep automatic email-signup scroll rules in `src/lib/emailSignupTrigger.ts` and test their thresholds; use zero-based grid indices and require downward scroll past the target card plus its buffer, so visibility alone never opens the popup.
