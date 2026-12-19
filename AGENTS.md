@@ -1,6 +1,6 @@
 # Project rules
 
-- Trend cards never load a video player: tiles use `VideoCoverTile` (saved cover, new-tab link). Only the topic page loads one, via `ClickToPlayVideo` after a click (`src/lib/videoEmbed.ts`). Why: the in-card TikTok player showed "Access Denied".
+- Cards and topic pages use `ClickToPlayVideo` (cards via `VideoCoverTile`): cover first, iframe only on click, and a separate external fallback link below each tile; embed URLs come from `src/lib/videoEmbed.ts`. Why: lazy players preserve lightweight discovery while allowing in-place playback.
 - Trend cards must not wrap media controls or external links inside a Link; keep the topic Link and non-interactive card navigation separate. Why: nested anchors and link defaults interfere with video controls.
 
 - Keep automatic email-signup scroll rules in `src/lib/emailSignupTrigger.ts` and test their thresholds; use zero-based grid indices and require downward scroll past the target card plus its buffer, so visibility alone never opens the popup.
