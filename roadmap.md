@@ -31,4 +31,4 @@
 - [x] Request publication of verified filter fix
 
 - [x] Clean and protect all outbound video/creator links; verify in browser and tests
-- [ ] Request publication of verified outbound-link changes
+- [x] Request publication of verified outbound-link changes
