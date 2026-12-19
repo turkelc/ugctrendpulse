@@ -1,10 +1,16 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { requireCronSecret } from "../_shared/cron-auth.ts";
+import { apifyRunUrl, logApifyItemCapHit } from "../_shared/apify-cap.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
+
+const APIFY_ACTOR = "clockworks~tiktok-trends-scraper";
+// No runs in the last 14 days: 1.5x the configured 50-result request and a
+// conservative fallback charge ceiling.
+const APIFY_SAFETY_CAP = { maxItems: 75, maxTotalChargeUsd: 0.50 };
 
 // Country code mapping for Apify actor
 const COUNTRY_MAP: Record<string, string> = {
@@ -68,7 +74,7 @@ serve(async (req) => {
     console.log("Apify actor input:", actorInput);
 
     // Call Apify actor synchronously with 300s timeout (wait for ALL results)
-    const apifyUrl = `https://api.apify.com/v2/acts/clockworks~tiktok-trends-scraper/run-sync-get-dataset-items?token=${APIFY_TOKEN}&timeout=300`;
+    const apifyUrl = apifyRunUrl(APIFY_ACTOR, "run-sync-get-dataset-items", APIFY_TOKEN, APIFY_SAFETY_CAP, { timeout: "300" });
 
     const response = await fetch(apifyUrl, {
       method: "POST",
@@ -91,6 +97,7 @@ serve(async (req) => {
 
     const rawData = await response.json();
     console.log("Apify returned items:", rawData?.length);
+    if (Array.isArray(rawData)) logApifyItemCapHit("analyze-trends", rawData.length, APIFY_SAFETY_CAP.maxItems);
 
     // Transform Apify results into our trend format
     const trends = Array.isArray(rawData)

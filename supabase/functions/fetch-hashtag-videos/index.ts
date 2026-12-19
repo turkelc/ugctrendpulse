@@ -7,6 +7,7 @@ import { requireCronSecret } from "../_shared/cron-auth.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { createLimiter, isStoredThumb, saveThumbnail } from "../_shared/thumbnails.ts";
 import { extractHashtags, normalizeHashtag } from "../_shared/related-tags.ts";
+import { logApifyItemCapHit } from "../_shared/apify-cap.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -241,9 +242,10 @@ serve(async (req) => {
     }
 
     const started = Date.now();
+    const runMaxItems = Math.min(MAX_ITEMS, chunk.length * RESULTS_PER_HASHTAG);
     const run = (await apify(
       // The actor rejects a charge cap below $0.50, so the cost is capped by item count instead.
-      `acts/${ACTOR}/runs?maxItems=${Math.min(MAX_ITEMS, chunk.length * RESULTS_PER_HASHTAG)}`,
+      `acts/${ACTOR}/runs?maxItems=${runMaxItems}`,
       APIFY_TOKEN,
       {
         method: "POST",
@@ -277,6 +279,7 @@ serve(async (req) => {
       console.error(`Apify run ${run.id} (${status}) returned no videos for ${chunk.length} hashtags`);
       throw new Error(`Apify returned no videos (run ${run.id}, status ${status}, ${chunk.length} hashtags requested)`);
     }
+    logApifyItemCapHit(`fetch-hashtag-videos run ${run.id}`, videos.length, runMaxItems);
 
     // Group videos by hashtag.
     const wanted = new Set(chunk);

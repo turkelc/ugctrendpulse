@@ -29,10 +29,11 @@ ${context.map((c, i) => `${i + 1}. ${c}`).join("\n")}
 Explain why this topic is trending, from this context.
 
 Rules:
-- status=explained when the videos show what the topic is about: a named event, release, person, show, game, product, song, challenge or meme, or one clear subject most of the videos share.
-- status=unknown ONLY if the context really does not explain the topic: the videos are unrelated to each other, or they carry only hashtags and filler with no recognisable subject.
+- status=explained only when the videos reveal something useful that the topic name alone does not: a specific event, a recognisable format or challenge, or a specific kind of content people are making (for example, creators sharing tips on earning from TikTok LIVE).
+- Merely restating the topic is NOT an explanation. If the answer amounts to "X is trending because videos show X", "X features X highlights", or a list of unrelated videos with no shared useful pattern, set status=unknown.
+- status=unknown also when the context really does not explain the topic: the videos are unrelated to each other, or they carry only hashtags and filler with no recognisable subject.
 - Use ONLY what the context says. Do not add dates, events or facts that are not in it, and do not guess from the topic name alone.
-- trigger: what the videos are about, in a few words, or an empty string when status=unknown.
+- trigger: the concrete event, format, challenge or content type in a few words, or an empty string when status=unknown.
 - reason_en: 1-2 neutral, factual English sentences. Say what the videos are actually about; never write filler such as "users share content about it" or "creators use the hashtag". The same text is shown on every platform and in every country, so do NOT mention a platform or a country unless that is the subject itself.
 - The sentence must start with the topic name, written as a plain name without "#" or quotation marks (e.g. "Don Toliver is trending because..."). Never write "The topic" or "The hashtag".
 - Keep proper names from the context (programs, products, events) exactly as written.

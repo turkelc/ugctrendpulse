@@ -20,3 +20,5 @@
 - [x] punchthemonkey missing from the homepage: TikTok lists were re-sorted by views before the top-50 cut; they now follow TikTok's own rank
 - [x] Dec 13: justgolive, sidehustlelive, shopwithconfidence, highhopes hidden from lists; TikTok lists mix TikTok rank with most-viewed so lunchinmycity, spiderverse, desperatehousewives, clashingthroughthesnow show again
 - [x] Dec 18: category classifier moved from Anthropic to Gemini (50 topics per request, source = gemini); TikTok job re-run by hand; backfill of all default-category topics without a saved category
+- [x] Review today's 88 video-based reasons; remove restatements and enforce the rule in the prompt
+- [x] Measure 14-day Apify peaks and add 1.5x safety caps with clear cap-hit logging to every scraper

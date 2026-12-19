@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { requireCronSecret } from "../_shared/cron-auth.ts";
+import { apifyRunUrl, logApifyItemCapHit } from "../_shared/apify-cap.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
@@ -9,6 +10,9 @@ const corsHeaders = {
 
 const COUNTRIES = ["US", "TR"];
 const PERIODS = ["7", "30", "90"];
+const APIFY_ACTOR = "data_xplorer~tiktok-trends";
+// 1.5x the 14-day peak (100 items, $0.125); actor input still requests 100.
+const APIFY_SAFETY_CAP = { maxItems: 150, maxTotalChargeUsd: 0.19 };
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -51,7 +55,7 @@ serve(async (req) => {
             industryId: "",
           };
 
-          const apifyUrl = `https://api.apify.com/v2/acts/data_xplorer~tiktok-trends/run-sync-get-dataset-items?token=${APIFY_TOKEN}&timeout=300`;
+          const apifyUrl = apifyRunUrl(APIFY_ACTOR, "run-sync-get-dataset-items", APIFY_TOKEN, APIFY_SAFETY_CAP, { timeout: "300" });
 
           const response = await fetch(apifyUrl, {
             method: "POST",
@@ -68,6 +72,7 @@ serve(async (req) => {
           }
 
           const rawData = await response.json();
+          if (Array.isArray(rawData)) logApifyItemCapHit(key, rawData.length, APIFY_SAFETY_CAP.maxItems);
           if (!Array.isArray(rawData) || rawData.length === 0) {
             console.error(`[${key}] Apify returned an empty dataset (run failed or produced no items)`);
             countryResult.errors.push("Apify returned no data");

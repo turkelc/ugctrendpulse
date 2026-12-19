@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { requireCronSecret } from "../_shared/cron-auth.ts";
+import { apifyRunUrl, logApifyItemCapHit } from "../_shared/apify-cap.ts";
 import { createLimiter, instagramMediaUrl, saveThumbnail } from "../_shared/thumbnails.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 
@@ -12,6 +13,10 @@ const corsHeaders = {
 const USERNAME_BLACKLIST = new Set<string>([
   "salihyolusever",
 ]);
+
+const APIFY_ACTOR = "apify~instagram-hashtag-scraper";
+// 1.5x the 14-day peak (100 items, $0.23); resultsLimit stays unchanged.
+const APIFY_SAFETY_CAP = { maxItems: 150, maxTotalChargeUsd: 0.35 };
 
 const KEYWORDS: { query: string; category: string; lang: "US" | "TR" }[] = [
   // Apparel & Accessories
@@ -146,7 +151,7 @@ function toTimestamp(v: any): string | null {
 }
 
 async function runActor(query: string, token: string, resultsLimit: number): Promise<any[]> {
-  const url = `https://api.apify.com/v2/acts/apify~instagram-hashtag-scraper/run-sync-get-dataset-items?token=${encodeURIComponent(token)}`;
+  const url = apifyRunUrl(APIFY_ACTOR, "run-sync-get-dataset-items", token, APIFY_SAFETY_CAP);
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 120_000);
   try {
@@ -162,6 +167,7 @@ async function runActor(query: string, token: string, resultsLimit: number): Pro
       throw new Error(`Apify ${res.status}: ${text.slice(0, 200)}`);
     }
     const data = await res.json();
+    if (Array.isArray(data)) logApifyItemCapHit(`instagram ${query}`, data.length, APIFY_SAFETY_CAP.maxItems);
     return Array.isArray(data) ? data : [];
   } finally {
     clearTimeout(timeout);
