@@ -25,3 +25,4 @@
 - [x] Dec 19: topic names stored without stray punctuation at the ends (shared rule in every data job); 8 stored topics cleaned, duplicates merged
 - [x] Dec 19: emoji stripped from the ends of topic names too (owner chose "Strip emoji too"); 86 stored topics cleaned, 648 duplicate list rows merged
 - [x] Dec 19: daily insights and AI category classification skip TR-only topics; insight limit raised to 150 US-eligible topics
+- [x] Dec 19: ran generate-trend-insights for US TikTok topics milwaukee, justintimberlake and g20; all 3 reasons written from video context, no grounded search
