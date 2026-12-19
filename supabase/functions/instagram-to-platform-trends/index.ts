@@ -3,6 +3,7 @@ import { requireCronSecret } from "../_shared/cron-auth.ts";
 import { cleanTopicName } from "../_shared/topic-name.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { needsAiCategory, newCategoryState, resolveTopicCategories } from "../_shared/category-classifier.ts";
+import { topicKey, usTopicKeys } from "../_shared/us-topics.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -286,9 +287,11 @@ serve(async (req) => {
     // Step 5b: Override default categories using Gemini for topics that landed in Entertainment/General
     const categoryState = newCategoryState();
     const defaults = platformRows.filter((r) => needsAiCategory(r.category));
-    await resolveTopicCategories(supabase, GEMINI_API_KEY, defaults.map((r) => r.topic), categoryState);
+    await resolveTopicCategories(
+      supabase, GEMINI_API_KEY, defaults.map((r) => r.topic), categoryState, Infinity, usTopicKeys(platformRows),
+    );
     for (const row of defaults) {
-      row.category = categoryState.cache.get(String(row.topic || "").toLowerCase()) ?? row.category;
+      row.category = categoryState.cache.get(topicKey(row.topic)) ?? row.category;
     }
     console.log("instagram-to-platform-trends categories", JSON.stringify(categoryState.stats));
 

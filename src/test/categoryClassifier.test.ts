@@ -6,6 +6,7 @@ import {
   chunk,
   needsAiCategory,
   parseCategoryResponse,
+  selectTopicsForClassification,
 } from "../../supabase/functions/_shared/category-classifier";
 
 describe("category classifier", () => {
@@ -40,6 +41,11 @@ describe("category classifier", () => {
     ]);
     const result = parseCategoryResponse(answer, topics);
     expect([...result.entries()]).toEqual([["nba", "Sports"], ["punchthemonkey", "News & Politics"]]);
+  });
+
+  it("does not send TR-only topics for new classification", () => {
+    const usTopics = new Set(["nba", "wrapped"]);
+    expect(selectTopicsForClassification(["NBA", "galatasaray", " wrapped "], usTopics)).toEqual(["NBA", " wrapped "]);
   });
 
   it("returns nothing for an unreadable answer", () => {

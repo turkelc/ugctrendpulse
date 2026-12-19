@@ -9,6 +9,7 @@ import {
 } from "../_shared/category-classifier.ts";
 import { computeRelatedTags, extractHashtags } from "../_shared/related-tags.ts";
 import { mergeTopicRows } from "../_shared/topic-name.ts";
+import { topicKey, usTopicKeys } from "../_shared/us-topics.ts";
 import { createLimiter, isStoredThumb, saveThumbnail } from "../_shared/thumbnails.ts";
 
 const corsHeaders = {
@@ -42,9 +43,13 @@ async function applyAiCategories(
   state: CategoryState,
 ): Promise<void> {
   const defaults = rows.filter((r) => needsAiCategory(r.category));
-  await resolveTopicCategories(supabase, GEMINI_API_KEY, defaults.map((r) => r.topic), state);
+  // Saved categories still apply everywhere, but Gemini is asked only about
+  // topics with a US row. A shared US/TR topic keeps one category on both rows.
+  await resolveTopicCategories(
+    supabase, GEMINI_API_KEY, defaults.map((r) => r.topic), state, Infinity, usTopicKeys(rows),
+  );
   for (const row of defaults) {
-    row.category = state.cache.get(String(row.topic).toLowerCase()) ?? row.category;
+    row.category = state.cache.get(topicKey(row.topic)) ?? row.category;
   }
 }
 

@@ -1,6 +1,7 @@
 // Category classifier for topics whose source category is only a default
 // ("Entertainment", "General" or none). Asks Gemini for many topics per request
-// and caches the answers in topic_categories (source = 'gemini').
+// and caches the answers in topic_categories (source = 'gemini'). Callers can
+// supply US-present topic keys to keep TR-only topics out of new AI requests.
 // The pure parts are tested in src/test/categoryClassifier.test.ts.
 
 export const CATEGORY_MODEL = "gemini-3.5-flash-lite";
@@ -33,6 +34,7 @@ export interface CategoryStats {
   classified: number;
   failed: number;
   api_errors: number;
+  skipped_tr_only: number;
 }
 
 export interface CategoryState {
@@ -46,12 +48,18 @@ export interface CategoryState {
 export const newCategoryState = (): CategoryState => ({
   cache: new Map(),
   attempted: new Set(),
-  stats: { needed: 0, from_saved: 0, classified: 0, failed: 0, api_errors: 0 },
+  stats: { needed: 0, from_saved: 0, classified: 0, failed: 0, api_errors: 0, skipped_tr_only: 0 },
 });
 
 /** Only default categories are replaced; a specific source category stays. */
 export function needsAiCategory(category: string | null | undefined): boolean {
   return !category || category === "Entertainment" || category === "General";
+}
+
+/** Restrict new Gemini work to US-present topics when an eligibility set is supplied. */
+export function selectTopicsForClassification(topics: string[], usTopics?: ReadonlySet<string>): string[] {
+  if (!usTopics) return topics;
+  return topics.filter((topic) => usTopics.has(topic.toLowerCase().trim()));
 }
 
 export function chunk<T>(items: T[], size: number): T[][] {
@@ -134,6 +142,8 @@ async function classifyBatch(apiKey: string, topics: string[]): Promise<{ ok: bo
  * Fills state.cache for the given topics: first from topic_categories, then from
  * Gemini in batches (at most maxNew topics asked). Topics Gemini could not place
  * are left out of the cache, so the caller keeps its default category.
+ * When usTopics is supplied, saved categories are still loaded for every topic,
+ * but only US-present topics in that set can trigger a new Gemini request.
  */
 export async function resolveTopicCategories(
   supabase: any,
@@ -141,6 +151,7 @@ export async function resolveTopicCategories(
   topics: string[],
   state: CategoryState,
   maxNew = Infinity,
+  usTopics?: ReadonlySet<string>,
 ): Promise<{ not_asked: number }> {
   const original = new Map<string, string>();
   for (const t of topics) {
@@ -166,8 +177,10 @@ export async function resolveTopicCategories(
   }
 
   const missing = [...original.values()];
-  const toAsk = missing.slice(0, maxNew);
-  const notAsked = missing.length - toAsk.length;
+  const eligibleForAi = selectTopicsForClassification(missing, usTopics);
+  state.stats.skipped_tr_only += missing.length - eligibleForAi.length;
+  const toAsk = eligibleForAi.slice(0, maxNew);
+  const notAsked = eligibleForAi.length - toAsk.length;
   if (toAsk.length === 0) return { not_asked: notAsked };
   if (!apiKey) {
     console.error("GEMINI_API_KEY not configured; categories keep their defaults");

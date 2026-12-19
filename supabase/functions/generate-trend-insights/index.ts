@@ -1,6 +1,7 @@
 // supabase/functions/generate-trend-insights/index.ts
 // Daily writer of the "Why is this trending?" texts in topic_insights.
-// Picks topics on the live lists that have no text (or one older than 14 days).
+// Picks US-list topics (including shared US/TR topics) that have no text (or
+// one older than 14 days). TR-only topics never consume the daily budget.
 // 1) Context step: Gemini explains the topic from the captions, titles and
 //    descriptions of up to 10 of its stored videos (no tools).
 // 2) Search step, only for topics step 1 could not explain and at most
@@ -25,9 +26,10 @@ import {
   type InsightOutcome,
 } from "../_shared/insight-decision.ts";
 import { buildContextPrompt, buildFormatPrompt, buildSearchPrompt, RESPONSE_SCHEMA } from "./prompts.ts";
+import { topicKey, usTopicKeys } from "../_shared/us-topics.ts";
 
 const GEMINI_MODEL = "gemini-3.5-flash-lite";
-const MAX_TOPICS_PER_RUN = 40;
+const MAX_TOPICS_PER_RUN = 150;
 const MAX_AGE_DAYS = 14;
 const RETRY_UNEXPLAINED_AFTER_DAYS = 7; // don't re-ask a topic Gemini couldn't explain every day
 const MAX_GROUNDED_PER_RUN = 30; // Google Search calls per run
@@ -48,7 +50,6 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
 const escapeLike = (s: string) => s.replace(/[\\%_]/g, (m) => `\\${m}`);
-const topicKey = (s: string) => (s || "").toLowerCase().trim();
 
 async function loadLiveLists(supabase: any): Promise<ListEntry[]> {
   const combos = PLATFORMS.flatMap((platform) =>
@@ -320,12 +321,18 @@ Deno.serve(async (req) => {
       if (!key) continue;
       let c = byKey.get(key);
       if (!c) { c = { key, primary: e, triples: new Map() }; byKey.set(key, c); }
-      if (e.rank < c.primary.rank || (e.rank === c.primary.rank && e.period < c.primary.period)) c.primary = e;
+      const entryIsUs = e.country_code === "US";
+      const primaryIsUs = c.primary.country_code === "US";
+      if ((entryIsUs && !primaryIsUs) || (entryIsUs === primaryIsUs &&
+        (e.rank < c.primary.rank || (e.rank === c.primary.rank && e.period < c.primary.period)))) c.primary = e;
       const t = `${e.platform}__${e.country_code}`;
       if (!c.triples.has(t)) c.triples.set(t, { topic: e.topic, platform: e.platform, country_code: e.country_code });
     }
 
-    const needing = [...byKey.values()].filter((c) => needsInsight(latestInsight.get(c.key), today, MAX_AGE_DAYS));
+    const eligibleUsTopics = usTopicKeys(entries);
+    const usCandidates = [...byKey.values()].filter((c) => eligibleUsTopics.has(c.key));
+    const trOnlySkipped = byKey.size - usCandidates.length;
+    const needing = usCandidates.filter((c) => needsInsight(latestInsight.get(c.key), today, MAX_AGE_DAYS));
     const markedUnknown = new Set<string>(
       attemptRows.filter((a: any) => a.outcome !== "written").map((a: any) => a.topic_key),
     );
@@ -333,7 +340,7 @@ Deno.serve(async (req) => {
       .filter((c) => (onlyUnknown ? markedUnknown.has(c.key) : !recentlyUnexplained.has(c.key)))
       .sort((a, b) => a.primary.rank - b.primary.rank || a.primary.period - b.primary.period || a.key.localeCompare(b.key));
     const batch = eligible.slice(0, limit);
-    console.log(`topics on live lists=${byKey.size} needing a text=${needing.length} eligible=${eligible.length} this run=${batch.length}`);
+    console.log(`topics on live lists=${byKey.size} US-eligible=${usCandidates.length} TR-only skipped=${trOnlySkipped} needing a text=${needing.length} eligible=${eligible.length} this run=${batch.length} daily limit=${limit}`);
 
     const apiErrors: string[] = [];
     const samples: Array<{ topic: string; platform: string; country_code: string; from: string; reason_en: string; source_urls: string[] }> = [];
@@ -428,6 +435,8 @@ Deno.serve(async (req) => {
       ...counts,
       attempted: processed,
       not_started: notStarted,
+      daily_limit: limit,
+      tr_only_skipped: trOnlySkipped,
       still_waiting: Math.max(0, eligible.length - counts.written - counts.unknown - counts.parse_fail),
       model: GEMINI_MODEL,
       seconds: Math.round((Date.now() - started) / 1000),
