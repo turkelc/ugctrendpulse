@@ -14,6 +14,7 @@ import BlogPost from "./pages/BlogPost";
 import HowToUse from "./pages/HowToUse";
 import About from "./pages/About";
 import Contact from "./pages/Contact";
+import Status from "./pages/Status";
 import NotFound from "./pages/NotFound";
 import { CookieConsent } from "./components/CookieConsent";
 
@@ -37,6 +38,7 @@ const App = () => (
             <Route path="/how-to-use" element={<HowToUse />} />
             <Route path="/about" element={<About />} />
             <Route path="/contact" element={<Contact />} />
+            <Route path="/status" element={<Status />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>
