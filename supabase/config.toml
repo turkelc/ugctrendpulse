@@ -29,3 +29,6 @@ verify_jwt = false
 
 [functions.fetch-instagram-thumbnails]
 verify_jwt = false
+
+[functions.pipeline-health]
+verify_jwt = false
