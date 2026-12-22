@@ -32,3 +32,7 @@
 
 - [x] Clean and protect all outbound video/creator links; verify in browser and tests
 - [x] Request publication of verified outbound-link changes
+- [x] Apply pipeline health migration and deploy its function
+- [x] Schedule pipeline health daily at 13:00 UTC with vault-held cron authentication
+- [x] Run pipeline health once and verify all 22 saved results
+- [ ] Publish verified pipeline health setup
