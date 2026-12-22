@@ -244,46 +244,6 @@ export type Database = {
         }
         Relationships: []
       }
-      pipeline_health: {
-        Row: {
-          check_name: string
-          country_code: string | null
-          created_at: string
-          details: Json | null
-          id: string
-          platform: string | null
-          run_date: string
-          status: string
-          threshold: number | null
-          value: number | null
-        }
-        ComputedFields: never
-        Insert: {
-          check_name: string
-          country_code?: string | null
-          created_at?: string
-          details?: Json | null
-          id?: string
-          platform?: string | null
-          run_date: string
-          status: string
-          threshold?: number | null
-          value?: number | null
-        }
-        Update: {
-          check_name?: string
-          country_code?: string | null
-          created_at?: string
-          details?: Json | null
-          id?: string
-          platform?: string | null
-          run_date?: string
-          status?: string
-          threshold?: number | null
-          value?: number | null
-        }
-        Relationships: []
-      }
       platform_trends: {
         Row: {
           category: string | null
